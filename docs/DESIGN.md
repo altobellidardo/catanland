@@ -22,6 +22,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Plataforma** | Navegador (Web) | Posibilidad futura de empaquetar con Tauri si se desea app de escritorio. |
 | **Estilo visual** | 3D *low-poly* cálido y estilizado | Referencia de tono: dioramas tipo *Dorfromantik* / *Islanders*. |
 | **Control de versiones** | Git, commits convencionales | Sin trailers de co-autoría de IA. |
+| **Modo MVP** | Local / hot-seat (misma PC) | Online (salas/WebSockets) queda planificado para fase 2; `game-core` se diseña desacoplado y serializable para facilitar la transición. |
 
 ---
 
@@ -29,7 +30,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 
 - [ ] Motor/capa 3D y UI en el cliente (Vanilla Three.js vs React Three Fiber).
 - [ ] Estructura del monorepo (paquetes, servidor autoritativo, shared core).
-- [ ] Modos de juego del MVP (local, online con amigos, bots).
+- [x] Modos de juego del MVP (local/hot-seat primero, online después).
 - [ ] Alcance de reglas (Catan base 3–4 jugadores, expansiones futuras, reglas opcionales).
 - [ ] Sistema de comercio activo (flujo UX, contraofertas, temporizadores, comercio visual 3D).
 - [ ] Dirección de arte detallada (paleta, iluminación, agua, cámara, audio).
