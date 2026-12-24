@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Answer Engine Optimization (AEO)
+# LLM summary: /llms.txt
+Sitemap: /sitemap.xml

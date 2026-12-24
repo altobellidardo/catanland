@@ -1,0 +1,14 @@
+# Catan 3D Diorama
+
+> Juego de mesa estratégico hexagonal en 3D estilo diorama low-poly que corre directo en el navegador sin descargas ni registro.
+
+## Qué ofrece
+- **Isla 3D viva (low-poly flat-shaded):** 19 hexágonos (bosque, trigo, pasto, arcilla, montaña, desierto), 9 puertos marítimos, barcos, faro costero, bote pesquero, molinos giratorios, ovejas pastando, gaviotas, nubes y espuma de mar animada.
+- **Reglas completas determinísticas (`@catan/game-core`):** colocación inicial en serpiente, tirada de dados 3D, producción de recursos, descarte manual al salir 7, movimiento del ladrón, construcción de caminos/poblados/ciudades, cartas de desarrollo, comercio con jugadores y banco 4:1, Ruta más larga y Mayor ejército.
+- **Generador de mapas balanceado:** modo clásico o tablero aleatorio balanceado que evita fichas rojas (6 y 8) adyacentes.
+- **Atmósfera y accesibilidad:** presets de iluminación (*Mediodía*, *Atardecer*, *Noche*), audio procedural Web Audio (SFX por recurso + ambiente marino), cámara orbital/cenital (atajo `R` para resetear), soporte móvil y `prefers-reduced-motion`.
+
+## Stack técnico
+- Monorepo TypeScript con Bun (`apps/web`, `packages/game-core`, `packages/shared`, `apps/server`).
+- Render 3D con React Three Fiber (`@react-three/fiber`, `@react-three/drei`, Three.js) y assets `.glb` modelados en Blender.
+- Interfaz con Tailwind CSS v4 y tipografía Alegreya.
