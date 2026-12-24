@@ -24,8 +24,8 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const wave =
-        Math.sin(x * 0.35 + t * 0.9) * 0.065 +
-        Math.cos(y * 0.30 + t * 0.7) * 0.05;
+        Math.sin(x * 0.35 + t * 0.9) * 0.042 +
+        Math.cos(y * 0.30 + t * 0.7) * 0.032;
       pos.setZ(i, baseZ.current[i] + wave);
     }
     pos.needsUpdate = true;

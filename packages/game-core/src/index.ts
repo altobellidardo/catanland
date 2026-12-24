@@ -1,5 +1,9 @@
 import type { Biome, BoardData, HarborPort, HexTile } from "@catan/shared";
 
+export * from "./rng";
+export * from "./topology";
+export * from "./rules";
+
 /**
  * Generates the classic 19-hex Catan island in pointy-top axial coordinates (radius 2).
  * Center (0, 0) is the desert with the robber so the island silhouette reads immediately.
@@ -44,7 +48,6 @@ export function createClassicBoard(): BoardData {
     hasRobber: h.biome === "desert",
   }));
 
-  // 9 classic harbor ports around the coast (pointing outward toward sea)
   const ports: HarborPort[] = [
     { id: "port-nw", kind: "generic", ratio: 3, landCoord: { q: 0, r: -2 }, edgeIndex: 2 },
     { id: "port-ne", kind: "wheat", ratio: 2, landCoord: { q: 1, r: -2 }, edgeIndex: 1 },

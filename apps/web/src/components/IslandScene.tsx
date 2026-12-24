@@ -44,17 +44,23 @@ function SailingShip({
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
-    const t = (animate ? clock.getElapsedTime() : 0) * speed + phase;
-    const x = Math.cos(t) * radius;
-    const z = Math.sin(t) * radius;
+    const rawTime = animate ? clock.getElapsedTime() : 0;
+    const t = rawTime * speed + phase;
+    // Gentle lateral wave sway perpendicular to orbit path
+    const surge = animate ? Math.sin(rawTime * 1.15 + phase) * 0.14 : 0;
+    const r = radius + surge;
+    const x = Math.cos(t) * r;
+    const z = Math.sin(t) * r;
     const vx = -Math.sin(t) * speed;
     const vz = Math.cos(t) * speed;
-    const bob = animate ? Math.sin(t * 14) * 0.04 : 0;
-    // Sit slightly higher so wave crests never clip through the ship deck
-    ref.current.position.set(x, 0.02 + bob, z);
-    // Ship bow exports along -Z in glTF, so +Math.PI aligns bow forward with velocity
+    const bob = animate ? Math.sin(rawTime * 1.9 + phase) * 0.03 : 0;
+    // Sit cleanly IN the sea at y = -0.11 so hull looks buoyant, never floating
+    ref.current.position.set(x, -0.11 + bob, z);
+    // Bow exports along -Z in glTF, +Math.PI aligns bow forward with velocity
     ref.current.rotation.y = Math.atan2(vx, vz) + Math.PI;
-    ref.current.rotation.z = animate ? Math.sin(t * 10) * 0.035 : 0;
+    // Roll & pitch rocking from ocean waves
+    ref.current.rotation.z = animate ? Math.sin(rawTime * 1.6 + phase) * 0.055 : 0;
+    ref.current.rotation.x = animate ? Math.cos(rawTime * 1.3 + phase) * 0.03 : 0;
   });
 
   return (
