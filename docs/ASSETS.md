@@ -11,9 +11,9 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Naturaleza** | Trigo / espigas (`WheatPatch`) | Blender | 612 | `assets/models/nature/wheat_patch.glb` | Exportado |
 | **Naturaleza** | Roca / peñasco (`Rock`) | Blender | 200 | `assets/models/nature/rock.glb` | Exportado |
 | **Naturaleza** | Cerco de madera (`Fence`) | Blender | 84 | `assets/models/nature/fence.glb` | Exportado |
-| **Estructuras** | Molino de viento (`Windmill`) | Blender | — | `assets/models/structures/windmill.glb` | Pendiente |
-| **Estructuras** | Forja de montaña (`Forge`) | Blender | — | `assets/models/structures/forge.glb` | Pendiente |
-| **Estructuras** | Muelle / puerto (`Dock`) | Blender | — | `assets/models/structures/dock.glb` | Pendiente |
+| **Estructuras** | Molino de viento (`Windmill`) | Blender | 272 | `assets/models/structures/windmill.glb` | Exportado |
+| **Estructuras** | Forja de montaña (`Forge`) | Blender | 212 | `assets/models/structures/forge.glb` | Exportado |
+| **Estructuras** | Muelle / puerto (`Dock`) | Blender | 440 | `assets/models/structures/dock.glb` | Exportado |
 | **Piezas jugador** | Camino (`Road`) | Blender | 216 | `assets/models/pieces/road.glb` | Exportado |
 | **Piezas jugador** | Poblado (`Settlement`) | Blender | 188 | `assets/models/pieces/settlement.glb` | Exportado |
 | **Piezas jugador** | Ciudad / castillo (`City`) | Blender | 508 | `assets/models/pieces/city.glb` | Exportado |
