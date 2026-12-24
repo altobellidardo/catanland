@@ -7,10 +7,10 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | Categoría | Asset | Fuente | Triángulos | Ruta | Estado |
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | **Animales** | Oveja (`Sheep`) | Blender | 276 | `assets/models/animals/sheep.glb` | Exportado |
-| **Naturaleza** | Pino (`PineTree`) | Blender | — | `assets/models/nature/pine_tree.glb` | Pendiente |
-| **Naturaleza** | Trigo / espigas (`WheatPatch`) | Blender | — | `assets/models/nature/wheat_patch.glb` | Pendiente |
-| **Naturaleza** | Roca / peñasco (`Rock`) | Blender | — | `assets/models/nature/rock.glb` | Pendiente |
-| **Naturaleza** | Cerco de madera (`Fence`) | Blender | — | `assets/models/nature/fence.glb` | Pendiente |
+| **Naturaleza** | Pino (`PineTree`) | Blender | 132 | `assets/models/nature/pine_tree.glb` | Exportado |
+| **Naturaleza** | Trigo / espigas (`WheatPatch`) | Blender | 612 | `assets/models/nature/wheat_patch.glb` | Exportado |
+| **Naturaleza** | Roca / peñasco (`Rock`) | Blender | 200 | `assets/models/nature/rock.glb` | Exportado |
+| **Naturaleza** | Cerco de madera (`Fence`) | Blender | 84 | `assets/models/nature/fence.glb` | Exportado |
 | **Estructuras** | Molino de viento (`Windmill`) | Blender | — | `assets/models/structures/windmill.glb` | Pendiente |
 | **Estructuras** | Forja de montaña (`Forge`) | Blender | — | `assets/models/structures/forge.glb` | Pendiente |
 | **Estructuras** | Muelle / puerto (`Dock`) | Blender | — | `assets/models/structures/dock.glb` | Pendiente |
