@@ -213,6 +213,66 @@ export function HexTileMesh({ tile, animate }: { tile: HexTile; animate: boolean
   );
 }
 
+const PORT_LABELS: Record<HarborPort["kind"], string> = {
+  generic: "3:1",
+  wood: "MAD",
+  wheat: "TRI",
+  sheep: "OVE",
+  clay: "ARC",
+  ore: "MIN",
+};
+
+const _portTexCache = new Map<string, THREE.CanvasTexture>();
+
+function getPortBadgeTexture(kind: HarborPort["kind"], ratio: 2 | 3): THREE.CanvasTexture {
+  const key = `${kind}:${ratio}`;
+  if (_portTexCache.has(key)) return _portTexCache.get(key)!;
+
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const accent = PORT_COLORS[kind];
+
+  // Parchment shield disk with resource-colored thick rim
+  ctx.fillStyle = "#f4ead2";
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 13;
+  ctx.strokeStyle = kind === "generic" ? "#5c402b" : accent;
+  ctx.stroke();
+
+  // Inner brass ring
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(197, 155, 71, 0.75)";
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 15, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Ratio (2:1 or 3:1)
+  ctx.fillStyle = "#2b2118";
+  ctx.font = "bold 46px Roboto, Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${ratio}:1`, size / 2, kind === "generic" ? size / 2 + 2 : size / 2 - 12);
+
+  // Resource short code below ratio for 2:1 specialized ports
+  if (kind !== "generic") {
+    ctx.fillStyle = accent;
+    ctx.font = "bold 24px Roboto, Arial, sans-serif";
+    ctx.fillText(PORT_LABELS[kind], size / 2, size / 2 + 28);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  _portTexCache.set(key, tex);
+  return tex;
+}
+
 export function HarborDock({ port }: { port: HarborPort }) {
   const [lx, lz] = axialToWorld(port.landCoord);
   const dir = EDGE_DIRECTIONS[port.edgeIndex];
@@ -222,13 +282,22 @@ export function HarborDock({ port }: { port: HarborPort }) {
   const nz = dz / len;
   const dist = HEX_RADIUS * 1.06;
   const yaw = Math.atan2(nx, nz);
+  const badgeTex = useMemo(
+    () => getPortBadgeTexture(port.kind, port.ratio),
+    [port.kind, port.ratio]
+  );
 
   return (
     <group position={[lx + nx * dist, -0.22, lz + nz * dist]} rotation={[0, yaw, 0]}>
       <PlacedModel url={MODEL_PATHS.dock} scale={0.58} />
-      <mesh position={[0.42, 0.36, 0.42]}>
-        <sphereGeometry args={[0.12, 8, 6]} />
-        <meshStandardMaterial color={PORT_COLORS[port.kind]} roughness={0.6} flatShading />
+      {/* Wooden sign post + crisp 2:1 / 3:1 trade ratio medallion */}
+      <mesh position={[0, 0.42, 0.56]} castShadow>
+        <cylinderGeometry args={[0.045, 0.055, 0.56, 6]} />
+        <meshStandardMaterial color="#5c402b" roughness={0.9} flatShading />
+      </mesh>
+      <mesh position={[0, 0.72, 0.56]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
+        <circleGeometry args={[0.42, 20]} />
+        <meshBasicMaterial map={badgeTex} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
