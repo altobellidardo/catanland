@@ -1,13 +1,34 @@
 @import "tailwindcss";
 
+@theme {
+  --color-hud-surface: #231912;
+  --color-hud-deep: #140d08;
+  --color-hud-card: #1a120d;
+  --color-hud-oak: #5c402b;
+  --color-hud-oak-border: #6b4b32;
+  --color-hud-brass: #c59b47;
+  --color-hud-gold: #e8c675;
+  --color-hud-amber: #eab952;
+  --color-hud-amber-dark: #c98a22;
+  --color-hud-cream: #f5d896;
+  --color-hud-warm: #e5d5bc;
+  --color-hud-ivory: #faf6ee;
+  --color-hud-muted: #d4c3a8;
+  --color-hud-ocean: #1c546e;
+  --color-hud-coral: #ef6a58;
+  --color-hud-road: #f29a8a;
+  --color-hud-sky: #8fd9e6;
+}
+
 :root {
   color-scheme: dark;
   --hud-surface: #231912;
   --hud-surface-deep: #1a120d;
   --hud-oak: #5c402b;
   --hud-brass: #c59b47;
+  --hud-brass-bright: #eab952;
   --hud-ivory: #faf6ee;
-  --hud-muted: #cbb89d;
+  --hud-muted: #d4c3a8;
 
   --res-wood: #3e7a48;
   --res-clay: #cc593c;
@@ -16,25 +37,24 @@
   --res-ore: #738294;
 }
 
-html,
-body,
-#root {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background: #142a38;
-  color: var(--hud-ivory);
-  font-family: "Roboto", system-ui, -apple-system, sans-serif;
-}
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #142a38;
+    color: var(--hud-ivory);
+    font-family: "Alegreya Sans", system-ui, -apple-system, sans-serif;
+  }
 
-.font-display {
-  font-family: "Cinzel", "Alegreya", Georgia, serif;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+  ::selection {
+    background: rgba(197, 155, 71, 0.35);
+    color: var(--hud-ivory);
+  }
 }
 
 @keyframes hud-pop {
@@ -48,305 +68,375 @@ body,
   }
 }
 
-.hud-panel {
-  position: relative;
-  background: linear-gradient(180deg, rgba(35, 25, 18, 0.94), rgba(24, 17, 12, 0.92));
-  border: 1.5px solid var(--hud-oak);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.44),
-    inset 0 0 0 1px rgba(197, 155, 71, 0.42),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.38);
-  color: var(--hud-ivory);
-  animation: hud-pop 200ms ease-out both;
+@keyframes banner-sweep {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
 }
 
-.hud-corners::before,
-.hud-corners::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  pointer-events: none;
-  border-radius: inherit;
+@keyframes card-collect-pulse {
+  0% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(234, 185, 82, 0.9);
+  }
+  35% {
+    transform: translateY(-14px) scale(1.08);
+    box-shadow: 0 0 22px 4px rgba(234, 185, 82, 0.78);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+  }
 }
 
-.hud-corners::before {
-  background:
-    linear-gradient(#c59b47, #c59b47) top left / 10px 2px no-repeat,
-    linear-gradient(#c59b47, #c59b47) top left / 2px 10px no-repeat,
-    linear-gradient(#c59b47, #c59b47) top right / 10px 2px no-repeat,
-    linear-gradient(#c59b47, #c59b47) top right / 2px 10px no-repeat;
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -32px) scale(0.95);
+  }
 }
 
-.hud-corners::after {
-  background:
-    linear-gradient(#c59b47, #c59b47) bottom left / 10px 2px no-repeat,
-    linear-gradient(#c59b47, #c59b47) bottom left / 2px 10px no-repeat,
-    linear-gradient(#c59b47, #c59b47) bottom right / 10px 2px no-repeat,
-    linear-gradient(#c59b47, #c59b47) bottom right / 2px 10px no-repeat;
-}
+@layer components {
+  .font-display {
+    font-family: "Alegreya", Georgia, serif;
+  }
 
-.hud-icon-btn {
-  transition: transform 130ms ease-out, filter 140ms ease-out;
-}
-.hud-icon-btn:hover {
-  transform: translateY(-2px) scale(1.04);
-  filter: brightness(1.08);
-}
-.hud-icon-btn:active {
-  transform: translateY(1px) scale(0.96);
-}
+  .font-num {
+    font-family: "Alegreya", Georgia, serif;
+    font-variant-numeric: tabular-nums;
+  }
 
-.hud-btn {
-  border-radius: 10px;
-  border: 1.5px solid #6b4b32;
-  background: linear-gradient(180deg, #3a2a1e, #2b1e15);
-  color: var(--hud-ivory);
-  font-weight: 600;
-  box-shadow:
-    0 2px 0 #140d08,
-    inset 0 1px 0 rgba(255, 232, 184, 0.14);
-  transition:
-    transform 120ms ease-out,
-    filter 140ms ease-out,
-    box-shadow 120ms ease-out;
-}
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
-.hud-btn:hover {
-  filter: brightness(1.12);
-  transform: translateY(-1px);
-}
+  /* Paneles oscuros con textura de cuero y filete de latón */
+  .hud-panel {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(35, 25, 18, 0.78), rgba(20, 13, 8, 0.92)),
+      url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+    border: 1.5px solid var(--hud-oak);
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.5),
+      inset 0 0 0 1px rgba(197, 155, 71, 0.42),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.38);
+    color: var(--hud-ivory);
+    animation: hud-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
-.hud-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 #140d08;
-}
+  .hud-panel.hud-scroll {
+    border: 0;
+    border-radius: 10px;
+    background:
+      linear-gradient(180deg, rgba(24, 15, 9, 0.56), rgba(16, 10, 6, 0.72)),
+      url("/ui/tex/panel_parchment.webp") center / 100% 100% no-repeat;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
 
-.hud-btn-active-amber {
-  background: linear-gradient(180deg, #eab952, #c98a22);
-  border-color: #7c5111;
-  color: #231607;
-}
+  /* Esquineros metálicos de latón (compartidos por paneles y tarjetas de jugador) */
+  .hud-corners::before,
+  .hud-corners::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    pointer-events: none;
+    border-radius: inherit;
+  }
 
-.hud-btn-active-teal {
-  background: linear-gradient(180deg, #4db7cb, #2b8ea3);
-  border-color: #184f5b;
-  color: #f4fdff;
-}
+  .hud-corners::before {
+    background:
+      linear-gradient(#c59b47, #c59b47) top left / 11px 2px no-repeat,
+      linear-gradient(#c59b47, #c59b47) top left / 2px 11px no-repeat,
+      linear-gradient(#c59b47, #c59b47) top right / 11px 2px no-repeat,
+      linear-gradient(#c59b47, #c59b47) top right / 2px 11px no-repeat;
+  }
 
-.hud-btn-active-leaf {
-  background: linear-gradient(180deg, #91bc61, #618d36);
-  border-color: #36521b;
-  color: #f8ffef;
-}
+  .hud-corners::after {
+    background:
+      linear-gradient(#c59b47, #c59b47) bottom left / 11px 2px no-repeat,
+      linear-gradient(#c59b47, #c59b47) bottom left / 2px 11px no-repeat,
+      linear-gradient(#c59b47, #c59b47) bottom right / 11px 2px no-repeat,
+      linear-gradient(#c59b47, #c59b47) bottom right / 2px 11px no-repeat;
+  }
 
-/* --- Pulido UI: accesibilidad y rendimiento --- */
-.hud-btn:focus-visible,
-.hud-icon-btn:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--hud-brass);
-  outline-offset: 2px;
-}
+  .hud-icon-btn {
+    transition: transform 130ms ease-out, filter 140ms ease-out, opacity 140ms ease-out;
+  }
+  .hud-icon-btn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.04);
+    filter: brightness(1.08);
+  }
+  .hud-icon-btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.96);
+  }
+  .hud-icon-btn:disabled {
+    opacity: 0.48;
+    filter: grayscale(0.55);
+    cursor: not-allowed;
+  }
 
-.hud-btn:disabled,
-.hud-btn[aria-disabled="true"] {
-  opacity: 0.45;
-  filter: grayscale(0.5);
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: 0 2px 0 #140d08;
-}
+  .hud-btn {
+    border-radius: 8px;
+    border: 1.5px solid #6b4b32;
+    background:
+      linear-gradient(180deg, rgba(64, 46, 32, 0.62), rgba(24, 15, 8, 0.72)),
+      url("/ui/tex/wood.webp") 0 0 / 192px 192px;
+    color: var(--hud-ivory);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow:
+      0 2px 0 #140d08,
+      inset 0 1px 0 rgba(255, 232, 184, 0.16);
+    transition:
+      transform 120ms ease-out,
+      filter 140ms ease-out,
+      box-shadow 120ms ease-out;
+  }
 
-/* El blur sobre un canvas WebGL en vivo es caro en iGPU: menor radio */
-.hud-panel {
-  backdrop-filter: blur(4px);
-  will-change: auto;
+  .hud-btn:hover:not(:disabled) {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+
+  .hud-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #140d08;
+  }
+
+  .hud-btn:disabled,
+  .hud-btn[aria-disabled="true"] {
+    opacity: 0.45;
+    filter: grayscale(0.5);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 2px 0 #140d08;
+  }
+
+  .hud-btn-active-amber {
+    background: linear-gradient(180deg, #eab952, #c98a22);
+    border-color: #7c5111;
+    color: #231607;
+  }
+
+  .hud-btn-active-teal {
+    background: linear-gradient(180deg, #4db7cb, #2b8ea3);
+    border-color: #184f5b;
+    color: #f4fdff;
+  }
+
+  .hud-btn-active-leaf {
+    background: linear-gradient(180deg, #91bc61, #618d36);
+    border-color: #36521b;
+    color: #f8ffef;
+  }
+
+  .hud-btn:focus-visible,
+  .hud-icon-btn:focus-visible,
+  button:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--hud-brass);
+    outline-offset: 2px;
+  }
+
+  /* --- BARRA SUPERIOR ILUSTRADA (topbar.webp, compacta y pegada arriba) --- */
+  .hud-topbar {
+    position: relative;
+    width: min(100%, 960px);
+    aspect-ratio: 8 / 1;
+    margin-top: -24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 3.4% 8.4% 4% 8.4%;
+    background: url("/ui/tex/topbar.webp") center / 100% 100% no-repeat;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+  }
+
+  .hud-medallion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hud-dice {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hud-die {
+    display: inline-flex;
+    height: 22px;
+    width: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #faf6ee, #e2d6bd);
+    color: #2b2118;
+    font-family: "Alegreya", Georgia, serif;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 2px 0 #8a7650;
+  }
+
+  .hud-dice-banner {
+    margin: 0 0 2px;
+    font-family: "Alegreya", Georgia, serif;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.1;
+    order: -1;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  @media (max-width: 899px) {
+    .hud-topbar {
+      width: 100%;
+      aspect-ratio: auto;
+      margin-top: 0;
+      min-height: 46px;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1.5px solid #6b4b32;
+      border-top: 0;
+      border-radius: 0 0 12px 12px;
+      background:
+        linear-gradient(180deg, rgba(66, 46, 30, 0.85), rgba(24, 16, 10, 0.94)),
+        url("/ui/tex/wood.webp") 0 0 / 220px 220px;
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.5),
+        inset 0 -1px 0 rgba(197, 155, 71, 0.5);
+      filter: none;
+    }
+
+    .hud-medallion {
+      flex-direction: row;
+      gap: 4px;
+    }
+
+    .hud-dice-banner {
+      order: 0;
+      margin: 0 0 0 4px;
+      font-size: 14px;
+    }
+  }
+
+  /* --- RAIL IZQUIERDO: Placas ilustradas de madera + latón + cinta HORIZONTAL --- */
+  .hud-player-card {
+    position: relative;
+    border: 0;
+    background: url("/ui/tex/player_plaque.webp") center / 100% 100% no-repeat;
+    color: var(--hud-ivory);
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.52));
+    transition: transform 160ms ease-out, filter 160ms ease-out;
+  }
+
+  .hud-player-card[data-active="true"] {
+    filter:
+      drop-shadow(0 0 7px rgba(234, 185, 82, 0.72))
+      drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+    transform: translateX(6px);
+  }
+
+  /* Cinta/banderín horizontal que envuelve el borde izquierdo como en la referencia */
+  .hud-ribbon-h {
+    position: relative;
+    margin-left: -6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 112px;
+    max-width: calc(100% - 44px);
+    padding: 3px 18px 3px 12px;
+    font-family: "Alegreya", Georgia, serif;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #fffaf0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+  }
+
+  .hud-badge-hex {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(197, 155, 71, 0.7);
+    background: linear-gradient(180deg, rgba(58, 40, 22, 0.9), rgba(26, 17, 9, 0.95));
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Banner deslizante de transición con arte ilustrado (no bloquea clics) */
+  .hud-event-banner {
+    pointer-events: none;
+    position: fixed;
+    top: 98px;
+    left: 50%;
+    z-index: 35;
+    width: min(92vw, 480px);
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 66px;
+    background: url("/ui/tex/event_banner.webp") center / 100% 100% no-repeat;
+    text-align: center;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.65));
+    animation: banner-sweep 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .hud-card-collected {
+    animation: card-collect-pulse 750ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hud-card-gain-pop {
+    animation: float-up-fade 1100ms ease-out forwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-panel { animation: none; }
-  .hud-btn, .hud-icon-btn { transition: none; }
+  .hud-panel,
+  .hud-event-banner,
+  .hud-card-collected,
+  .hud-card-gain-pop {
+    animation: none;
+  }
+  .hud-btn,
+  .hud-icon-btn,
+  .hud-player-card {
+    transition: none;
+  }
 }
-
-/* --- Tarjetas de jugador (dark only, madera oscura + latón) --- */
-.hud-parchment {
-  position: relative;
-  background:
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 232, 184, 0.08), transparent 60%),
-    linear-gradient(180deg, #3a2a1e, #26190f);
-  border: 2px solid #6b4b32;
-  border-radius: 6px;
-  box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1px rgba(197, 155, 71, 0.45),
-    inset 0 -3px 8px rgba(0, 0, 0, 0.35);
-  color: var(--hud-ivory);
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
-}
-.hud-parchment[data-active="true"] {
-  background: linear-gradient(180deg, #5a4021, #3b2a14);
-  border-color: var(--hud-brass);
-  box-shadow:
-    0 0 0 2px rgba(234, 185, 82, 0.65),
-    0 8px 18px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 232, 184, 0.3);
-  transform: translateX(6px);
-}
-.hud-ribbon {
-  position: absolute;
-  top: -3px;
-  left: 10px;
-  width: 16px;
-  height: 34px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5));
-}
-.hud-parchment .hud-name {
-  font-family: "Cinzel", "Alegreya", Georgia, serif;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #f3d182;
-}
-.hud-chip-road,
-.hud-chip-army {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.hud-chip-road { color: #ef8a78; }
-.hud-chip-army { color: #8fd9e6; }
-
-/* Popups de costos / comercio: mismo panel oscuro, esquinas más marcadas */
-.hud-panel.hud-scroll {
-  border-radius: 8px;
-  backdrop-filter: none;
-  background: linear-gradient(180deg, #2c2016, #1c130c);
-}
-
-/* Barra superior: medallón de dados */
-.hud-dice {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 8px;
-  border-radius: 999px;
-  border: 2px solid var(--hud-brass);
-  background: radial-gradient(circle at 30% 30%, #5c402b, #1a120d);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 232, 184, 0.2);
-}
-.hud-die {
-  display: inline-flex;
-  height: 24px;
-  width: 24px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #faf6ee, #e2d6bd);
-  color: #2b2118;
-  font-weight: 800;
-  box-shadow: 0 2px 0 #8a7650;
-}
-.hud-dice-total {
-  font-family: "Cinzel", Georgia, serif;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-/* --- Barra superior: marco de madera con filete de latón --- */
-.hud-topbar {
-  position: relative;
-  border: 2px solid #6b4b32;
-  border-top: 0;
-  border-radius: 0 0 18px 18px;
-  background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, #4a3322, #2b1e15);
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.55),
-    inset 0 -2px 0 rgba(197, 155, 71, 0.55),
-    inset 0 0 0 1px rgba(255, 232, 184, 0.1);
-}
-.hud-topbar .hud-dice { margin-bottom: -2px; }
-.hud-dice-banner {
-  margin-top: -6px;
-  padding: 0 14px;
-  border: 1.5px solid var(--hud-brass);
-  border-radius: 3px;
-  background: #1a120d;
-  font-family: "Cinzel", Georgia, serif;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1.3;
-  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
-}
-
-/* --- Texturas ilustradas (docs/references) --- */
-.hud-panel {
-  background:
-    linear-gradient(180deg, rgba(35, 25, 18, 0.55), rgba(20, 13, 8, 0.7)),
-    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
-}
-.hud-parchment {
-  background:
-    linear-gradient(180deg, rgba(58, 42, 30, 0.35), rgba(20, 12, 6, 0.6)),
-    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
-}
-.hud-parchment[data-active="true"] {
-  background:
-    linear-gradient(180deg, rgba(120, 85, 30, 0.5), rgba(59, 42, 20, 0.45)),
-    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
-}
-.hud-panel.hud-scroll {
-  background:
-    linear-gradient(180deg, rgba(44, 32, 22, 0.5), rgba(28, 19, 12, 0.7)),
-    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
-}
-.hud-btn {
-  background:
-    linear-gradient(180deg, rgba(58, 42, 30, 0.45), rgba(20, 12, 6, 0.55)),
-    url("/ui/tex/wood.webp") 0 0 / 192px 192px;
-}
-.hud-btn-active-amber { background: linear-gradient(180deg, #eab952, #c98a22); }
-.hud-btn-active-teal { background: linear-gradient(180deg, #4db7cb, #2b8ea3); }
-.hud-btn-active-leaf { background: linear-gradient(180deg, #91bc61, #618d36); }
-
-/* Barra superior con marco ilustrado (8:1) */
-.hud-topbar {
-  width: min(100%, 1120px);
-  aspect-ratio: 8 / 1;
-  display: grid;
-  grid-template-columns: 1fr 96px 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 3.4% 8.4% 4% 8.4%;
-  border: 0;
-  border-radius: 0;
-  background: url("/ui/tex/topbar.webp") center / 100% 100% no-repeat;
-  box-shadow: none;
-  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
-}
-.hud-topbar .hud-dice {
-  border: 0;
-  background: none;
-  box-shadow: none;
-  padding: 0;
-  gap: 4px;
-  margin: 0;
-}
-.hud-topbar .hud-die { height: 22px; width: 22px; font-size: 13px; }
-.hud-topbar .hud-dice-banner {
-  margin: 0 0 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  clip-path: none;
-  font-size: 17px;
-  order: -1;
-  text-shadow: 0 1px 2px #000;
-}
-
-/* Ajustes tras revisión visual */
-.hud-topbar .hud-btn { white-space: nowrap; }
-.hud-btn { white-space: nowrap; }

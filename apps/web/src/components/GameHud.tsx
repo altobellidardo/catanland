@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   COSTS,
   totalCards,
@@ -7,18 +7,22 @@ import {
   type Resource,
 } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
+import type { BannerEvent, CardGainPulse, DebugActions } from "../fx";
 
 export type BuildMode = "none" | "road" | "settlement" | "city";
 
-const RESOURCE_META: Record<
-  Resource,
-  { label: string; color: string; bg: string; short: string; glyph: string }
-> = {
-  wood: { label: "Madera", color: "#3e7a48", bg: "#1f3e26", short: "MAD", glyph: "▲" },
-  clay: { label: "Arcilla", color: "#cc593c", bg: "#4b231a", short: "ARC", glyph: "▬" },
-  sheep: { label: "Oveja", color: "#8ab65b", bg: "#31461f", short: "OVE", glyph: "●" },
-  wheat: { label: "Trigo", color: "#e5a934", bg: "#4c3914", short: "TRI", glyph: "✦" },
-  ore: { label: "Mineral", color: "#738294", bg: "#2b333d", short: "MIN", glyph: "◆" },
+const BUILD_MODE_LABEL: Record<Exclude<BuildMode, "none">, string> = {
+  road: "CAMINO",
+  settlement: "POBLADO",
+  city: "CIUDAD",
+};
+
+const RESOURCE_META: Record<Resource, { label: string; short: string }> = {
+  wood: { label: "Madera", short: "MAD" },
+  clay: { label: "Arcilla", short: "ARC" },
+  sheep: { label: "Oveja", short: "OVE" },
+  wheat: { label: "Trigo", short: "TRI" },
+  ore: { label: "Mineral", short: "MIN" },
 };
 
 const RESOURCE_LIST: Resource[] = ["wood", "clay", "sheep", "wheat", "ore"];
@@ -32,6 +36,118 @@ const PHASE_LABEL: Record<GameState["phase"], string> = {
   main: "Construí o comerciá",
   finished: "¡Partida terminada!",
 };
+
+function canAfford(
+  hand: Record<Resource, number>,
+  cost: Partial<Record<Resource, number>>
+): boolean {
+  for (const [r, amount] of Object.entries(cost)) {
+    if ((hand[r as Resource] ?? 0) < (amount ?? 0)) return false;
+  }
+  return true;
+}
+
+/** Traps keyboard Tab focus inside an active modal dialog. */
+function useFocusTrap(containerRef: RefObject<HTMLDivElement | null>, active: boolean) {
+  useEffect(() => {
+    if (!active || !containerRef.current) return;
+    const root = containerRef.current;
+    const focusables = () =>
+      Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+
+    const list = focusables();
+    list[0]?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    root.addEventListener("keydown", onKeyDown);
+    return () => root.removeEventListener("keydown", onKeyDown);
+  }, [containerRef, active]);
+}
+
+/* --- Íconos SVG nítidos --- */
+function IconGear({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z" />
+    </svg>
+  );
+}
+
+function IconUsers({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM2.5 15.5C2.5 13 4.5 11.5 7 11.5s4.5 1.5 4.5 4v1h-9v-1Zm10.5 1v-1c0-1.1-.3-2.1-.9-2.9.6-.2 1.2-.3 1.9-.3 2 0 3.5 1.2 3.5 3.2v1H13Z" />
+    </svg>
+  );
+}
+
+function IconClose({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
+      <path strokeLinecap="round" d="M4 4l8 8M12 4l-8 8" />
+    </svg>
+  );
+}
+
+function IconCards({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden="true">
+      <rect x="2.5" y="3.5" width="7.5" height="10" rx="1.5" />
+      <path d="M6 3.5V2.5A1.5 1.5 0 0 1 7.5 1h5A1.5 1.5 0 0 1 14 2.5v8A1.5 1.5 0 0 1 12.5 12H10" />
+    </svg>
+  );
+}
+
+function IconScroll({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className={className} aria-hidden="true">
+      <path d="M4 2.5h8.5a1.5 1.5 0 0 1 0 3H11v8H3.5a1.5 1.5 0 0 1-1.5-1.5V4a1.5 1.5 0 0 1 2-1.5Z" />
+      <path strokeLinecap="round" d="M5 6.5h3.5M5 9h3.5" />
+    </svg>
+  );
+}
+
+function IconCrown({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M2 12.5h12l-1-7-3 2.5L8 3.5 6 8 3 5.5l-1 7Z" />
+    </svg>
+  );
+}
+
+function IconRoad({ className = "h-3 w-3" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" className={className} aria-hidden="true">
+      <path strokeLinecap="round" d="M3 13L6 3M13 13L10 3M8 5v2M8 9.5v2" />
+    </svg>
+  );
+}
+
+function IconSwords({ className = "h-3 w-3" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" className={className} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 13l9-9M10 3h3v3M13 13L4 4M6 3H3v3" />
+    </svg>
+  );
+}
 
 export interface GameHudProps {
   game: GameState;
@@ -47,8 +163,11 @@ export interface GameHudProps {
   setShadows: (fn: (v: boolean) => boolean) => void;
   muted: boolean;
   setMuted: (fn: (v: boolean) => boolean) => void;
-  fpsText: string | null;
+  fpsRef: RefObject<HTMLSpanElement | null>;
   toast: string | null;
+  banner: BannerEvent | null;
+  cardGains: CardGainPulse | null;
+  debugActions: DebugActions;
 }
 
 export function GameHud({
@@ -65,10 +184,17 @@ export function GameHud({
   setShadows,
   muted,
   setMuted,
-  fpsText,
+  fpsRef,
   toast,
+  banner,
+  cardGains,
+  debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showMobilePlayers, setShowMobilePlayers] = useState(false);
+  const [showDebug, setShowDebug] = useState(false);
+  const [showFps, setShowFps] = useState(true);
   const [showBuildMenu, setShowBuildMenu] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
@@ -76,10 +202,89 @@ export function GameHud({
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
 
+  const [discardPick, setDiscardPick] = useState<Record<Resource, number>>({
+    wood: 0,
+    clay: 0,
+    sheep: 0,
+    wheat: 0,
+    ore: 0,
+  });
+
+  const discardModalRef = useRef<HTMLDivElement | null>(null);
+  const victoryModalRef = useRef<HTMLDivElement | null>(null);
+
+  const pendingPlayerEntry = Object.entries(game.pendingDiscards)[0];
+  const discardPlayerId = pendingPlayerEntry
+    ? (Number(pendingPlayerEntry[0]) as PlayerId)
+    : null;
+  const discardRequired = pendingPlayerEntry ? pendingPlayerEntry[1] : 0;
+
+  useEffect(() => {
+    setDiscardPick({ wood: 0, clay: 0, sheep: 0, wheat: 0, ore: 0 });
+  }, [discardPlayerId, discardRequired]);
+
+  useFocusTrap(discardModalRef, game.phase === "discard_resources" && pendingPlayerEntry !== undefined);
+  useFocusTrap(victoryModalRef, game.phase === "finished" && game.winner !== null);
+
+  /* Close popovers on Escape or click-outside */
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        setShowDebug((v) => !v);
+        return;
+      }
+      if (e.key !== "Escape") return;
+      if (
+        showCosts ||
+        showSettings ||
+        showMobilePlayers ||
+        showTrade ||
+        showBuildMenu ||
+        buildMode !== "none"
+      ) {
+        setShowCosts(false);
+        setShowSettings(false);
+        setShowMobilePlayers(false);
+        setShowTrade(false);
+        setShowBuildMenu(false);
+        setBuildMode("none");
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("[data-hud-popover='true']") || target.closest("[data-hud-trigger='true']")) {
+        return;
+      }
+      if (showCosts) setShowCosts(false);
+      if (showSettings) setShowSettings(false);
+      if (showMobilePlayers) setShowMobilePlayers(false);
+      if (showTrade) setShowTrade(false);
+      if (showBuildMenu) setShowBuildMenu(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [showCosts, showSettings, showMobilePlayers, showTrade, showBuildMenu, buildMode, setBuildMode]);
+
   const active = game.players[game.currentPlayer];
   const activeColor = PLAYER_COLORS[game.currentPlayer];
-  const pendingPlayerEntry = Object.entries(game.pendingDiscards)[0];
   const maxVp = Math.max(...game.players.map((p) => p.victoryPoints));
+  const uniqueLeaderCount = game.players.filter((q) => q.victoryPoints === maxVp).length;
+
+  const canRoad = canAfford(active.resources, COSTS.road);
+  const canSettlement = canAfford(active.resources, COSTS.settlement);
+  const canCity = canAfford(active.resources, COSTS.city);
+  const canDevCard = canAfford(active.resources, COSTS.devCard);
+  const canAnyBuild = canRoad || canSettlement || canCity;
+
+  const totalPicked = RESOURCE_LIST.reduce((acc, r) => acc + discardPick[r], 0);
 
   const handleDiscardAuto = (playerId: PlayerId, required: number) => {
     const hand = { ...game.players[playerId].resources };
@@ -96,146 +301,528 @@ export function GameHud({
     onCommand({ type: "DISCARD_RESOURCES", player: playerId, cards });
   };
 
+  const handleDiscardConfirm = () => {
+    if (discardPlayerId === null || totalPicked !== discardRequired) return;
+    const cards: Partial<Record<Resource, number>> = {};
+    for (const r of RESOURCE_LIST) {
+      if (discardPick[r] > 0) cards[r] = discardPick[r];
+    }
+    onCommand({ type: "DISCARD_RESOURCES", player: discardPlayerId, cards });
+  };
+
+  const toggleCosts = () => {
+    setShowCosts((v) => !v);
+    setShowSettings(false);
+    setShowMobilePlayers(false);
+  };
+
+  const toggleSettings = () => {
+    setShowSettings((v) => !v);
+    setShowCosts(false);
+    setShowMobilePlayers(false);
+  };
+
+  const toggleMobilePlayers = () => {
+    setShowMobilePlayers((v) => !v);
+    setShowCosts(false);
+    setShowSettings(false);
+  };
+
+  const renderPlayerCard = (p: GameState["players"][number]) => {
+    const meta = PLAYER_COLORS[p.id];
+    const isTurn = p.id === game.currentPlayer;
+    const isLeader =
+      p.victoryPoints > 0 && p.victoryPoints === maxVp && uniqueLeaderCount === 1;
+    return (
+      <div
+        key={p.id}
+        data-active={isTurn}
+        className="hud-player-card pointer-events-auto px-4 py-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="hud-ribbon-h"
+            style={{
+              background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
+            }}
+          >
+            {isLeader && <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />}
+            <span className="truncate">{meta.name}</span>
+            {isTurn && (
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-hud-cream"
+                aria-label="Turno actual"
+              />
+            )}
+          </span>
+          <span className="font-num whitespace-nowrap text-sm font-extrabold text-hud-cream">
+            {p.victoryPoints} PV
+          </span>
+        </div>
+
+        <div className="font-num mt-1.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
+          <span className="inline-flex items-center gap-1" title="Cartas de recurso">
+            <IconCards className="h-3.5 w-3.5 text-hud-brass" />
+            {totalCards(p.resources)}
+          </span>
+          <span className="inline-flex items-center gap-1" title="Cartas de desarrollo">
+            <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
+            {p.devCards.length}
+          </span>
+        </div>
+
+        {(game.longestRoadOwner === p.id || game.largestArmyOwner === p.id) && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5 pl-1">
+            {game.longestRoadOwner === p.id && (
+              <span className="hud-badge-hex text-hud-road">
+                <IconRoad /> Ruta ({game.longestRoadLength})
+              </span>
+            )}
+            {game.largestArmyOwner === p.id && (
+              <span className="hud-badge-hex text-hud-sky">
+                <IconSwords /> Ejército ({game.largestArmySize})
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
-      {/* TOP BAR: marco de madera con tres zonas (turno | dados | utilidades) */}
-      <div className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-3">
+      {/* TOP BAR ILUSTRADA */}
+      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-2 sm:px-3">
         <div className="hud-topbar pointer-events-auto">
           {/* Turno */}
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <span
-              className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-[#e8c675]/60"
+              className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-hud-gold/65"
               style={{ background: activeColor.hex }}
             />
             <div className="flex min-w-0 flex-col leading-tight">
-              <span className="font-display truncate text-sm font-bold tracking-wide text-[#faf6ee]">
+              <span className="font-display truncate text-sm font-bold tracking-wide text-hud-ivory sm:text-base">
                 Turno {game.turnNumber} · {activeColor.name}
+                <span className="font-num ml-1.5 text-xs font-bold text-hud-gold sm:hidden">
+                  ({active.victoryPoints} PV)
+                </span>
               </span>
-              <span className="truncate text-xs text-[#cbb89d]">{PHASE_LABEL[game.phase]}</span>
+              <span className="truncate text-xs text-hud-muted">
+                {PHASE_LABEL[game.phase]}
+              </span>
             </div>
           </div>
 
-          {/* Dados */}
-          <div className="flex flex-col items-center">
-            {game.lastRoll ? (
-              <>
-                <div className="hud-dice tabular-nums">
-                  <span className="hud-die">{game.lastRoll.die1}</span>
-                  <span className="hud-die">{game.lastRoll.die2}</span>
-                </div>
-                <span
-                  className={`hud-dice-banner ${
-                    game.lastRoll.total === 6 || game.lastRoll.total === 8
-                      ? "text-[#ef6a58]"
-                      : game.lastRoll.total === 7
-                        ? "text-[#eab952]"
-                        : "text-[#faf6ee]"
-                  }`}
-                >
-                  {game.lastRoll.total}
+          {/* Medallón central de dados */}
+          <div className="flex justify-center">
+            <div className="hud-medallion">
+              {game.lastRoll ? (
+                <>
+                  <div className="hud-dice tabular-nums">
+                    <span className="hud-die">{game.lastRoll.die1}</span>
+                    <span className="hud-die">{game.lastRoll.die2}</span>
+                  </div>
+                  <span
+                    className={`hud-dice-banner ${
+                      game.lastRoll.total === 6 || game.lastRoll.total === 8
+                        ? "text-hud-coral"
+                        : game.lastRoll.total === 7
+                          ? "text-hud-amber"
+                          : "text-hud-ivory"
+                    }`}
+                  >
+                    {game.lastRoll.total}
+                  </span>
+                </>
+              ) : (
+                <span className="font-display whitespace-nowrap text-xs font-semibold text-hud-muted">
+                  Sin tirada
                 </span>
-              </>
-            ) : (
-              <span className="text-xs text-[#cbb89d]">Sin tirada</span>
-            )}
+              )}
+            </div>
           </div>
 
-          {/* Utilidades */}
-          <div className="flex flex-nowrap items-center justify-end gap-1">
+          {/* Utilidades (touch targets >=40px en móvil, compactos en desktop) */}
+          <div className="flex flex-nowrap items-center justify-end gap-1.5" data-hud-trigger="true">
             <button
-              onClick={() => setShowCosts((v) => !v)}
-              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${showCosts ? "hud-btn-active-amber" : ""}`}
+              type="button"
+              onClick={toggleMobilePlayers}
+              aria-expanded={showMobilePlayers}
+              aria-label="Puntaje de jugadores"
+              className={`hud-btn inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs sm:hidden ${
+                showMobilePlayers ? "hud-btn-active-amber" : ""
+              }`}
+            >
+              <IconUsers className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleCosts}
+              aria-expanded={showCosts}
+              className={`hud-btn min-h-[40px] cursor-pointer px-3 py-1.5 text-xs sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                showCosts ? "hud-btn-active-amber" : ""
+              }`}
             >
               Costos
             </button>
             <button
+              type="button"
               onClick={() => onNewGame(true)}
-              className="hud-btn cursor-pointer px-2 py-0.5 text-[11px]"
-              title="Nuevo tablero aleatorio balanceado"
+              className="hud-btn hidden cursor-pointer px-2.5 py-1 text-xs sm:inline-flex"
+              title="Generar nuevo tablero aleatorio balanceado"
             >
               Nuevo mapa
             </button>
             <button
-              onClick={() => setAnimate((v) => !v)}
-              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${animate ? "hud-btn-active-amber" : ""}`}
+              type="button"
+              onClick={toggleSettings}
+              aria-expanded={showSettings}
+              aria-label="Configuraciones"
+              title="Configuraciones"
+              className={`hud-btn inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs sm:min-h-0 sm:min-w-0 sm:py-1 ${
+                showSettings ? "hud-btn-active-amber" : ""
+              }`}
             >
-              Anim
+              <IconGear className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden md:inline">Ajustes</span>
             </button>
-            <button
-              onClick={() => setTopDown((v) => !v)}
-              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${topDown ? "hud-btn-active-teal" : ""}`}
+            <span
+              ref={fpsRef}
+              className={`font-num ml-1 hidden whitespace-nowrap text-xs font-bold text-hud-gold md:inline ${
+                showFps ? "" : "!hidden"
+              }`}
+              aria-label="Cuadros por segundo"
             >
-              {topDown ? "Cenital" : "Orbital"}
-            </button>
-            <button
-              onClick={() => setShadows((v) => !v)}
-              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${shadows ? "hud-btn-active-leaf" : ""}`}
-            >
-              Sombras
-            </button>
-            <button
-              onClick={() => setMuted((v) => !v)}
-              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${!muted ? "hud-btn-active-amber" : ""}`}
-            >
-              {muted ? "SFX OFF" : "SFX ON"}
-            </button>
-            {fpsText && (
-              <span className="ml-1 font-mono text-xs font-semibold text-[#e8c675] tabular-nums">{fpsText}</span>
-            )}
+              -- FPS
+            </span>
           </div>
         </div>
-      </div>
-      {/* LEFT PLAYER STANDINGS RAIL (hidden on ultra-narrow viewports to prevent overlap) */}
-      <div className="fixed top-36 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
-        {game.players.map((p) => {
-          const meta = PLAYER_COLORS[p.id];
-          const isTurn = p.id === game.currentPlayer;
-          const isLeader =
-            p.victoryPoints > 0 &&
-            p.victoryPoints === maxVp &&
-            game.players.filter((q) => q.victoryPoints === maxVp).length === 1;
-          return (
-            <div
-              key={p.id}
-              data-active={isTurn}
-              className="hud-parchment pointer-events-auto py-2 pr-3 pl-10"
-            >
-              <span className="hud-ribbon" style={{ background: meta.hex }} />
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="hud-name truncate text-sm">
-                  {isLeader ? "★ " : ""}
-                  {meta.name}
-                  {isTurn && <span className="ml-1 text-[#eab952]">●</span>}
-                </span>
-                <span className="font-mono text-xs font-bold whitespace-nowrap tabular-nums">{p.victoryPoints} PV</span>
-              </div>
-              <div className="mt-0.5 flex items-center justify-between font-mono text-[11px] text-[#d8c4a0] tabular-nums">
-                <span>🂠 {totalCards(p.resources)} cartas</span>
-                <span>▣ {p.devCards.length} des.</span>
-              </div>
-              {game.longestRoadOwner === p.id && (
-                <div className="hud-chip-road mt-0.5">Ruta más larga ({game.longestRoadLength})</div>
-              )}
-              {game.largestArmyOwner === p.id && (
-                <div className="hud-chip-army mt-0.5">Mayor ejército ({game.largestArmySize})</div>
-              )}
+      </header>
+
+      {/* EVENT TRANSITION BANNER */}
+      {banner && (
+        <div key={banner.id} className="hud-event-banner" role="status" aria-live="polite">
+          <div
+            className="font-display text-lg font-extrabold tracking-wider uppercase drop-shadow"
+            style={{ color: banner.accent ?? "var(--color-hud-cream)" }}
+          >
+            {banner.title}
+          </div>
+          {banner.subtitle && (
+            <div className="mt-0.5 text-xs font-medium text-hud-warm">
+              {banner.subtitle}
             </div>
-          );
-        })}
-      </div>
+          )}
+        </div>
+      )}
+
+      {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
+      <aside
+        aria-label="Puntaje de jugadores"
+        className="pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-2.5 sm:flex min-[900px]:top-24"
+      >
+        {game.players.map(renderPlayerCard)}
+      </aside>
+
+      {/* MOBILE PLAYERS POPOVER (<640px) */}
+      {showMobilePlayers && (
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Puntaje de jugadores"
+          className="hud-panel hud-scroll fixed top-16 right-2 left-2 z-30 flex flex-col gap-2 px-5 py-4 sm:hidden"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
+              Jugadores
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMobilePlayers(false)}
+              aria-label="Cerrar jugadores"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
+            >
+              <IconClose />
+            </button>
+          </div>
+          <div className="flex flex-col gap-2">{game.players.map(renderPlayerCard)}</div>
+        </div>
+      )}
+
+      {/* SETTINGS SUBMENU POPOVER */}
+      {showSettings && (
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Configuraciones"
+          className="hud-panel hud-scroll fixed top-16 right-3 z-30 flex w-72 flex-col gap-2.5 px-6 py-5 text-xs min-[900px]:top-24"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
+              Configuraciones
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowSettings(false)}
+              aria-label="Cerrar configuraciones"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
+            >
+              <IconClose />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-2 text-hud-warm">
+            <div className="flex items-center justify-between gap-2">
+              <span>Animaciones 3D</span>
+              <button
+                type="button"
+                aria-pressed={animate}
+                onClick={() => setAnimate((v) => !v)}
+                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  animate ? "hud-btn-active-amber" : ""
+                }`}
+              >
+                {animate ? "Activas" : "Pausadas"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Cámara</span>
+              <button
+                type="button"
+                aria-pressed={topDown}
+                onClick={() => setTopDown((v) => !v)}
+                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  topDown ? "hud-btn-active-teal" : ""
+                }`}
+              >
+                {topDown ? "Cenital" : "Orbital"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Sombras</span>
+              <button
+                type="button"
+                aria-pressed={shadows}
+                onClick={() => setShadows((v) => !v)}
+                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  shadows ? "hud-btn-active-leaf" : ""
+                }`}
+              >
+                {shadows ? "ON" : "OFF"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Efectos de sonido</span>
+              <button
+                type="button"
+                aria-pressed={!muted}
+                onClick={() => setMuted((v) => !v)}
+                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  !muted ? "hud-btn-active-amber" : ""
+                }`}
+              >
+                {muted ? "Silenciado" : "ON"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Contador FPS</span>
+              <button
+                type="button"
+                aria-pressed={showFps}
+                onClick={() => setShowFps((v) => !v)}
+                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  showFps ? "hud-btn-active-amber" : ""
+                }`}
+              >
+                {showFps ? "Visible" : "Oculto"}
+              </button>
+            </div>
+
+            <div className="mt-1 border-t border-hud-oak-border/60 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <span>Modo Debug (Ctrl+Shift+D)</span>
+                <button
+                  type="button"
+                  aria-pressed={showDebug}
+                  onClick={() => {
+                    setShowDebug((v) => !v);
+                    setShowSettings(false);
+                  }}
+                  className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                    showDebug ? "hud-btn-active-teal" : ""
+                  }`}
+                >
+                  {showDebug ? "Activo" : "Abrir"}
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-hud-oak-border/60 pt-2 sm:hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  onNewGame(true);
+                  setShowSettings(false);
+                }}
+                className="hud-btn min-h-[40px] w-full cursor-pointer py-1.5 text-xs"
+              >
+                Nuevo mapa aleatorio
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DEBUG PANEL (persiste hasta cerrarlo manualmente) */}
+      {showDebug && (
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Panel de debuggeo"
+          className="hud-panel hud-scroll fixed right-3 bottom-32 z-30 flex w-80 flex-col gap-2 px-6 py-5 text-xs"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold tracking-wider text-hud-sky uppercase">
+              Modo Debug
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDebug(false)}
+              aria-label="Cerrar modo debug"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
+            >
+              <IconClose />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={debugActions.skipSetup}
+              className="hud-btn hud-btn-active-teal cursor-pointer px-2 py-1 text-xs"
+            >
+              Saltar Setup
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.grantResources}
+              className="hud-btn hud-btn-active-amber cursor-pointer px-2 py-1 text-xs"
+            >
+              +5 Recursos
+            </button>
+            <button
+              type="button"
+              onClick={() => debugActions.forceRoll(6)}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Tirar 6 (prod.)
+            </button>
+            <button
+              type="button"
+              onClick={() => debugActions.forceRoll(8)}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Tirar 8 (prod.)
+            </button>
+            <button
+              type="button"
+              onClick={() => debugActions.forceRoll(7)}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Forzar 7 (ladrón)
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.moveRobberToMountain}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Ladrón → Montaña
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.nextPlayer}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Sig. Jugador
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.testBanner}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Probar Banner
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.testCollect}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Probar Recolección
+            </button>
+            <button
+              type="button"
+              onClick={debugActions.testCaravan}
+              className="hud-btn cursor-pointer px-2 py-1 text-xs"
+            >
+              Probar Caravana
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={debugActions.forceWin}
+            className="hud-btn hud-btn-active-leaf cursor-pointer py-1 text-xs"
+          >
+            Forzar Victoria
+          </button>
+        </div>
+      )}
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel hud-scroll fixed top-36 right-3 z-30 w-64 p-3.5 text-xs">
-          <div className="mb-2.5 font-display font-bold tracking-wider text-[#e8c675] uppercase">
-            Costos de construcción
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Costos de construcción"
+          className="hud-panel hud-scroll fixed top-16 right-3 z-30 w-72 px-6 py-5 text-xs min-[900px]:top-24"
+        >
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
+              Costos de construcción
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowCosts(false)}
+              aria-label="Cerrar costos"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
+            >
+              <IconClose />
+            </button>
           </div>
-          <div className="flex flex-col gap-2 text-[#e5d5bc]">
+          <div className="flex flex-col gap-2 text-hud-warm">
             {[
               { name: "Camino", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }] },
-              { name: "Poblado", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }, { r: "wheat", n: 1 }, { r: "sheep", n: 1 }] },
+              {
+                name: "Poblado",
+                items: [
+                  { r: "wood", n: 1 },
+                  { r: "clay", n: 1 },
+                  { r: "wheat", n: 1 },
+                  { r: "sheep", n: 1 },
+                ],
+              },
               { name: "Ciudad", items: [{ r: "wheat", n: 2 }, { r: "ore", n: 3 }] },
-              { name: "Desarrollo", items: [{ r: "sheep", n: 1 }, { r: "wheat", n: 1 }, { r: "ore", n: 1 }] },
+              {
+                name: "Desarrollo",
+                items: [
+                  { r: "sheep", n: 1 },
+                  { r: "wheat", n: 1 },
+                  { r: "ore", n: 1 },
+                ],
+              },
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{row.name}</span>
@@ -243,11 +830,11 @@ export function GameHud({
                   {row.items.map((it) => (
                     <span
                       key={it.r}
-                      className="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-[#140d08]/70 px-1 py-0.5 font-mono text-[11px] tabular-nums"
+                      className="font-num inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-hud-deep/75 px-1.5 py-0.5 text-xs font-bold"
                     >
                       <img
                         src={`/ui/icons/${it.r}.webp`}
-                        alt={it.r}
+                        alt={RESOURCE_META[it.r as Resource].label}
                         className="h-4 w-4 object-contain"
                       />
                       {it.n}
@@ -262,20 +849,28 @@ export function GameHud({
 
       {/* ACTIVE TRADE POPOVER */}
       {showTrade && game.phase === "main" && (
-        <div className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-72 flex-col gap-2.5 p-3.5 text-xs">
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Comercio activo"
+          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-80 flex-col gap-2.5 px-6 py-5 text-xs"
+        >
           <div className="flex items-center justify-between">
-            <span className="font-display font-bold text-[#e8c675] uppercase">
+            <span className="font-display text-sm font-bold text-hud-gold uppercase">
               Comercio activo
             </span>
             <button
+              type="button"
               onClick={() => setShowTrade(false)}
-              className="cursor-pointer text-[#cbb89d] hover:text-white"
+              aria-label="Cerrar comercio"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
             >
-              ✕
+              <IconClose />
             </button>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <button
+              type="button"
               onClick={() => setTradeTab("player")}
               className={`hud-btn cursor-pointer py-1 text-xs ${
                 tradeTab === "player" ? "hud-btn-active-teal" : ""
@@ -284,6 +879,7 @@ export function GameHud({
               Con jugador
             </button>
             <button
+              type="button"
               onClick={() => setTradeTab("bank")}
               className={`hud-btn cursor-pointer py-1 text-xs ${
                 tradeTab === "bank" ? "hud-btn-active-amber" : ""
@@ -299,7 +895,7 @@ export function GameHud({
               <select
                 value={partnerId}
                 onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
-                className="rounded-lg border border-[#6b4b32] bg-[#140d08] px-2 py-1 text-xs text-[#faf6ee]"
+                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
               >
                 {game.players
                   .filter((p) => p.id !== game.currentPlayer)
@@ -317,7 +913,7 @@ export function GameHud({
             <select
               value={giveRes}
               onChange={(e) => setGiveRes(e.target.value as Resource)}
-              className="rounded-lg border border-[#6b4b32] bg-[#140d08] px-2 py-1 text-xs text-[#faf6ee]"
+              className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
             >
               {RESOURCE_LIST.map((r) => (
                 <option key={r} value={r}>
@@ -331,7 +927,7 @@ export function GameHud({
             <select
               value={receiveRes}
               onChange={(e) => setReceiveRes(e.target.value as Resource)}
-              className="rounded-lg border border-[#6b4b32] bg-[#140d08] px-2 py-1 text-xs text-[#faf6ee]"
+              className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
             >
               {RESOURCE_LIST.map((r) => (
                 <option key={r} value={r}>
@@ -341,6 +937,7 @@ export function GameHud({
             </select>
           </label>
           <button
+            type="button"
             onClick={() => {
               if (tradeTab === "bank") {
                 onCommand({
@@ -372,43 +969,131 @@ export function GameHud({
         </div>
       )}
 
-      {/* DISCARD ON 7 MODAL */}
-      {game.phase === "discard_resources" && pendingPlayerEntry && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs">
-          <div className="hud-panel flex w-80 flex-col gap-3 rounded-2xl p-5 text-center">
-            <span className="font-display text-sm font-bold text-[#e8c675] uppercase">
+      {/* DISCARD ON 7 MODAL (con selector manual + opción Auto y focus-trap) */}
+      {game.phase === "discard_resources" && discardPlayerId !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="discard-modal-title"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-xs"
+        >
+          <div
+            ref={discardModalRef}
+            className="hud-panel hud-scroll flex w-80 flex-col gap-3 px-6 py-5 text-center"
+          >
+            <span
+              id="discard-modal-title"
+              className="font-display text-base font-bold text-hud-gold uppercase"
+            >
               ¡Salió un 7!
             </span>
-            <p className="text-xs text-[#e5d5bc]">
-              <strong>{PLAYER_COLORS[Number(pendingPlayerEntry[0]) as PlayerId].name}</strong>{" "}
-              debe descartar <strong>{pendingPlayerEntry[1]}</strong> cartas.
+            <p className="text-sm text-hud-warm">
+              <strong>{PLAYER_COLORS[discardPlayerId].name}</strong> debe elegir{" "}
+              <strong className="font-num text-hud-cream">
+                {totalPicked} / {discardRequired}
+              </strong>{" "}
+              cartas para descartar.
             </p>
-            <button
-              onClick={() =>
-                handleDiscardAuto(
-                  Number(pendingPlayerEntry[0]) as PlayerId,
-                  pendingPlayerEntry[1]
-                )
-              }
-              className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
-            >
-              Descartar {pendingPlayerEntry[1]} cartas
-            </button>
+
+            <div className="flex flex-col gap-1.5 text-left text-xs">
+              {RESOURCE_LIST.map((r) => {
+                const owned = game.players[discardPlayerId].resources[r];
+                if (owned === 0) return null;
+                const picked = discardPick[r];
+                return (
+                  <div
+                    key={r}
+                    className="flex items-center justify-between rounded-lg border border-hud-oak-border/60 bg-hud-deep/70 px-2.5 py-1.5"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
+                      <img
+                        src={`/ui/icons/${r}.webp`}
+                        alt={RESOURCE_META[r].label}
+                        className="h-4 w-4 object-contain"
+                      />
+                      {RESOURCE_META[r].label}
+                      <span className="font-num text-hud-muted">({owned})</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={picked <= 0}
+                        aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
+                        onClick={() =>
+                          setDiscardPick((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                        }
+                        className="hud-btn h-7 w-7 cursor-pointer text-sm leading-none"
+                      >
+                        −
+                      </button>
+                      <span className="font-num w-5 text-center text-sm font-bold text-hud-cream">
+                        {picked}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={picked >= owned || totalPicked >= discardRequired}
+                        aria-label={`Agregar 1 ${RESOURCE_META[r].label}`}
+                        onClick={() =>
+                          setDiscardPick((prev) => ({
+                            ...prev,
+                            [r]: Math.min(owned, prev[r] + 1),
+                          }))
+                        }
+                        className="hud-btn h-7 w-7 cursor-pointer text-sm leading-none"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-1 flex gap-2">
+              <button
+                type="button"
+                disabled={totalPicked !== discardRequired}
+                onClick={handleDiscardConfirm}
+                className="hud-btn hud-btn-active-amber flex-1 cursor-pointer py-2 text-xs"
+              >
+                Confirmar ({totalPicked}/{discardRequired})
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDiscardAuto(discardPlayerId, discardRequired)}
+                className="hud-btn cursor-pointer px-3 py-2 text-xs"
+                title="Elegir automáticamente"
+              >
+                Auto
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* VICTORY BANNER */}
+      {/* VICTORY MODAL (con focus-trap) */}
       {game.phase === "finished" && game.winner !== null && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-xs">
-          <div className="hud-panel flex w-80 flex-col gap-3 rounded-2xl p-6 text-center">
-            <span className="font-display text-lg font-bold text-[#eab952] uppercase">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="victory-modal-title"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-xs"
+        >
+          <div
+            ref={victoryModalRef}
+            className="hud-panel hud-scroll flex w-80 flex-col gap-3 px-6 py-6 text-center"
+          >
+            <span
+              id="victory-modal-title"
+              className="font-display text-xl font-extrabold text-hud-amber uppercase"
+            >
               ¡Victoria de {PLAYER_COLORS[game.winner].name}!
             </span>
-            <span className="text-sm text-[#e5d5bc]">
+            <span className="text-sm text-hud-warm">
               Alcanzó {game.players[game.winner].victoryPoints} Puntos de Victoria.
             </span>
             <button
+              type="button"
               onClick={() => onNewGame(true)}
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
@@ -420,48 +1105,69 @@ export function GameHud({
 
       {/* TOAST FEEDBACK */}
       {toast && (
-        <div className="hud-panel fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-[#f5d896]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="hud-panel fixed top-16 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream min-[900px]:top-24"
+        >
           {toast}
         </div>
       )}
 
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
-      <div className="fixed right-3 bottom-3 left-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
+      <div className="pointer-events-none fixed right-2 bottom-2 left-2 z-20 flex flex-wrap items-end justify-between gap-2 sm:right-3 sm:bottom-3 sm:left-3">
         {/* Illustrated fanned resource cards */}
-        <div className="pointer-events-auto flex items-end gap-1.5">
+        <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
             const meta = RESOURCE_META[r];
             const count = active.resources[r];
-            const tilt = (idx - 2) * 1.6;
+            const gain = cardGains?.gains[r] ?? 0;
+            const tilt = (idx - 2) * 1.5;
             return (
               <div
                 key={r}
-                className="relative h-[106px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-[#c59b47]/80 bg-[#1a120d] shadow-xl transition-transform duration-150 hover:z-10 hover:-translate-y-2.5"
+                className="relative"
                 style={{ transform: `rotate(${tilt}deg)` }}
-                title={meta.label}
               >
-                <img
-                  src={`/ui/cards/${r}.webp`}
-                  alt={meta.label}
-                  className="h-full w-full object-cover"
-                  draggable={false}
-                />
-                <span className="absolute right-1 bottom-1 rounded-md border border-[#c59b47] bg-[#1a120d]/92 px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[#f8e3a8] shadow tabular-nums">
-                  ×{count}
-                </span>
+                {gain > 0 && (
+                  <span
+                    key={`${cardGains?.id}-${r}`}
+                    className="hud-card-gain-pop font-num pointer-events-none absolute -top-6 left-1/2 z-20 rounded-full border border-hud-amber bg-hud-card/95 px-2 py-0.5 text-xs font-extrabold text-hud-cream shadow-lg"
+                  >
+                    +{gain}
+                  </span>
+                )}
+                <div
+                  key={gain > 0 ? `pulse-${cardGains?.id}-${r}` : `idle-${r}`}
+                  className={`relative h-[86px] w-[58px] shrink-0 overflow-hidden rounded-xl border border-hud-brass/80 bg-hud-card shadow-xl transition-transform duration-150 hover:z-10 hover:-translate-y-2.5 sm:h-[106px] sm:w-[72px] ${
+                    gain > 0 ? "hud-card-collected" : ""
+                  }`}
+                  title={`${meta.label}: ${count}`}
+                >
+                  <img
+                    src={`/ui/cards/${r}.webp`}
+                    alt={meta.label}
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                  <span className="font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/92 px-1.5 py-0.5 text-xs font-extrabold leading-none text-hud-cream shadow">
+                    ×{count}
+                  </span>
+                </div>
               </div>
             );
           })}
         </div>
 
         {/* Carved wood action buttons + crimson wax seal */}
-        <div className="pointer-events-auto relative flex items-end gap-2">
+        <div className="pointer-events-auto relative flex items-end gap-2" data-hud-trigger="true">
           {game.phase === "roll_dice" && (
             <button
+              type="button"
               onClick={() =>
                 onCommand({ type: "ROLL_DICE", player: game.currentPlayer })
               }
-              className="hud-btn hud-btn-active-amber cursor-pointer px-5 py-3 text-sm font-bold tracking-wide uppercase shadow-xl"
+              className="hud-btn hud-btn-active-amber font-display cursor-pointer px-5 py-3 text-sm font-extrabold tracking-wide uppercase shadow-xl"
             >
               Tirar dados
             </button>
@@ -469,10 +1175,14 @@ export function GameHud({
 
           {game.phase === "main" && (
             <>
-              {/* Build sub-menu popover above hammer button */}
               {showBuildMenu && (
-                <div className="hud-panel hud-corners absolute right-20 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5">
+                <div
+                  data-hud-popover="true"
+                  className="hud-panel hud-corners absolute right-20 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5"
+                >
                   <button
+                    type="button"
+                    disabled={!canRoad}
                     onClick={() => {
                       setBuildMode(buildMode === "road" ? "none" : "road");
                       setShowBuildMenu(false);
@@ -484,6 +1194,8 @@ export function GameHud({
                     Camino
                   </button>
                   <button
+                    type="button"
+                    disabled={!canSettlement}
                     onClick={() => {
                       setBuildMode(buildMode === "settlement" ? "none" : "settlement");
                       setShowBuildMenu(false);
@@ -495,6 +1207,8 @@ export function GameHud({
                     Poblado
                   </button>
                   <button
+                    type="button"
+                    disabled={!canCity}
                     onClick={() => {
                       setBuildMode(buildMode === "city" ? "none" : "city");
                       setShowBuildMenu(false);
@@ -509,48 +1223,54 @@ export function GameHud({
               )}
 
               <button
+                type="button"
                 onClick={() => {
                   setShowBuildMenu((v) => !v);
                   setShowTrade(false);
                 }}
-                className="hud-icon-btn relative cursor-pointer"
+                aria-expanded={showBuildMenu}
+                className={`hud-icon-btn relative cursor-pointer ${!canAnyBuild && buildMode === "none" ? "opacity-65" : ""}`}
                 title="Construir (Camino / Poblado / Ciudad)"
               >
                 <img
                   src="/ui/buttons/build.webp"
                   alt="Construir"
-                  className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
+                  className={`h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
                     showBuildMenu || buildMode !== "none"
-                      ? "ring-2 ring-[#eab952] rounded-xl"
+                      ? "rounded-xl ring-2 ring-hud-amber"
                       : ""
                   }`}
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
-                  {buildMode !== "none" ? buildMode.toUpperCase() : "CONSTR."}
+                <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
+                  {buildMode !== "none" ? BUILD_MODE_LABEL[buildMode] : "CONSTR."}
                 </span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setShowTrade((v) => !v);
                   setShowBuildMenu(false);
                 }}
+                aria-expanded={showTrade}
                 className="hud-icon-btn relative cursor-pointer"
                 title="Comerciar (con jugador o banco)"
               >
                 <img
                   src="/ui/buttons/trade.webp"
                   alt="Comerciar"
-                  className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
-                    showTrade ? "ring-2 ring-[#eab952] rounded-xl" : ""
+                  className={`h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
+                    showTrade ? "rounded-xl ring-2 ring-hud-amber" : ""
                   }`}
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
+                <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
                   COMERCIO
                 </span>
               </button>
 
               <button
+                type="button"
+                disabled={!canDevCard}
                 onClick={() =>
                   onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })
                 }
@@ -560,14 +1280,15 @@ export function GameHud({
                 <img
                   src="/ui/buttons/dev.webp"
                   alt="Carta de Desarrollo"
-                  className="h-[68px] w-[68px] object-contain drop-shadow-lg"
+                  className="h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px]"
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
+                <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
                   CARTA
                 </span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   setBuildMode("none");
                   setShowBuildMenu(false);
@@ -580,7 +1301,7 @@ export function GameHud({
                 <img
                   src="/ui/buttons/end_turn.webp"
                   alt="Fin turno"
-                  className="h-[76px] w-[76px] object-contain drop-shadow-xl"
+                  className="h-[72px] w-[72px] object-contain drop-shadow-xl sm:h-[76px] sm:w-[76px]"
                 />
               </button>
             </>
@@ -589,7 +1310,7 @@ export function GameHud({
           {(game.phase === "setup_settlement" ||
             game.phase === "setup_road" ||
             game.phase === "move_robber") && (
-            <div className="hud-panel hud-corners rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#eab952]">
+            <div className="hud-panel hud-corners rounded-2xl px-4 py-2.5 text-xs font-bold text-hud-amber">
               Hacé click en el tablero
             </div>
           )}
