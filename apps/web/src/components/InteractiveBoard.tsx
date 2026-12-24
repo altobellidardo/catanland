@@ -560,6 +560,7 @@ export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
 
 export function InteractiveBoardOverlay({
   game,
+  isBotTurn,
   buildMode,
   onCommand,
   onClearMode,
@@ -569,6 +570,7 @@ export function InteractiveBoardOverlay({
   animate,
 }: {
   game: GameState;
+  isBotTurn: boolean;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
@@ -583,13 +585,15 @@ export function InteractiveBoardOverlay({
 
   const surfaceY = HEX_HEIGHT * 0.84;
   const showVertexTargets =
-    game.phase === "setup_settlement" ||
-    (game.phase === "main" &&
-      (buildMode === "settlement" || buildMode === "city"));
+    !isBotTurn &&
+    (game.phase === "setup_settlement" ||
+      (game.phase === "main" &&
+        (buildMode === "settlement" || buildMode === "city")));
   const showEdgeTargets =
-    game.phase === "setup_road" ||
-    (game.phase === "main" && buildMode === "road");
-  const showRobberTargets = game.phase === "move_robber";
+    !isBotTurn &&
+    (game.phase === "setup_road" ||
+      (game.phase === "main" && buildMode === "road"));
+  const showRobberTargets = !isBotTurn && game.phase === "move_robber";
 
   const recentFxTargets = useMemo(
     () => new Set(buildFxList.map((f) => f.targetId)),

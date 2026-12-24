@@ -287,6 +287,7 @@ function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }
 
 export function IslandScene({
   game,
+  isBotTurn,
   buildMode,
   onCommand,
   onClearMode,
@@ -301,6 +302,7 @@ export function IslandScene({
   buildFxList,
 }: {
   game: GameState;
+  isBotTurn: boolean;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
@@ -426,6 +428,7 @@ export function IslandScene({
 
       <InteractiveBoardOverlay
         game={game}
+        isBotTurn={isBotTurn}
         buildMode={buildMode}
         onCommand={onCommand}
         onClearMode={onClearMode}

@@ -1,7 +1,6 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import { useGLTF, useProgress } from "@react-three/drei";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  chooseBotCommand,
   createClassicBoard,
   createGameState,
   createRandomBoard,
@@ -11,16 +10,14 @@ import {
   type GameState,
   type Resource,
 } from "@catan/game-core";
-import { axialToWorld, EDGE_DIRECTIONS, HEX_HEIGHT, HEX_RADIUS, MODEL_PATHS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
-import { IslandScene } from "./components/IslandScene";
+import { axialToWorld, EDGE_DIRECTIONS, HEX_HEIGHT, HEX_RADIUS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { type LightingPreset } from "./components/Ocean";
 import { GameHud, type BuildMode } from "./components/GameHud";
+import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type { BannerEvent, BuildFxEvent, CaravanTrip, CardGainPulse, CollectBurst, DebugActions } from "./fx";
 import { ambientOcean, sfx } from "./sound";
 
-for (const url of Object.values(MODEL_PATHS)) {
-  useGLTF.preload(url);
-}
+const BoardCanvas = lazy(() => import("./components/BoardCanvas"));
 
 const BIOME_TO_RES: Partial<Record<string, Resource>> = {
   forest: "wood",
@@ -74,38 +71,23 @@ function computeCaravanRoute(
   return { from, to: bestPort };
 }
 
-function LoadingOverlay() {
-  const { active, progress, item } = useProgress();
-  if (!active && progress >= 100) return null;
-
-  const pct = Math.round(progress);
-  const label = item ? item.split("/").pop() : "Preparando isla...";
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-hud-ocean/92 backdrop-blur-sm">
-      <div className="hud-panel hud-corners flex w-80 flex-col gap-3 rounded-2xl p-5">
-        <div className="flex items-center justify-between">
-          <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
-            Catan 3D · Cargando isla
-          </span>
-          <span className="font-num text-sm font-bold text-hud-gold">{pct}%</span>
-        </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full border border-hud-oak-border bg-hud-deep">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-hud-amber-dark to-hud-amber transition-all duration-150"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <span className="truncate text-xs text-hud-muted">{label}</span>
-      </div>
-    </div>
-  );
+function getInitialSeed(): number {
+  if (typeof window !== "undefined") {
+    const raw = new URLSearchParams(window.location.search).get("seed");
+    const parsed = raw ? Number.parseInt(raw, 10) : NaN;
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 2026;
 }
 
 export function App() {
+  const initialSeed = useMemo(getInitialSeed, []);
   const [game, setGame] = useState<GameState>(() =>
-    createGameState(createClassicBoard(), 4, 2026)
+    createGameState(createRandomBoard(initialSeed), 4, initialSeed, 10)
   );
+  const [botPlayers, setBotPlayers] = useState<ReadonlySet<PlayerId>>(() => new Set<PlayerId>([1, 2, 3]));
+  const [showLobby, setShowLobby] = useState(true);
+  const [hasStartedOnce, setHasStartedOnce] = useState(false);
   const [buildMode, setBuildMode] = useState<BuildMode>("none");
   const [caravanTrip, setCaravanTrip] = useState<CaravanTrip | null>(null);
   const [rollPulse, setRollPulse] = useState(0);
@@ -272,16 +254,73 @@ export function App() {
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
 
+  const handleStartFromLobby = useCallback(
+    (cfg: NewGameConfig) => {
+      const board = cfg.randomBoard ? createRandomBoard(cfg.seed) : createClassicBoard();
+      setGame(createGameState(board, 4, cfg.seed, cfg.targetVp));
+      setBotPlayers(new Set(cfg.botPlayers));
+      setBuildMode("none");
+      setRollPulse(0);
+      setCollectBursts([]);
+      setBuildFxList([]);
+      setCaravanTrip(null);
+      setShowLobby(false);
+      setHasStartedOnce(true);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (cfg.randomBoard) url.searchParams.set("seed", String(cfg.seed));
+        else url.searchParams.delete("seed");
+        window.history.replaceState({}, "", url.toString());
+      }
+      const modeLabel =
+        cfg.botPlayers.length === 3
+          ? "Solo vs 3 Bots"
+          : cfg.botPlayers.length === 2
+            ? "2 Humanos + 2 Bots"
+            : "4 Humanos (Local)";
+      showBanner("¡Nueva partida!", `${modeLabel} · Meta ${cfg.targetVp} PV`, "var(--color-hud-gold)");
+    },
+    [showBanner]
+  );
+
   const handleNewGame = useCallback((randomBoard: boolean) => {
     const seed = Math.floor(Math.random() * 1_000_000);
     const board = randomBoard ? createRandomBoard(seed) : createClassicBoard();
-    setGame(createGameState(board, 4, seed));
+    setGame(createGameState(board, 4, seed, 10));
     setBuildMode("none");
     setRollPulse(0);
     setCollectBursts([]);
     setBuildFxList([]);
     setToast(randomBoard ? "Nuevo mapa aleatorio balanceado" : "Mapa clásico");
   }, []);
+
+  /* Autonomous bot turn loop (runs smoothly with a readable cadence) */
+  useEffect(() => {
+    if (showLobby || game.phase === "finished") return;
+
+    let actingBot: PlayerId | undefined;
+    if (game.phase === "discard_resources") {
+      const botPending = Object.keys(game.pendingDiscards)
+        .map((k) => Number(k) as PlayerId)
+        .find((pid) => botPlayers.has(pid));
+      if (botPending === undefined) return;
+      actingBot = botPending;
+    } else if (botPlayers.has(game.currentPlayer)) {
+      actingBot = game.currentPlayer;
+    } else {
+      return;
+    }
+
+    const delayMs =
+      game.phase === "roll_dice" ? 680 : game.phase === "setup_settlement" || game.phase === "setup_road" ? 420 : 580;
+
+    const timer = setTimeout(() => {
+      const cmd = chooseBotCommand(game, actingBot);
+      if (cmd) handleCommand(cmd);
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [game, botPlayers, showLobby, handleCommand]);
 
   const debugActions: DebugActions = useMemo(
     () => ({
@@ -475,39 +514,33 @@ export function App() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
-      <Canvas
-        shadows={shadows}
-        dpr={[1, 1.5]}
-        camera={{ position: [9.5, 9.2, 11.5], fov: 38, near: 0.1, far: 100 }}
-        gl={{ antialias: true, toneMappingExposure: 1.05 }}
-      >
-        <Suspense fallback={null}>
-          <IslandScene
-            game={game}
-            buildMode={buildMode}
-            onCommand={handleCommand}
-            onClearMode={handleClearMode}
-            caravanTrip={caravanTrip}
-            rollPulse={rollPulse}
-            animate={animate}
-            topDown={topDown}
-            shadows={shadows}
-            lighting={lighting}
-            fpsRef={fpsRef}
-            collectBursts={collectBursts}
-            buildFxList={buildFxList}
-          />
-        </Suspense>
-      </Canvas>
-
-      <LoadingOverlay />
+      <Suspense fallback={<div className="fixed inset-0 bg-hud-ocean" />}>
+        <BoardCanvas
+          game={game}
+          isBotTurn={botPlayers.has(game.currentPlayer)}
+          buildMode={buildMode}
+          onCommand={handleCommand}
+          onClearMode={handleClearMode}
+          caravanTrip={caravanTrip}
+          rollPulse={rollPulse}
+          animate={animate}
+          topDown={topDown}
+          shadows={shadows}
+          lighting={lighting}
+          fpsRef={fpsRef}
+          collectBursts={collectBursts}
+          buildFxList={buildFxList}
+        />
+      </Suspense>
 
       <GameHud
         game={game}
+        botPlayers={botPlayers}
         buildMode={buildMode}
         setBuildMode={setBuildMode}
         onCommand={handleCommand}
         onNewGame={handleNewGame}
+        onOpenLobby={() => setShowLobby(true)}
         animate={animate}
         setAnimate={setAnimate}
         topDown={topDown}
@@ -527,6 +560,15 @@ export function App() {
         cardGains={cardGains}
         debugActions={debugActions}
       />
+
+      {showLobby && (
+        <LobbyModal
+          initialSeed={initialSeed}
+          canResume={hasStartedOnce}
+          onStart={handleStartFromLobby}
+          onResume={() => setShowLobby(false)}
+        />
+      )}
     </div>
   );
 }
