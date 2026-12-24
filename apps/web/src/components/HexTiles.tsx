@@ -207,7 +207,7 @@ export function HexTileMesh({ tile, animate }: { tile: HexTile; animate: boolean
 
   return (
     <group position={[wx, 0, wz]}>
-      <mesh position={[0, HEX_HEIGHT * 0.32, 0]} castShadow receiveShadow>
+      <mesh position={[0, HEX_HEIGHT * 0.32, 0]} receiveShadow>
         <cylinderGeometry args={[HEX_RADIUS * 0.99, HEX_RADIUS * 1.03, HEX_HEIGHT * 0.7, 6]} />
         <meshStandardMaterial color={colors.rim} roughness={0.92} flatShading side={THREE.FrontSide} />
       </mesh>
@@ -235,6 +235,11 @@ export function HarborDock({ port }: { port: HarborPort }) {
   return (
     <group position={[lx + nx * dist, -0.22, lz + nz * dist]} rotation={[0, yaw, 0]}>
       <PlacedModel url={MODEL_PATHS.dock} scale={0.58} />
+      {/* Warm glowing harbor lantern (emissive only, 0 dynamic light cost) */}
+      <mesh position={[-0.36, 0.44, 0.56]}>
+        <sphereGeometry args={[0.075, 6, 5]} />
+        <meshBasicMaterial color="#ffca6b" />
+      </mesh>
       <mesh position={[0.42, 0.36, 0.42]}>
         <sphereGeometry args={[0.12, 8, 6]} />
         <meshStandardMaterial color={PORT_COLORS[port.kind]} roughness={0.6} flatShading />
