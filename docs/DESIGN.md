@@ -23,12 +23,13 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Estilo visual** | 3D *low-poly* cálido y estilizado | Referencia de tono: dioramas tipo *Dorfromantik* / *Islanders*. |
 | **Control de versiones** | Git, commits convencionales | Sin trailers de co-autoría de IA. |
 | **Modo MVP** | Local / hot-seat (misma PC) | Online (salas/WebSockets) queda planificado para fase 2; `game-core` se diseña desacoplado y serializable para facilitar la transición. |
+| **Cliente 3D y UI** | React Three Fiber (Three.js + React) + Tailwind | Escena 3D declarativa en R3F y HUD/comercio en React + Tailwind. |
 
 ---
 
 ## 3. Decisiones por definir
 
-- [ ] Motor/capa 3D y UI en el cliente (Vanilla Three.js vs React Three Fiber).
+- [x] Motor/capa 3D y UI en el cliente (React Three Fiber + Tailwind).
 - [ ] Estructura del monorepo (paquetes, servidor autoritativo, shared core).
 - [x] Modos de juego del MVP (local/hot-seat primero, online después).
 - [ ] Alcance de reglas (Catan base 3–4 jugadores, expansiones futuras, reglas opcionales).
