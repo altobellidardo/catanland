@@ -24,6 +24,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Control de versiones** | Git, commits convencionales | Sin trailers de co-autoría de IA. |
 | **Modo MVP** | Local / hot-seat (misma PC) | Online (salas/WebSockets) queda planificado para fase 2; `game-core` se diseña desacoplado y serializable para facilitar la transición. |
 | **Cliente 3D y UI** | React Three Fiber (Three.js + React) + Tailwind | Escena 3D declarativa en R3F y HUD/comercio en React + Tailwind. |
+| **Alcance de reglas** | Catan base completo (3–4 jugadores) | Incluye cartas de desarrollo, ladrón, puertos 3:1 y 2:1, mayor ruta, mayor ejército y tablero clásico o aleatorio balanceado. |
 
 ---
 
@@ -32,7 +33,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 - [x] Motor/capa 3D y UI en el cliente (React Three Fiber + Tailwind).
 - [ ] Estructura del monorepo (paquetes, servidor autoritativo, shared core).
 - [x] Modos de juego del MVP (local/hot-seat primero, online después).
-- [ ] Alcance de reglas (Catan base 3–4 jugadores, expansiones futuras, reglas opcionales).
+- [x] Alcance de reglas (Catan base completo 3–4 jugadores).
 - [ ] Sistema de comercio activo (flujo UX, contraofertas, temporizadores, comercio visual 3D).
 - [ ] Dirección de arte detallada (paleta, iluminación, agua, cámara, audio).
 - [ ] Catálogo de vida ambiental y reactiva (barcos, ovejas, clima/ciclo, ladrón, dados 3D).
