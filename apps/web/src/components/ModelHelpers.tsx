@@ -20,7 +20,11 @@ function normalizeForMerge(raw: THREE.BufferGeometry): THREE.BufferGeometry {
  * Merges all static child meshes of a GLTF scene grouped by material name.
  * Dramatically cuts CPU draw calls while enforcing FrontSide backface culling.
  */
-export function useMergedModel(url: string, playerHex?: string) {
+export function useMergedModel(
+  url: string,
+  playerHex?: string,
+  doubleSidedMats?: string[]
+) {
   const { scene } = useGLTF(url);
 
   return useMemo(() => {
@@ -45,7 +49,10 @@ export function useMergedModel(url: string, playerHex?: string) {
 
       if (!buckets.has(matKey)) {
         const cloned = mat.clone() as THREE.MeshStandardMaterial;
-        cloned.side = THREE.FrontSide;
+        cloned.side =
+          doubleSidedMats && doubleSidedMats.includes(cloned.name)
+            ? THREE.DoubleSide
+            : THREE.FrontSide;
         if (playerHex && cloned.name === "PlayerColor" && cloned.color) {
           cloned.color.set(playerHex);
         }
@@ -66,7 +73,7 @@ export function useMergedModel(url: string, playerHex?: string) {
       group.add(mesh);
     }
     return group;
-  }, [scene, playerHex]);
+  }, [scene, playerHex, doubleSidedMats?.join(",")]);
 }
 
 /**

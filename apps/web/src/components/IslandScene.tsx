@@ -40,7 +40,7 @@ function SailingShip({
   animate: boolean;
 }) {
   const ref = useRef<THREE.Group>(null);
-  const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex);
+  const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex, ["Sail_Cream", "PlayerColor"]);
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
@@ -49,10 +49,12 @@ function SailingShip({
     const z = Math.sin(t) * radius;
     const vx = -Math.sin(t) * speed;
     const vz = Math.cos(t) * speed;
-    const bob = animate ? Math.sin(t * 14) * 0.05 : 0;
-    ref.current.position.set(x, -0.14 + bob, z);
-    ref.current.rotation.y = Math.atan2(vx, vz);
-    ref.current.rotation.z = animate ? Math.sin(t * 10) * 0.04 : 0;
+    const bob = animate ? Math.sin(t * 14) * 0.04 : 0;
+    // Sit slightly higher so wave crests never clip through the ship deck
+    ref.current.position.set(x, 0.02 + bob, z);
+    // Ship bow exports along -Z in glTF, so +Math.PI aligns bow forward with velocity
+    ref.current.rotation.y = Math.atan2(vx, vz) + Math.PI;
+    ref.current.rotation.z = animate ? Math.sin(t * 10) * 0.035 : 0;
   });
 
   return (

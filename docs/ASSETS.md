@@ -10,6 +10,8 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Naturaleza** | Pino (`PineTree`) | Blender | 132 | `assets/models/nature/pine_tree.glb` | Exportado |
 | **Naturaleza** | Trigo / espigas (`WheatPatch`) | Blender | 612 | `assets/models/nature/wheat_patch.glb` | Exportado |
 | **Naturaleza** | Roca / peñasco (`Rock`) | Blender | 200 | `assets/models/nature/rock.glb` | Exportado |
+| **Naturaleza** | Roca montaña / veta (`RockB`) | Blender | 100 | `assets/models/nature/rock_b.glb` | Exportado |
+| **Naturaleza** | Roca desierto / arenisca (`RockC`) | Blender | 100 | `assets/models/nature/rock_c.glb` | Exportado |
 | **Naturaleza** | Cerco de madera (`Fence`) | Blender | 84 | `assets/models/nature/fence.glb` | Exportado |
 | **Estructuras** | Molino de viento (`Windmill`) | Blender | 272 | `assets/models/structures/windmill.glb` | Exportado |
 | **Estructuras** | Forja de montaña (`Forge`) | Blender | 400 | `assets/models/structures/forge.glb` | Exportado |

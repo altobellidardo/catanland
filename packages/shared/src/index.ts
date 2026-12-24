@@ -51,7 +51,7 @@ export const PLAYER_COLORS: Record<PlayerId, { name: string; hex: string }> = {
   0: { name: "Rojo", hex: "#c83829" },
   1: { name: "Azul", hex: "#2f6fb3" },
   2: { name: "Naranja", hex: "#df8426" },
-  3: { name: "Blanco", hex: "#ebe6da" },
+  3: { name: "Violeta", hex: "#7c4ddb" },
 };
 
 export const BIOME_COLORS: Record<Biome, { top: string; rim: string; label: string }> = {
@@ -77,6 +77,8 @@ export const MODEL_PATHS = {
   pineTree: "/models/nature/pine_tree.glb",
   wheatPatch: "/models/nature/wheat_patch.glb",
   rock: "/models/nature/rock.glb",
+  rockB: "/models/nature/rock_b.glb",
+  rockC: "/models/nature/rock_c.glb",
   fence: "/models/nature/fence.glb",
   road: "/models/pieces/road.glb",
   settlement: "/models/pieces/settlement.glb",

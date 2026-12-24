@@ -391,7 +391,7 @@
         structures: "Estructuras",
         units: "Unidades",
       };
-      const PLAYER_SWATCHES = ["#c83829", "#2f6fb3", "#df8426", "#ebe6da"];
+      const PLAYER_SWATCHES = ["#c83829", "#2f6fb3", "#df8426", "#7c4ddb"];
 
       // Tabs
       for (const btn of document.querySelectorAll(".tab")) {
@@ -432,10 +432,16 @@
       scene.add(sun);
 
       const ground = new THREE.Mesh(
-        new THREE.CylinderGeometry(8, 8, 0.08, 6),
-        new THREE.MeshStandardMaterial({ color: 0x86c06c, roughness: 0.92, flatShading: true })
+        new THREE.CircleGeometry(8, 6),
+        new THREE.MeshStandardMaterial({
+          color: 0x86c06c,
+          roughness: 0.92,
+          flatShading: true,
+          side: THREE.FrontSide,
+        })
       );
-      ground.position.y = -0.04;
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.002;
       ground.receiveShadow = true;
       scene.add(ground);
 
