@@ -49,15 +49,52 @@ body,
 }
 
 .hud-panel {
-  background: linear-gradient(180deg, rgba(35, 25, 18, 0.92), rgba(26, 18, 13, 0.90));
+  position: relative;
+  background: linear-gradient(180deg, rgba(35, 25, 18, 0.94), rgba(24, 17, 12, 0.92));
   border: 1.5px solid var(--hud-oak);
   backdrop-filter: blur(8px);
   box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(197, 155, 71, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+    0 10px 26px rgba(0, 0, 0, 0.44),
+    inset 0 0 0 1px rgba(197, 155, 71, 0.42),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.38);
   color: var(--hud-ivory);
   animation: hud-pop 200ms ease-out both;
+}
+
+.hud-corners::before,
+.hud-corners::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.hud-corners::before {
+  background:
+    linear-gradient(#c59b47, #c59b47) top left / 10px 2px no-repeat,
+    linear-gradient(#c59b47, #c59b47) top left / 2px 10px no-repeat,
+    linear-gradient(#c59b47, #c59b47) top right / 10px 2px no-repeat,
+    linear-gradient(#c59b47, #c59b47) top right / 2px 10px no-repeat;
+}
+
+.hud-corners::after {
+  background:
+    linear-gradient(#c59b47, #c59b47) bottom left / 10px 2px no-repeat,
+    linear-gradient(#c59b47, #c59b47) bottom left / 2px 10px no-repeat,
+    linear-gradient(#c59b47, #c59b47) bottom right / 10px 2px no-repeat,
+    linear-gradient(#c59b47, #c59b47) bottom right / 2px 10px no-repeat;
+}
+
+.hud-icon-btn {
+  transition: transform 130ms ease-out, filter 140ms ease-out;
+}
+.hud-icon-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.08);
+}
+.hud-icon-btn:active {
+  transform: translateY(1px) scale(0.96);
 }
 
 .hud-btn {

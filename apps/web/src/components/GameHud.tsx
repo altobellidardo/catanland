@@ -69,6 +69,7 @@ export function GameHud({
   toast,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
+  const [showBuildMenu, setShowBuildMenu] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
   const [partnerId, setPartnerId] = useState<PlayerId>(1);
@@ -99,7 +100,7 @@ export function GameHud({
     <>
       {/* TOP BAR */}
       <div className="fixed top-3 right-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="hud-panel pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl px-4 py-2">
+        <div className="hud-panel hud-corners pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl px-4 py-2">
           <span
             className="h-3.5 w-3.5 rounded-full ring-2 ring-[#e8c675]/60"
             style={{ background: activeColor.hex }}
@@ -203,7 +204,7 @@ export function GameHud({
           return (
             <div
               key={p.id}
-              className={`hud-panel pointer-events-auto relative overflow-hidden rounded-xl transition ${
+              className={`hud-panel hud-corners pointer-events-auto relative overflow-hidden rounded-xl transition ${
                 isTurn ? "ring-2 ring-[#eab952]" : "opacity-92"
               }`}
             >
@@ -478,14 +479,14 @@ export function GameHud({
           })}
         </div>
 
-        {/* Carved action buttons */}
-        <div className="hud-panel pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-2">
+        {/* Carved wood action buttons + crimson wax seal */}
+        <div className="pointer-events-auto relative flex items-end gap-2">
           {game.phase === "roll_dice" && (
             <button
               onClick={() =>
                 onCommand({ type: "ROLL_DICE", player: game.currentPlayer })
               }
-              className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold tracking-wide uppercase"
+              className="hud-btn hud-btn-active-amber cursor-pointer px-5 py-3 text-sm font-bold tracking-wide uppercase shadow-xl"
             >
               Tirar dados
             </button>
@@ -493,58 +494,119 @@ export function GameHud({
 
           {game.phase === "main" && (
             <>
+              {/* Build sub-menu popover above hammer button */}
+              {showBuildMenu && (
+                <div className="hud-panel hud-corners absolute right-20 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5">
+                  <button
+                    onClick={() => {
+                      setBuildMode(buildMode === "road" ? "none" : "road");
+                      setShowBuildMenu(false);
+                    }}
+                    className={`hud-btn cursor-pointer px-3.5 py-1.5 text-xs ${
+                      buildMode === "road" ? "hud-btn-active-teal" : ""
+                    }`}
+                  >
+                    Camino
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBuildMode(buildMode === "settlement" ? "none" : "settlement");
+                      setShowBuildMenu(false);
+                    }}
+                    className={`hud-btn cursor-pointer px-3.5 py-1.5 text-xs ${
+                      buildMode === "settlement" ? "hud-btn-active-teal" : ""
+                    }`}
+                  >
+                    Poblado
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBuildMode(buildMode === "city" ? "none" : "city");
+                      setShowBuildMenu(false);
+                    }}
+                    className={`hud-btn cursor-pointer px-3.5 py-1.5 text-xs ${
+                      buildMode === "city" ? "hud-btn-active-teal" : ""
+                    }`}
+                  >
+                    Ciudad
+                  </button>
+                </div>
+              )}
+
               <button
-                onClick={() => setBuildMode(buildMode === "road" ? "none" : "road")}
-                className={`hud-btn cursor-pointer px-3 py-2 text-xs ${
-                  buildMode === "road" ? "hud-btn-active-teal" : ""
-                }`}
+                onClick={() => {
+                  setShowBuildMenu((v) => !v);
+                  setShowTrade(false);
+                }}
+                className="hud-icon-btn relative cursor-pointer"
+                title="Construir (Camino / Poblado / Ciudad)"
               >
-                Camino
+                <img
+                  src="/ui/buttons/build.png"
+                  alt="Construir"
+                  className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
+                    showBuildMenu || buildMode !== "none"
+                      ? "ring-2 ring-[#eab952] rounded-xl"
+                      : ""
+                  }`}
+                />
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                  {buildMode !== "none" ? buildMode.toUpperCase() : "CONSTR."}
+                </span>
               </button>
+
               <button
-                onClick={() =>
-                  setBuildMode(buildMode === "settlement" ? "none" : "settlement")
-                }
-                className={`hud-btn cursor-pointer px-3 py-2 text-xs ${
-                  buildMode === "settlement" ? "hud-btn-active-teal" : ""
-                }`}
+                onClick={() => {
+                  setShowTrade((v) => !v);
+                  setShowBuildMenu(false);
+                }}
+                className="hud-icon-btn relative cursor-pointer"
+                title="Comerciar (con jugador o banco)"
               >
-                Poblado
+                <img
+                  src="/ui/buttons/trade.png"
+                  alt="Comerciar"
+                  className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
+                    showTrade ? "ring-2 ring-[#eab952] rounded-xl" : ""
+                  }`}
+                />
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                  COMERCIO
+                </span>
               </button>
-              <button
-                onClick={() => setBuildMode(buildMode === "city" ? "none" : "city")}
-                className={`hud-btn cursor-pointer px-3 py-2 text-xs ${
-                  buildMode === "city" ? "hud-btn-active-teal" : ""
-                }`}
-              >
-                Ciudad
-              </button>
-              <button
-                onClick={() => setShowTrade((v) => !v)}
-                className={`hud-btn cursor-pointer px-3 py-2 text-xs ${
-                  showTrade ? "hud-btn-active-amber" : ""
-                }`}
-              >
-                Comerciar
-              </button>
+
               <button
                 onClick={() =>
                   onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })
                 }
-                className="hud-btn cursor-pointer px-3 py-2 text-xs"
-                title={`Costo: ${COSTS.devCard.sheep} Oveja, ${COSTS.devCard.wheat} Trigo, ${COSTS.devCard.ore} Mineral`}
+                className="hud-icon-btn relative cursor-pointer"
+                title={`Comprar Carta de Desarrollo (${COSTS.devCard.sheep} Oveja, ${COSTS.devCard.wheat} Trigo, ${COSTS.devCard.ore} Mineral)`}
               >
-                Carta Des.
+                <img
+                  src="/ui/buttons/dev.png"
+                  alt="Carta de Desarrollo"
+                  className="h-[68px] w-[68px] object-contain drop-shadow-lg"
+                />
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                  CARTA
+                </span>
               </button>
+
               <button
                 onClick={() => {
                   setBuildMode("none");
+                  setShowBuildMenu(false);
                   setShowTrade(false);
                   onCommand({ type: "END_TURN", player: game.currentPlayer });
                 }}
-                className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold tracking-wide uppercase"
+                className="hud-icon-btn relative cursor-pointer"
+                title="Terminar turno"
               >
-                Fin turno
+                <img
+                  src="/ui/buttons/end_turn.png"
+                  alt="Fin turno"
+                  className="h-[76px] w-[76px] object-contain drop-shadow-xl"
+                />
               </button>
             </>
           )}
@@ -552,9 +614,9 @@ export function GameHud({
           {(game.phase === "setup_settlement" ||
             game.phase === "setup_road" ||
             game.phase === "move_robber") && (
-            <span className="px-2 py-1 text-xs font-semibold text-[#eab952]">
+            <div className="hud-panel hud-corners rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#eab952]">
               Hacé click en el tablero
-            </span>
+            </div>
           )}
         </div>
       </div>
