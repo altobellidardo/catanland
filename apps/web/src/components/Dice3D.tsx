@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -43,16 +43,13 @@ function makeDieFaceTexture(value: number): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d")!;
 
-  // Warm ivory bone die background
   ctx.fillStyle = "#f7efdc";
   ctx.fillRect(0, 0, size, size);
 
-  // Subtle carved border bevel
   ctx.strokeStyle = "#d3bfa0";
   ctx.lineWidth = 10;
   ctx.strokeRect(5, 5, size - 10, size - 10);
 
-  // Pips (crimson on 1 for tabletop charm, dark espresso on 2-6)
   ctx.fillStyle = value === 1 ? "#b92d22" : "#2b2118";
   const r = value === 1 ? 14 : 11;
   for (const [px, py] of PIP_LAYOUTS[value] ?? []) {
@@ -67,10 +64,6 @@ function makeDieFaceTexture(value: number): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Target Euler rotation so face `value` points straight up (+Y) in BoxGeometry material order:
- * 0:+X (2), 1:-X (5), 2:+Y (1), 3:-Y (6), 4:+Z (3), 5:-Z (4)
- */
 const FACE_UP_ROTATION: Record<number, [number, number, number]> = {
   1: [0, 0, 0],
   6: [Math.PI, 0, 0],
@@ -80,36 +73,75 @@ const FACE_UP_ROTATION: Record<number, [number, number, number]> = {
   4: [Math.PI / 2, 0, 0],
 };
 
+const _dieGeo = new THREE.BoxGeometry(0.78, 0.78, 0.78);
+
+let _cachedDieMaterials: THREE.MeshStandardMaterial[] | null = null;
+function getDieMaterials(): THREE.MeshStandardMaterial[] {
+  if (!_cachedDieMaterials) {
+    const faceOrder = [2, 5, 1, 6, 3, 4];
+    _cachedDieMaterials = faceOrder.map(
+      (n) =>
+        new THREE.MeshStandardMaterial({
+          map: makeDieFaceTexture(n),
+          roughness: 0.42,
+          metalness: 0.05,
+        })
+    );
+  }
+  return _cachedDieMaterials;
+}
+
 function SingleDie({
   value,
   basePos,
   rollPulse,
   phase,
   materials,
+  autoHide,
 }: {
   value: number;
   basePos: [number, number, number];
   rollPulse: number;
   phase: number;
   materials: THREE.MeshStandardMaterial[];
+  autoHide: boolean;
 }) {
   const ref = useRef<THREE.Mesh>(null);
   const progress = useRef(1);
+  const restTime = useRef(0);
   const lastPulse = useRef(rollPulse);
+  const lastAutoHide = useRef(autoHide);
+  const settled = useRef(false);
 
   useFrame((_, rawDelta) => {
     if (!ref.current) return;
+    const dt = Math.min(rawDelta, 0.05);
+
     if (rollPulse !== lastPulse.current && rollPulse > 0) {
       lastPulse.current = rollPulse;
       progress.current = 0;
+      restTime.current = 0;
+      settled.current = false;
+      ref.current.visible = true;
+      ref.current.scale.setScalar(1);
     }
+
+    if (autoHide !== lastAutoHide.current) {
+      lastAutoHide.current = autoHide;
+      settled.current = false;
+      if (!autoHide) {
+        ref.current.visible = true;
+        ref.current.scale.setScalar(1);
+      }
+    }
+
+    if (settled.current) return;
 
     const [tx, ty, tz] = FACE_UP_ROTATION[value] ?? [0, 0, 0];
 
     if (progress.current < 1) {
-      progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 1.45);
+      progress.current = Math.min(1, progress.current + dt * 1.45);
       const p = progress.current;
-      // Smooth cubic ease-out deceleration
       const ease = 1 - Math.pow(1 - p, 3);
       const remaining = 1 - ease;
       const bounce = Math.abs(Math.sin(p * Math.PI * 3.0)) * remaining * 1.8;
@@ -124,9 +156,27 @@ function SingleDie({
         ty + remaining * Math.PI * 3,
         tz + remaining * Math.PI * 2
       );
+      return;
+    }
+
+    ref.current.position.set(basePos[0], basePos[1], basePos[2]);
+    ref.current.rotation.set(tx, ty, tz);
+
+    if (autoHide) {
+      restTime.current += dt;
+      if (restTime.current >= 2.4) {
+        const fade = Math.min(1, (restTime.current - 2.4) / 0.4);
+        const s = Math.max(0.001, 1 - fade);
+        ref.current.scale.setScalar(s);
+        if (fade >= 1) {
+          ref.current.visible = false;
+          settled.current = true;
+        }
+      }
     } else {
-      ref.current.position.set(basePos[0], basePos[1], basePos[2]);
-      ref.current.rotation.set(tx, ty, tz);
+      ref.current.visible = true;
+      ref.current.scale.setScalar(1);
+      settled.current = true;
     }
   });
 
@@ -134,57 +184,53 @@ function SingleDie({
     <mesh
       ref={ref}
       position={basePos}
+      geometry={_dieGeo}
       material={materials}
       castShadow
       receiveShadow
-    >
-      <boxGeometry args={[0.78, 0.78, 0.78]} />
-    </mesh>
+    />
   );
 }
 
 /**
- * Pair of real 3D tumbling dice resting near the island coast.
- * Lands showing the exact deterministic numbers rolled by @catan/game-core.
+ * Pair of real 3D tumbling dice.
+ * In orbital view they rest on the coast; in top-down view they drop inside the
+ * visible frame and shrink away smoothly after ~2.4s so they never block hexes.
  */
 export function Dice3D({
   die1,
   die2,
   rollPulse,
+  topDown,
 }: {
   die1: number;
   die2: number;
   rollPulse: number;
+  topDown: boolean;
 }) {
-  const materials = useMemo(() => {
-    const faceOrder = [2, 5, 1, 6, 3, 4];
-    return faceOrder.map(
-      (n) =>
-        new THREE.MeshStandardMaterial({
-          map: makeDieFaceTexture(n),
-          roughness: 0.42,
-          metalness: 0.05,
-        })
-    );
-  }, []);
-
   if (rollPulse === 0) return null;
+
+  const materials = getDieMaterials();
+  const pos1: [number, number, number] = topDown ? [2.8, 1.35, 3.0] : [6.8, 0.38, 6.2];
+  const pos2: [number, number, number] = topDown ? [3.95, 1.35, 2.55] : [7.95, 0.38, 5.75];
 
   return (
     <group>
       <SingleDie
         value={die1}
-        basePos={[6.8, 0.38, 6.2]}
+        basePos={pos1}
         rollPulse={rollPulse}
         phase={0.3}
         materials={materials}
+        autoHide={topDown}
       />
       <SingleDie
         value={die2}
-        basePos={[7.95, 0.38, 5.75]}
+        basePos={pos2}
         rollPulse={rollPulse}
         phase={1.1}
         materials={materials}
+        autoHide={topDown}
       />
     </group>
   );

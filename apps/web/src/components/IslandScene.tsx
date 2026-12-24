@@ -1,27 +1,22 @@
-import { type ComponentRef, useRef } from "react";
+import { type ComponentRef, type RefObject, useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
 import { Ocean } from "./Ocean";
-import { HarborDock, HexTileMesh } from "./HexTiles";
+import { HarborDock, HexTileMesh, InstancedBoardDecor } from "./HexTiles";
 import { useMergedModel } from "./ModelHelpers";
 import { InteractiveBoardOverlay } from "./InteractiveBoard";
 import { Dice3D } from "./Dice3D";
 import type { BuildMode } from "./GameHud";
+import type { BuildFxEvent, CollectBurst } from "../fx";
 
 const _topDownPos = new THREE.Vector3(0, 19.5, 0.01);
+const _topDownPortraitPos = new THREE.Vector3(0, 26.5, 0.01);
+const _orbitalPos = new THREE.Vector3(9.5, 9.2, 11.5);
+const _orbitalPortraitPos = new THREE.Vector3(12.8, 13.8, 15.8);
 const _origin = new THREE.Vector3(0, 0, 0);
-
-export interface PerfSnapshot {
-  fps: number;
-  frameMs: number;
-  drawCalls: number;
-  triangles: number;
-  geometries: number;
-  textures: number;
-}
 
 function SailingShip({
   radius,
@@ -37,6 +32,7 @@ function SailingShip({
   animate: boolean;
 }) {
   const ref = useRef<THREE.Group>(null);
+  const initialized = useRef(false);
   const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex, [
     "Sail_Cream",
     "PlayerColor",
@@ -45,6 +41,8 @@ function SailingShip({
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
+    if (!animate && initialized.current) return;
+    initialized.current = true;
     const rawTime = animate ? clock.getElapsedTime() : 0;
     const t = rawTime * speed + phase;
     const surge = animate ? Math.sin(rawTime * 1.15 + phase) * 0.14 : 0;
@@ -61,31 +59,23 @@ function SailingShip({
   });
 
   return (
-    <group ref={ref} scale={0.60}>
+    <group ref={ref} scale={0.6}>
       <primitive object={shipObj} />
     </group>
   );
 }
 
-function PerfReporter({ onPerf }: { onPerf?: (snap: PerfSnapshot) => void }) {
-  const { gl } = useThree();
+/** Updates the FPS badge directly via DOM ref without triggering React re-renders. */
+function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }) {
   const accum = useRef({ frames: 0, elapsed: 0 });
 
   useFrame((_, delta) => {
-    if (!onPerf) return;
+    if (!fpsRef?.current) return;
     accum.current.frames += 1;
     accum.current.elapsed += delta;
     if (accum.current.elapsed >= 0.5) {
       const fps = Math.round(accum.current.frames / accum.current.elapsed);
-      const frameMs = Number(((accum.current.elapsed / accum.current.frames) * 1000).toFixed(1));
-      onPerf({
-        fps,
-        frameMs,
-        drawCalls: gl.info.render.calls,
-        triangles: gl.info.render.triangles,
-        geometries: gl.info.memory.geometries,
-        textures: gl.info.memory.textures,
-      });
+      fpsRef.current.textContent = `${fps} FPS`;
       accum.current.frames = 0;
       accum.current.elapsed = 0;
     }
@@ -104,7 +94,9 @@ export function IslandScene({
   animate,
   topDown,
   shadows,
-  onPerf,
+  fpsRef,
+  collectBursts,
+  buildFxList,
 }: {
   game: GameState;
   buildMode: BuildMode;
@@ -115,15 +107,50 @@ export function IslandScene({
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
-  onPerf?: (snap: PerfSnapshot) => void;
+  fpsRef?: RefObject<HTMLSpanElement | null>;
+  collectBursts: CollectBurst[];
+  buildFxList: BuildFxEvent[];
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const { camera, size } = useThree();
+  const isPortrait = size.width < size.height;
+  const prevTopDown = useRef(topDown);
+  const returningToOrbital = useRef(false);
+  const appliedInitialPortrait = useRef(false);
 
-  useFrame(({ camera }) => {
-    if (topDown && controlsRef.current) {
-      camera.position.lerp(_topDownPos, 0.08);
+  /* Zoom out initial camera on narrow portrait viewports so outer hexes stay visible */
+  useEffect(() => {
+    if (!appliedInitialPortrait.current && isPortrait && !topDown) {
+      appliedInitialPortrait.current = true;
+      camera.position.copy(_orbitalPortraitPos);
+      controlsRef.current?.target.copy(_origin);
+      controlsRef.current?.update();
+    }
+  }, [isPortrait, topDown, camera]);
+
+  /* Smoothly return to orbital angle when toggling Cenital -> Orbital */
+  useEffect(() => {
+    if (prevTopDown.current && !topDown) {
+      returningToOrbital.current = true;
+    }
+    prevTopDown.current = topDown;
+  }, [topDown]);
+
+  useFrame(({ camera: cam }) => {
+    if (!controlsRef.current) return;
+    if (topDown) {
+      const targetPos = isPortrait ? _topDownPortraitPos : _topDownPos;
+      cam.position.lerp(targetPos, 0.08);
       controlsRef.current.target.lerp(_origin, 0.1);
       controlsRef.current.update();
+    } else if (returningToOrbital.current) {
+      const targetPos = isPortrait ? _orbitalPortraitPos : _orbitalPos;
+      cam.position.lerp(targetPos, 0.08);
+      controlsRef.current.target.lerp(_origin, 0.1);
+      controlsRef.current.update();
+      if (cam.position.distanceTo(targetPos) < 0.18) {
+        returningToOrbital.current = false;
+      }
     }
   });
 
@@ -154,8 +181,11 @@ export function IslandScene({
         enableDamping
         dampingFactor={0.06}
         minDistance={6.0}
-        maxDistance={30}
+        maxDistance={32}
         maxPolarAngle={Math.PI / 2.15}
+        onStart={() => {
+          returningToOrbital.current = false;
+        }}
       />
 
       <Ocean animate={animate} />
@@ -163,6 +193,8 @@ export function IslandScene({
       {game.board.hexes.map((tile) => (
         <HexTileMesh key={tile.id} tile={tile} animate={animate} />
       ))}
+
+      <InstancedBoardDecor hexes={game.board.hexes} />
 
       {game.board.ports.map((port) => (
         <HarborDock key={port.id} port={port} />
@@ -174,6 +206,8 @@ export function IslandScene({
         onCommand={onCommand}
         onClearMode={onClearMode}
         tradePulse={tradePulse}
+        collectBursts={collectBursts}
+        buildFxList={buildFxList}
       />
 
       <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
@@ -184,9 +218,10 @@ export function IslandScene({
         die1={game.lastRoll?.die1 ?? 1}
         die2={game.lastRoll?.die2 ?? 1}
         rollPulse={rollPulse}
+        topDown={topDown}
       />
 
-      <PerfReporter onPerf={onPerf} />
+      <PerfReporter fpsRef={fpsRef} />
     </>
   );
 }
