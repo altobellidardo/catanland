@@ -95,6 +95,13 @@ export type GameCommand =
       receive: Resource;
       ratio?: 2 | 3 | 4;
     }
+  | {
+      type: "PLAYER_TRADE";
+      player: PlayerId;
+      partner: PlayerId;
+      give: Partial<ResourceHand>;
+      receive: Partial<ResourceHand>;
+    }
   | { type: "END_TURN"; player: PlayerId };
 
 export type GameEvent =
@@ -110,6 +117,13 @@ export type GameEvent =
   | { type: "LONGEST_ROAD_CHANGED"; owner: PlayerId; length: number }
   | { type: "LARGEST_ARMY_CHANGED"; owner: PlayerId; size: number }
   | { type: "BANK_TRADED"; player: PlayerId; give: Resource; receive: Resource; ratio: number }
+  | {
+      type: "PLAYER_TRADED";
+      player: PlayerId;
+      partner: PlayerId;
+      give: Partial<ResourceHand>;
+      receive: Partial<ResourceHand>;
+    }
   | { type: "TURN_ENDED"; nextPlayer: PlayerId; turnNumber: number }
   | { type: "GAME_WON"; winner: PlayerId }
   | { type: "COMMAND_REJECTED"; reason: string };
@@ -725,6 +739,40 @@ export function dispatch(
         give: cmd.give,
         receive: cmd.receive,
         ratio,
+      });
+      return { state: { ...state, players: nextPlayers }, events };
+    }
+
+    case "PLAYER_TRADE": {
+      if (state.phase !== "main") return reject(state, "No podés comerciar ahora");
+      if (cmd.partner === cmd.player) return reject(state, "Elegí otro jugador");
+      const partner = nextPlayers[cmd.partner];
+      if (!partner) return reject(state, "Jugador inválido");
+      const giveTotal = Object.values(cmd.give).reduce((a, b) => a + (b ?? 0), 0);
+      const recvTotal = Object.values(cmd.receive).reduce((a, b) => a + (b ?? 0), 0);
+      if (giveTotal <= 0 || recvTotal <= 0) {
+        return reject(state, "La oferta debe incluir al menos un recurso por lado");
+      }
+      if (!canAfford(player.resources, cmd.give)) {
+        return reject(state, "No tenés los recursos que ofrecés");
+      }
+      if (!canAfford(partner.resources, cmd.receive)) {
+        return reject(state, "El otro jugador no tiene los recursos pedidos");
+      }
+      player.resources = payCost(player.resources, cmd.give);
+      partner.resources = payCost(partner.resources, cmd.receive);
+      for (const [res, amt] of Object.entries(cmd.receive) as Array<[Resource, number]>) {
+        player.resources[res] += amt;
+      }
+      for (const [res, amt] of Object.entries(cmd.give) as Array<[Resource, number]>) {
+        partner.resources[res] += amt;
+      }
+      events.push({
+        type: "PLAYER_TRADED",
+        player: cmd.player,
+        partner: cmd.partner,
+        give: cmd.give,
+        receive: cmd.receive,
       });
       return { state: { ...state, players: nextPlayers }, events };
     }

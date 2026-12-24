@@ -98,6 +98,7 @@ export function IslandScene({
   buildMode,
   onCommand,
   onClearMode,
+  tradePulse,
   animate,
   topDown,
   shadows,
@@ -107,6 +108,7 @@ export function IslandScene({
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
+  tradePulse: number;
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
@@ -168,6 +170,7 @@ export function IslandScene({
         buildMode={buildMode}
         onCommand={onCommand}
         onClearMode={onClearMode}
+        tradePulse={tradePulse}
       />
 
       <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />

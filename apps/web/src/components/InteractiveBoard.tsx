@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Html } from "@react-three/drei";
+import { useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import {
   HEX_HEIGHT,
   MODEL_PATHS,
@@ -8,8 +9,66 @@ import {
 } from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
 import type { BuildMode } from "./GameHud";
-import { PlacedModel } from "./ModelHelpers";
+import { PlacedModel, useMergedModel } from "./ModelHelpers";
 
+const PROB_DOTS: Record<number, number> = {
+  2: 1, 12: 1, 3: 2, 11: 2, 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5,
+};
+
+function makeTokenTexture(value: number): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+
+  const isRed = value === 6 || value === 8;
+
+  // Parchment disk with dark oak border
+  ctx.fillStyle = isRed ? "#f6e5c4" : "#f4ead2";
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = isRed ? "#8c231b" : "#5c402b";
+  ctx.stroke();
+
+  // Number text
+  ctx.fillStyle = isRed ? "#b92d22" : "#2b2118";
+  ctx.font = "bold 54px Roboto, Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(value), size / 2, size / 2 - 6);
+
+  // Probability dots underneath
+  const dots = PROB_DOTS[value] ?? 0;
+  const spacing = 14;
+  const startX = size / 2 - ((dots - 1) * spacing) / 2;
+  ctx.fillStyle = isRed ? "#b92d22" : "#5c402b";
+  for (let i = 0; i < dots; i++) {
+    ctx.beginPath();
+    ctx.arc(startX + i * spacing, size / 2 + 30, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  return tex;
+}
+
+const _tokenTexCache = new Map<number, THREE.CanvasTexture>();
+function getTokenTexture(value: number): THREE.CanvasTexture {
+  if (!_tokenTexCache.has(value)) {
+    _tokenTexCache.set(value, makeTokenTexture(value));
+  }
+  return _tokenTexCache.get(value)!;
+}
+
+/**
+ * Pure 3D number token disk (0 DOM overhead, eliminates Html unmount race).
+ */
 export function NumberToken({
   coord,
   token,
@@ -25,11 +84,10 @@ export function NumberToken({
 }) {
   const [x, z] = axialToWorld(coord);
   const surfaceY = HEX_HEIGHT * 0.86;
-  const isRed = token === 6 || token === 8;
+  const tex = useMemo(() => (token !== null ? getTokenTexture(token) : null), [token]);
 
   return (
     <group position={[x, surfaceY, z]}>
-      {/* Robber click hitbox when moving robber */}
       {canSelectRobber && !isRobber && (
         <mesh
           position={[0, 0.25, 0]}
@@ -43,25 +101,46 @@ export function NumberToken({
         </mesh>
       )}
 
-      {/* Crisp tabletop number token badge */}
-      {token !== null && !isRobber && (
-        <Html
-          position={[0, 0.08, 0.78]}
-          center
-          distanceFactor={16}
-          style={{ pointerEvents: "none" }}
-        >
-          <div
-            className={`flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold shadow-md tabular-nums ${
-              isRed
-                ? "border-[#7a1e16] bg-[#f6e8c8] text-[#b92d22]"
-                : "border-[#5c402b] bg-[#f4ead2] text-[#2b2118]"
-            }`}
-          >
-            {token}
-          </div>
-        </Html>
+      {token !== null && !isRobber && tex && (
+        <mesh position={[0, 0.03, 0.82]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.38, 18]} />
+          <meshBasicMaterial map={tex} />
+        </mesh>
       )}
+    </group>
+  );
+}
+
+/** Animated merchant caravan gliding across the island whenever a trade executes. */
+export function TradeCaravan({ pulseKey }: { pulseKey: number }) {
+  const ref = useRef<THREE.Group>(null);
+  const cartObj = useMergedModel(MODEL_PATHS.cart);
+  const progress = useRef(1);
+  const lastKey = useRef(pulseKey);
+
+  useFrame((_, rawDelta) => {
+    if (pulseKey !== lastKey.current && pulseKey > 0) {
+      lastKey.current = pulseKey;
+      progress.current = 0;
+    }
+    if (!ref.current) return;
+    if (progress.current >= 1) {
+      ref.current.visible = false;
+      return;
+    }
+    progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 0.65);
+    const p = progress.current;
+    ref.current.visible = true;
+    const x = THREE.MathUtils.lerp(-4.2, 4.2, p);
+    const z = Math.sin(p * Math.PI) * 1.6;
+    const y = HEX_HEIGHT * 0.92 + Math.abs(Math.sin(p * Math.PI * 10)) * 0.05;
+    ref.current.position.set(x, y, z);
+    ref.current.rotation.y = Math.PI / 2 - Math.cos(p * Math.PI) * 0.35;
+  });
+
+  return (
+    <group ref={ref} scale={0.44} visible={false}>
+      <primitive object={cartObj} />
     </group>
   );
 }
@@ -71,11 +150,13 @@ export function InteractiveBoardOverlay({
   buildMode,
   onCommand,
   onClearMode,
+  tradePulse,
 }: {
   game: GameState;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
+  tradePulse: number;
 }) {
   const [hoverVertex, setHoverVertex] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
@@ -92,7 +173,6 @@ export function InteractiveBoardOverlay({
 
   return (
     <group>
-      {/* Number tokens & robber target overlays */}
       {game.board.hexes.map((hex) => (
         <NumberToken
           key={hex.id}
@@ -110,7 +190,8 @@ export function InteractiveBoardOverlay({
         />
       ))}
 
-      {/* Live robber model sitting on game.robberHexId */}
+      <TradeCaravan pulseKey={tradePulse} />
+
       {(() => {
         const hex = game.board.hexes.find((h) => h.id === game.robberHexId);
         if (!hex) return null;
@@ -126,23 +207,20 @@ export function InteractiveBoardOverlay({
         );
       })()}
 
-      {/* Built settlements & cities */}
       {Object.entries(game.buildings).map(([vId, b]) => {
         const v = game.topology.vertices[vId];
         if (!v) return null;
-        const color = PLAYER_COLORS[b.owner].hex;
         return (
           <PlacedModel
             key={vId}
             url={b.type === "city" ? MODEL_PATHS.city : MODEL_PATHS.settlement}
             position={[v.x, surfaceY, v.z]}
             scale={0.42}
-            playerHex={color}
+            playerHex={PLAYER_COLORS[b.owner].hex}
           />
         );
       })}
 
-      {/* Built roads aligned exactly along each hex edge */}
       {Object.entries(game.roads).map(([eId, owner]) => {
         const edge = game.topology.edges[eId];
         if (!edge) return null;
@@ -161,7 +239,6 @@ export function InteractiveBoardOverlay({
         );
       })}
 
-      {/* Interactive vertex hitboxes */}
       {showVertexTargets &&
         Object.values(game.topology.vertices).map((v) => {
           const existing = game.buildings[v.id];
@@ -220,7 +297,6 @@ export function InteractiveBoardOverlay({
           );
         })}
 
-      {/* Interactive edge hitboxes */}
       {showEdgeTargets &&
         Object.values(game.topology.edges).map((edge) => {
           if (game.roads[edge.id] !== undefined) return null;

@@ -12,6 +12,7 @@ import {
 import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
 import { IslandScene, type PerfSnapshot } from "./components/IslandScene";
 import { GameHud, type BuildMode } from "./components/GameHud";
+import { sfx } from "./sound";
 
 for (const url of Object.values(MODEL_PATHS)) {
   useGLTF.preload(url);
@@ -50,6 +51,8 @@ export function App() {
     createGameState(createClassicBoard(), 4, 2026)
   );
   const [buildMode, setBuildMode] = useState<BuildMode>("none");
+  const [tradePulse, setTradePulse] = useState(0);
+  const [muted, setMuted] = useState(false);
   const [animate, setAnimate] = useState(true);
   const [topDown, setTopDown] = useState(false);
   const [shadows, setShadows] = useState(true);
@@ -69,7 +72,19 @@ export function App() {
         const rej = res.events.find((e) => e.type === "COMMAND_REJECTED");
         if (rej && rej.type === "COMMAND_REJECTED") {
           setToast(rej.reason);
+          if (!muted) sfx.error();
           return prev;
+        }
+        if (!muted) {
+          if (res.events.some((e) => e.type === "GAME_WON")) sfx.win();
+          else if (res.events.some((e) => e.type === "DICE_ROLLED")) sfx.dice();
+          else if (res.events.some((e) => e.type === "ROBBER_MOVED")) sfx.robber();
+          else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) sfx.trade();
+          else if (res.events.some((e) => e.type === "ROAD_BUILT" || e.type === "SETTLEMENT_PLACED" || e.type === "CITY_BUILT")) sfx.build();
+        }
+        if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) {
+          setTradePulse((k) => k + 1);
+          setToast("¡Intercambio realizado!");
         }
         const won = res.events.find((e) => e.type === "GAME_WON");
         if (won && won.type === "GAME_WON") {
@@ -78,7 +93,7 @@ export function App() {
         return res.state;
       });
     },
-    []
+    [muted]
   );
 
   const handleNewGame = useCallback((randomBoard: boolean) => {
@@ -103,6 +118,7 @@ export function App() {
             buildMode={buildMode}
             onCommand={handleCommand}
             onClearMode={() => setBuildMode("none")}
+            tradePulse={tradePulse}
             animate={animate}
             topDown={topDown}
             shadows={shadows}
@@ -125,6 +141,8 @@ export function App() {
         setTopDown={setTopDown}
         shadows={shadows}
         setShadows={setShadows}
+        muted={muted}
+        setMuted={setMuted}
         fpsText={perf ? `${perf.fps} FPS` : null}
         toast={toast}
       />

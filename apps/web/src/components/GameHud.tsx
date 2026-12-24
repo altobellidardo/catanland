@@ -45,6 +45,8 @@ export interface GameHudProps {
   setTopDown: (fn: (v: boolean) => boolean) => void;
   shadows: boolean;
   setShadows: (fn: (v: boolean) => boolean) => void;
+  muted: boolean;
+  setMuted: (fn: (v: boolean) => boolean) => void;
   fpsText: string | null;
   toast: string | null;
 }
@@ -61,11 +63,15 @@ export function GameHud({
   setTopDown,
   shadows,
   setShadows,
+  muted,
+  setMuted,
   fpsText,
   toast,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
+  const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
+  const [partnerId, setPartnerId] = useState<PlayerId>(1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
 
@@ -168,6 +174,14 @@ export function GameHud({
           >
             Sombras
           </button>
+          <button
+            onClick={() => setMuted((v) => !v)}
+            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+              !muted ? "hud-btn-active-amber" : ""
+            }`}
+          >
+            {muted ? "SFX OFF" : "SFX ON"}
+          </button>
           {fpsText && (
             <span className="ml-1 font-mono text-xs font-semibold text-[#e8c675] tabular-nums">
               {fpsText}
@@ -253,12 +267,12 @@ export function GameHud({
         </div>
       )}
 
-      {/* BANK TRADE POPOVER */}
+      {/* ACTIVE TRADE POPOVER (PLAYER OR BANK) */}
       {showTrade && game.phase === "main" && (
-        <div className="hud-panel fixed right-3 bottom-24 z-30 flex w-64 flex-col gap-2 rounded-2xl p-3.5 text-xs">
+        <div className="hud-panel fixed right-3 bottom-24 z-30 flex w-72 flex-col gap-2.5 rounded-2xl p-3.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold text-[#e8c675] uppercase">
-              Comercio Banco (4:1)
+              Comercio activo
             </span>
             <button
               onClick={() => setShowTrade(false)}
@@ -267,8 +281,46 @@ export function GameHud({
               ✕
             </button>
           </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              onClick={() => setTradeTab("player")}
+              className={`hud-btn cursor-pointer py-1 text-xs ${
+                tradeTab === "player" ? "hud-btn-active-teal" : ""
+              }`}
+            >
+              Con jugador
+            </button>
+            <button
+              onClick={() => setTradeTab("bank")}
+              className={`hud-btn cursor-pointer py-1 text-xs ${
+                tradeTab === "bank" ? "hud-btn-active-amber" : ""
+              }`}
+            >
+              Banco 4:1
+            </button>
+          </div>
+
+          {tradeTab === "player" && (
+            <label className="flex items-center justify-between gap-2">
+              <span>Con:</span>
+              <select
+                value={partnerId}
+                onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
+                className="rounded-lg border border-[#6b4b32] bg-[#140d08] px-2 py-1 text-xs text-[#faf6ee]"
+              >
+                {game.players
+                  .filter((p) => p.id !== game.currentPlayer)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)} cartas)
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+
           <label className="flex items-center justify-between gap-2">
-            <span>Das 4 de:</span>
+            <span>{tradeTab === "bank" ? "Das 4 de:" : "Ofrecés 1 de:"}</span>
             <select
               value={giveRes}
               onChange={(e) => setGiveRes(e.target.value as Resource)}
@@ -282,7 +334,7 @@ export function GameHud({
             </select>
           </label>
           <label className="flex items-center justify-between gap-2">
-            <span>Recibís 1 de:</span>
+            <span>Pedís 1 de:</span>
             <select
               value={receiveRes}
               onChange={(e) => setReceiveRes(e.target.value as Resource)}
@@ -297,18 +349,32 @@ export function GameHud({
           </label>
           <button
             onClick={() => {
-              onCommand({
-                type: "BANK_TRADE",
-                player: game.currentPlayer,
-                give: giveRes,
-                receive: receiveRes,
-                ratio: 4,
-              });
+              if (tradeTab === "bank") {
+                onCommand({
+                  type: "BANK_TRADE",
+                  player: game.currentPlayer,
+                  give: giveRes,
+                  receive: receiveRes,
+                  ratio: 4,
+                });
+              } else {
+                const target =
+                  partnerId === game.currentPlayer
+                    ? (((game.currentPlayer + 1) % game.players.length) as PlayerId)
+                    : partnerId;
+                onCommand({
+                  type: "PLAYER_TRADE",
+                  player: game.currentPlayer,
+                  partner: target,
+                  give: { [giveRes]: 1 },
+                  receive: { [receiveRes]: 1 },
+                });
+              }
               setShowTrade(false);
             }}
             className="hud-btn hud-btn-active-amber cursor-pointer py-1.5 text-xs"
           >
-            Intercambiar
+            {tradeTab === "bank" ? "Cambiar con banco" : "Aceptar intercambio"}
           </button>
         </div>
       )}
