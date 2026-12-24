@@ -98,3 +98,16 @@ catan/
 ## 7. Prompt de referencia visual (IA de imágenes)
 
 > Isometric 3D game screenshot of a cozy living low-poly Catan-inspired board game island floating in a vibrant turquoise stylized ocean. Hexagonal terrain tiles seamlessly nestled together: lush pine forests, golden wheat fields swaying in the wind, sunlit green pastures with tiny cute white sheep grazing, terracotta clay hills, rugged gray mountains with warm smoke wisps from small stone forges, and a sandy desert hex with a tiny hooded robber figure. Colorful painted wooden settlements, tiny stone cities with warm glowing windows, and winding miniature roads along tile edges. Wooden merchant sailboats with colored sails gently arriving at small wooden harbor docks around the island coast, leaving subtle white water wakes. Soft white sea foam lapping the shore, crisp stylized directional golden-hour sunlight, soft long shadows, warm pastel-vibrant color palette inspired by Dorfromantik and Islanders, subtle tilt-shift miniature diorama depth of field, clean flat-shaded low-poly facets, high readability, no text, no UI, no logos, 16:9
+
+---
+
+## 8. Sistema visual de HUD y tokens
+
+- **Superficies:** pergamino cálido (`#F4EAD2` / `#EFE3C8`) con sombra suave para separarse del tablero.
+- **Marcos y bordes:** nogal/roble oscuro (`#4A3525`) con línea interior dorada/latón (`#C59B47`) para paneles activos.
+- **Tinta / texto:** espresso oscuro (`#2B2118`) sobre pergamino; marfil (`#FAF6EE`) sobre madera oscura.
+- **Codificación de recursos (sincronizada con el terreno 3D):**
+  - Madera: `#2E5A36` · Arcilla: `#B84A32` · Oveja: `#7FA653` · Trigo: `#D99B26` · Mineral: `#5A6675`.
+- **Tipografía:** *serif* robusta (`Cinzel` / `Georgia`) para encabezados y banners de turno; *sans* limpia con `font-variant-numeric: tabular-nums` para contadores, dados y PV.
+- **Layout de partida (M3):** barra superior compacta (turno/fase/dados/costos), columna lateral de jugadores (PV, cartas, mayor ruta, mayor ejército) y dock inferior (mano de recursos + acciones).
+- **Motion:** transiciones ágiles `150–250ms ease-out`, botones táctiles con rebote `2–3px` y vuelo de iconos de recurso desde el hexágono al dock.

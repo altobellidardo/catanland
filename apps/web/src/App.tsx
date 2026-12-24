@@ -65,7 +65,7 @@ export function App() {
       <div className="hud-panel fixed top-4 left-4 flex flex-col gap-2.5 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#69a336] shadow-inner" />
-          <span className="text-xs font-bold tracking-wider text-[#6e451d] uppercase">
+          <span className="font-display text-xs font-bold tracking-wider text-[#4a3525] uppercase">
             Catan 3D · Isla Viva
           </span>
         </div>
@@ -98,7 +98,7 @@ export function App() {
       </div>
 
       {perf && (
-        <div className="hud-panel fixed top-4 right-4 rounded-2xl px-3.5 py-2 font-mono text-xs">
+        <div className="hud-panel fixed top-4 right-4 rounded-2xl px-3.5 py-2 font-mono text-xs tabular-nums">
           <div className="flex items-center gap-3">
             <span className="font-bold text-[#9e6a1d]">{perf.fps} FPS</span>
             <span className="text-[#5e4124]">{perf.frameMs} ms</span>
