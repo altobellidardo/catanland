@@ -123,62 +123,6 @@ function AnimatedWindmill({
   );
 }
 
-function ForgeSmoke({
-  position,
-  animate = true,
-}: {
-  position: [number, number, number];
-  animate?: boolean;
-}) {
-  const puffs = useRef<Array<THREE.Mesh | null>>([]);
-  const mats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
-
-  useFrame(({ clock }) => {
-    if (!animate) return;
-    const t = clock.getElapsedTime();
-    puffs.current.forEach((m, i) => {
-      if (!m) return;
-      const cycle = (t * 0.34 + i * 0.25) % 1;
-      m.position.set(
-        position[0] + Math.sin(t * 0.8 + i * 1.4) * 0.05 + cycle * 0.14,
-        position[1] + cycle * 0.92,
-        position[2] + cycle * 0.12
-      );
-      const s = 0.045 + cycle * 0.105;
-      m.scale.setScalar(s);
-      const mat = mats.current[i];
-      if (mat) {
-        mat.opacity = Math.sin(cycle * Math.PI) * 0.34;
-      }
-    });
-  });
-
-  return (
-    <group>
-      {[0, 1, 2, 3].map((i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            puffs.current[i] = el;
-          }}
-          position={[position[0], position[1] + i * 0.2, position[2]]}
-        >
-          <sphereGeometry args={[1, 6, 5]} />
-          <meshBasicMaterial
-            ref={(el) => {
-              mats.current[i] = el;
-            }}
-            color="#f5f3ee"
-            transparent
-            opacity={0.28}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
   const seed = tile.coord.q * 17 + tile.coord.r * 31;
 
@@ -236,7 +180,6 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
         </mesh>
         <PlacedModel url={MODEL_PATHS.rockB} position={[-0.66, 0, 0.58]} scale={0.44} />
         <PlacedModel url={MODEL_PATHS.forge} position={[0.58, 0, 0.48]} scale={0.34} rotation={[0, -0.5, 0]} />
-        <ForgeSmoke position={[0.64, 0.64, 0.52]} animate={animate} />
       </group>
     );
   }

@@ -92,6 +92,8 @@ catan/
 ### Referencias técnicas para `game-core`
 - **Red Blob Games — Hexagonal Grids:** https://www.redblobgames.com/grids/hexagons/
   - Referencia principal para coordenadas axiales/cúbicas `(q, r, s)` con `q + r + s = 0`, conversión hex ↔ mundo (*pointy-top*), vecinos, distancias, redondeo fraccional (*cube rounding*), y topología de vértices y aristas compartidas para el grafo de **M2** (`19` hexágonos, `54` vértices, `72` aristas).
+- **Manual oficial de reglas (Español):** https://www.baobablibros.es/archivos/8436017220100-catan-el-juego-reglas-del-juego.pdf
+- **Manual oficial base 2020 (Inglés):** https://www.catan.com/sites/default/files/2021-06/catan_base_rules_2020_200707.pdf
 
 ---
 
