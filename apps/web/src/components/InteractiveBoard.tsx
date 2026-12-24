@@ -27,11 +27,18 @@ function makeTokenTexture(value: number): THREE.CanvasTexture {
   // Parchment disk with dark oak border
   ctx.fillStyle = isRed ? "#f6e5c4" : "#f4ead2";
   ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+  ctx.arc(size / 2, size / 2, size / 2 - 7, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 13;
   ctx.strokeStyle = isRed ? "#8c231b" : "#5c402b";
+  ctx.stroke();
+
+  // Subtle brass inner accent ring
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = isRed ? "rgba(197, 155, 71, 0.7)" : "rgba(197, 155, 71, 0.55)";
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 15, 0, Math.PI * 2);
   ctx.stroke();
 
   // Number text
@@ -102,8 +109,8 @@ export function NumberToken({
       )}
 
       {token !== null && !isRobber && tex && (
-        <mesh position={[0, 0.03, 0.82]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.38, 18]} />
+        <mesh position={[0, 0.04, 1.18]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.40, 20]} />
           <meshBasicMaterial map={tex} />
         </mesh>
       )}

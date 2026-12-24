@@ -170,12 +170,12 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
   if (tile.biome === "mountain") {
     return (
       <group>
-        <mesh position={[-0.14, 0.78, -0.14]} castShadow receiveShadow>
-          <coneGeometry args={[1.12, 1.56, 6]} />
+        <mesh position={[-0.14, 0.75, -0.32]} castShadow receiveShadow>
+          <coneGeometry args={[0.94, 1.50, 6]} />
           <meshStandardMaterial color="#737270" roughness={0.94} flatShading />
         </mesh>
-        <mesh position={[-0.14, 1.31, -0.14]} castShadow>
-          <coneGeometry args={[0.40, 0.54, 6]} />
+        <mesh position={[-0.14, 1.26, -0.32]} castShadow>
+          <coneGeometry args={[0.34, 0.50, 6]} />
           <meshStandardMaterial color="#f2efe8" roughness={0.85} flatShading />
         </mesh>
         <PlacedModel url={MODEL_PATHS.rockB} position={[-0.66, 0, 0.58]} scale={0.44} />
