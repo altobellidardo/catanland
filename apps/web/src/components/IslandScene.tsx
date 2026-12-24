@@ -8,6 +8,7 @@ import { Ocean } from "./Ocean";
 import { HarborDock, HexTileMesh } from "./HexTiles";
 import { useMergedModel } from "./ModelHelpers";
 import { InteractiveBoardOverlay } from "./InteractiveBoard";
+import { Dice3D } from "./Dice3D";
 import type { BuildMode } from "./GameHud";
 
 const _topDownPos = new THREE.Vector3(0, 19.5, 0.01);
@@ -99,6 +100,7 @@ export function IslandScene({
   onCommand,
   onClearMode,
   tradePulse,
+  rollPulse,
   animate,
   topDown,
   shadows,
@@ -109,6 +111,7 @@ export function IslandScene({
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
   tradePulse: number;
+  rollPulse: number;
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
@@ -176,6 +179,12 @@ export function IslandScene({
       <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
       <SailingShip radius={11.4} speed={0.040} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
       <SailingShip radius={12.6} speed={0.034} phase={4.2} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
+
+      <Dice3D
+        die1={game.lastRoll?.die1 ?? 1}
+        die2={game.lastRoll?.die2 ?? 1}
+        rollPulse={rollPulse}
+      />
 
       <PerfReporter onPerf={onPerf} />
     </>

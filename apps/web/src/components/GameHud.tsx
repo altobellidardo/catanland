@@ -12,13 +12,13 @@ export type BuildMode = "none" | "road" | "settlement" | "city";
 
 const RESOURCE_META: Record<
   Resource,
-  { label: string; color: string; short: string }
+  { label: string; color: string; bg: string; short: string; glyph: string }
 > = {
-  wood: { label: "Madera", color: "#3e7a48", short: "MAD" },
-  clay: { label: "Arcilla", color: "#cc593c", short: "ARC" },
-  sheep: { label: "Oveja", color: "#8ab65b", short: "OVE" },
-  wheat: { label: "Trigo", color: "#e5a934", short: "TRI" },
-  ore: { label: "Mineral", color: "#738294", short: "MIN" },
+  wood: { label: "Madera", color: "#3e7a48", bg: "#1f3e26", short: "MAD", glyph: "▲" },
+  clay: { label: "Arcilla", color: "#cc593c", bg: "#4b231a", short: "ARC", glyph: "▬" },
+  sheep: { label: "Oveja", color: "#8ab65b", bg: "#31461f", short: "OVE", glyph: "●" },
+  wheat: { label: "Trigo", color: "#e5a934", bg: "#4c3914", short: "TRI", glyph: "✦" },
+  ore: { label: "Mineral", color: "#738294", bg: "#2b333d", short: "MIN", glyph: "◆" },
 };
 
 const RESOURCE_LIST: Resource[] = ["wood", "clay", "sheep", "wheat", "ore"];
@@ -78,6 +78,7 @@ export function GameHud({
   const active = game.players[game.currentPlayer];
   const activeColor = PLAYER_COLORS[game.currentPlayer];
   const pendingPlayerEntry = Object.entries(game.pendingDiscards)[0];
+  const maxVp = Math.max(...game.players.map((p) => p.victoryPoints));
 
   const handleDiscardAuto = (playerId: PlayerId, required: number) => {
     const hand = { ...game.players[playerId].resources };
@@ -97,10 +98,10 @@ export function GameHud({
   return (
     <>
       {/* TOP BAR */}
-      <div className="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="hud-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-2">
+      <div className="fixed top-3 right-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="hud-panel pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl px-4 py-2">
           <span
-            className="h-3 w-3 rounded-full ring-2 ring-white/30"
+            className="h-3.5 w-3.5 rounded-full ring-2 ring-[#e8c675]/60"
             style={{ background: activeColor.hex }}
           />
           <div className="flex flex-col leading-tight">
@@ -113,12 +114,15 @@ export function GameHud({
           </div>
 
           {game.lastRoll && (
-            <div className="ml-2 flex items-center gap-1.5 rounded-xl border border-[#6b4b32] bg-[#140d08]/80 px-2.5 py-1 font-mono text-xs tabular-nums">
-              <span className="text-[#cbb89d]">
-                {game.lastRoll.die1}+{game.lastRoll.die2}
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#c59b47]/60 bg-[#140d08]/90 px-2.5 py-1 font-mono text-xs tabular-nums">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#f7efdc] font-bold text-[#2b2118]">
+                {game.lastRoll.die1}
+              </span>
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#f7efdc] font-bold text-[#2b2118]">
+                {game.lastRoll.die2}
               </span>
               <span
-                className={`font-bold ${
+                className={`ml-0.5 font-bold ${
                   game.lastRoll.total === 6 || game.lastRoll.total === 8
                     ? "text-[#ef6a58]"
                     : game.lastRoll.total === 7
@@ -190,51 +194,55 @@ export function GameHud({
         </div>
       </div>
 
-      {/* LEFT PLAYER STANDINGS RAIL */}
-      <div className="fixed top-20 left-3 z-20 flex w-48 flex-col gap-2 pointer-events-none">
+      {/* LEFT PLAYER STANDINGS RAIL (hidden on ultra-narrow viewports to prevent overlap) */}
+      <div className="fixed top-20 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
         {game.players.map((p) => {
           const meta = PLAYER_COLORS[p.id];
           const isTurn = p.id === game.currentPlayer;
+          const isLeader = p.victoryPoints > 0 && p.victoryPoints === maxVp;
           return (
             <div
               key={p.id}
-              className={`hud-panel pointer-events-auto flex flex-col gap-1 rounded-xl px-3 py-2 transition ${
-                isTurn ? "ring-2 ring-[#eab952]" : "opacity-90"
+              className={`hud-panel pointer-events-auto relative overflow-hidden rounded-xl transition ${
+                isTurn ? "ring-2 ring-[#eab952]" : "opacity-92"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ background: meta.hex }}
-                  />
-                  <span className="text-xs font-bold text-[#faf6ee]">
-                    {meta.name}
-                  </span>
-                </div>
-                <span className="font-mono text-xs font-bold text-[#eab952] tabular-nums">
+              {/* Color banner header matching dark-mode mockup */}
+              <div
+                className="flex items-center justify-between px-3 py-1.5"
+                style={{
+                  background: `linear-gradient(90deg, ${meta.hex}cc, ${meta.hex}55)`,
+                }}
+              >
+                <span className="text-xs font-bold tracking-wide text-[#faf6ee] drop-shadow-xs">
+                  {isLeader ? "★ " : ""}
+                  {meta.name}
+                </span>
+                <span className="font-mono text-xs font-bold text-[#fff8e6] tabular-nums">
                   {p.victoryPoints} PV
                 </span>
               </div>
-              <div className="flex items-center justify-between font-mono text-xs text-[#cbb89d] tabular-nums">
-                <span>Cartas: {totalCards(p.resources)}</span>
-                <span>Des: {p.devCards.length}</span>
-              </div>
-              {(game.longestRoadOwner === p.id ||
-                game.largestArmyOwner === p.id) && (
-                <div className="mt-0.5 flex flex-wrap gap-1">
-                  {game.longestRoadOwner === p.id && (
-                    <span className="rounded bg-[#eab952]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f3d182]">
-                      Ruta ({game.longestRoadLength})
-                    </span>
-                  )}
-                  {game.largestArmyOwner === p.id && (
-                    <span className="rounded bg-[#4db7cb]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#8fd9e6]">
-                      Ejército ({game.largestArmySize})
-                    </span>
-                  )}
+              <div className="flex flex-col gap-1 px-3 py-1.5">
+                <div className="flex items-center justify-between font-mono text-xs text-[#cbb89d] tabular-nums">
+                  <span>Cartas: {totalCards(p.resources)}</span>
+                  <span>Des: {p.devCards.length}</span>
                 </div>
-              )}
+                {(game.longestRoadOwner === p.id ||
+                  game.largestArmyOwner === p.id) && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {game.longestRoadOwner === p.id && (
+                      <span className="rounded border border-[#eab952]/50 bg-[#eab952]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#f3d182]">
+                        Ruta ({game.longestRoadLength})
+                      </span>
+                    )}
+                    {game.largestArmyOwner === p.id && (
+                      <span className="rounded border border-[#4db7cb]/50 bg-[#4db7cb]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#8fd9e6]">
+                        Ejército ({game.largestArmySize})
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
@@ -242,7 +250,7 @@ export function GameHud({
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel fixed top-20 right-3 z-30 w-56 rounded-2xl p-3 text-xs">
+        <div className="hud-panel fixed top-20 right-3 z-30 w-56 rounded-2xl p-3.5 text-xs">
           <div className="mb-2 font-display font-bold tracking-wider text-[#e8c675] uppercase">
             Costos de construcción
           </div>
@@ -267,9 +275,9 @@ export function GameHud({
         </div>
       )}
 
-      {/* ACTIVE TRADE POPOVER (PLAYER OR BANK) */}
+      {/* ACTIVE TRADE POPOVER */}
       {showTrade && game.phase === "main" && (
-        <div className="hud-panel fixed right-3 bottom-24 z-30 flex w-72 flex-col gap-2.5 rounded-2xl p-3.5 text-xs">
+        <div className="hud-panel fixed right-3 bottom-28 z-30 flex w-72 flex-col gap-2.5 rounded-2xl p-3.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold text-[#e8c675] uppercase">
               Comercio activo
@@ -432,27 +440,33 @@ export function GameHud({
         </div>
       )}
 
-      {/* BOTTOM DOCK: ACTIVE HAND + ACTIONS */}
+      {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
       <div className="fixed right-3 bottom-3 left-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
-        {/* Resource cards */}
-        <div className="hud-panel pointer-events-auto flex items-center gap-2 rounded-2xl px-3 py-2">
-          {RESOURCE_LIST.map((r) => {
+        {/* Tabletop fanned-feel resource cards */}
+        <div className="pointer-events-auto flex items-end gap-1.5">
+          {RESOURCE_LIST.map((r, idx) => {
             const meta = RESOURCE_META[r];
             const count = active.resources[r];
+            const tilt = (idx - 2) * 1.4;
             return (
               <div
                 key={r}
-                className="flex min-w-[54px] flex-col items-center rounded-xl border border-white/15 px-2.5 py-1.5"
-                style={{ background: `${meta.color}28` }}
+                className="flex h-[78px] w-[58px] flex-col items-center justify-between overflow-hidden rounded-xl border-2 border-[#c59b47]/80 shadow-lg transition-transform duration-150 hover:-translate-y-1.5"
+                style={{
+                  background: `linear-gradient(180deg, ${meta.bg}, #19120d)`,
+                  transform: `rotate(${tilt}deg)`,
+                }}
               >
-                <span
-                  className="mb-0.5 h-2.5 w-2.5 rounded-full"
+                <div
+                  className="flex w-full items-center justify-center py-0.5 text-xs font-bold text-[#faf6ee]"
                   style={{ background: meta.color }}
-                />
-                <span className="font-mono text-sm font-bold text-[#faf6ee] tabular-nums">
+                >
+                  {meta.glyph}
+                </div>
+                <span className="font-mono text-lg font-bold leading-none text-[#faf6ee] tabular-nums">
                   {count}
                 </span>
-                <span className="text-[10px] font-semibold tracking-wide text-[#d8c8ae]">
+                <span className="pb-1 text-[10px] font-semibold tracking-wider text-[#d8c8ae]">
                   {meta.short}
                 </span>
               </div>
@@ -460,14 +474,14 @@ export function GameHud({
           })}
         </div>
 
-        {/* Action buttons */}
+        {/* Carved action buttons */}
         <div className="hud-panel pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-2">
           {game.phase === "roll_dice" && (
             <button
               onClick={() =>
                 onCommand({ type: "ROLL_DICE", player: game.currentPlayer })
               }
-              className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold"
+              className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold tracking-wide uppercase"
             >
               Tirar dados
             </button>
@@ -524,7 +538,7 @@ export function GameHud({
                   setShowTrade(false);
                   onCommand({ type: "END_TURN", player: game.currentPlayer });
                 }}
-                className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold"
+                className="hud-btn hud-btn-active-amber cursor-pointer px-4 py-2 text-xs font-bold tracking-wide uppercase"
               >
                 Fin turno
               </button>

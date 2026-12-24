@@ -52,6 +52,7 @@ export function App() {
   );
   const [buildMode, setBuildMode] = useState<BuildMode>("none");
   const [tradePulse, setTradePulse] = useState(0);
+  const [rollPulse, setRollPulse] = useState(0);
   const [muted, setMuted] = useState(false);
   const [animate, setAnimate] = useState(true);
   const [topDown, setTopDown] = useState(false);
@@ -81,6 +82,9 @@ export function App() {
           else if (res.events.some((e) => e.type === "ROBBER_MOVED")) sfx.robber();
           else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) sfx.trade();
           else if (res.events.some((e) => e.type === "ROAD_BUILT" || e.type === "SETTLEMENT_PLACED" || e.type === "CITY_BUILT")) sfx.build();
+        }
+        if (res.events.some((e) => e.type === "DICE_ROLLED")) {
+          setRollPulse((k) => k + 1);
         }
         if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) {
           setTradePulse((k) => k + 1);
@@ -119,6 +123,7 @@ export function App() {
             onCommand={handleCommand}
             onClearMode={() => setBuildMode("none")}
             tradePulse={tradePulse}
+            rollPulse={rollPulse}
             animate={animate}
             topDown={topDown}
             shadows={shadows}
