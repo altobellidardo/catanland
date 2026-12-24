@@ -167,3 +167,52 @@ button:focus-visible {
   .hud-panel { animation: none; }
   .hud-btn, .hud-icon-btn { transition: none; }
 }
+
+/* --- Tarjetas de jugador estilo pergamino (referencia: Designing_a_Catan_styled_HUD) --- */
+.hud-parchment {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
+    linear-gradient(180deg, #f6ebcf, #e7d5a8);
+  border: 2px solid #b9923f;
+  border-radius: 6px;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 2px rgba(255, 244, 210, 0.7),
+    inset 0 -3px 8px rgba(120, 80, 20, 0.22);
+  color: #3a2616;
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+.hud-parchment[data-active="true"] {
+  background: linear-gradient(180deg, #fbe7a8, #efc86a);
+  border-color: #e0a526;
+  box-shadow:
+    0 0 0 2px rgba(234, 185, 82, 0.8),
+    0 8px 18px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(255, 244, 210, 0.8);
+  transform: translateX(6px);
+}
+.hud-ribbon {
+  position: absolute;
+  top: -3px;
+  left: 10px;
+  width: 16px;
+  height: 34px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35));
+}
+.hud-parchment .hud-name {
+  font-family: "Cinzel", "Alegreya", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #2d1c0f;
+}
+.hud-chip-road,
+.hud-chip-army {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hud-chip-road { color: #a3221a; }
+.hud-chip-army { color: #1d4f86; }

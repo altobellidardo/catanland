@@ -204,46 +204,28 @@ export function GameHud({
           return (
             <div
               key={p.id}
-              className={`hud-panel hud-corners pointer-events-auto relative overflow-hidden rounded-xl transition ${
-                isTurn ? "ring-2 ring-[#eab952]" : "opacity-92"
-              }`}
+              data-active={isTurn}
+              className="hud-parchment pointer-events-auto py-2 pr-3 pl-10"
             >
-              {/* Color banner header matching dark-mode mockup */}
-              <div
-                className="flex items-center justify-between px-3 py-1.5"
-                style={{
-                  background: `linear-gradient(90deg, ${meta.hex}cc, ${meta.hex}55)`,
-                }}
-              >
-                <span className="text-xs font-bold tracking-wide text-[#faf6ee] drop-shadow-xs">
+              <span className="hud-ribbon" style={{ background: meta.hex }} />
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="hud-name truncate text-sm">
                   {isLeader ? "★ " : ""}
                   {meta.name}
+                  {isTurn && <span className="ml-1 text-[10px] font-normal opacity-70">(turno)</span>}
                 </span>
-                <span className="font-mono text-xs font-bold text-[#fff8e6] tabular-nums">
-                  {p.victoryPoints} PV
-                </span>
+                <span className="font-mono text-xs font-bold tabular-nums">{p.victoryPoints} PV</span>
               </div>
-              <div className="flex flex-col gap-1 px-3 py-1.5">
-                <div className="flex items-center justify-between font-mono text-xs text-[#cbb89d] tabular-nums">
-                  <span>Cartas: {totalCards(p.resources)}</span>
-                  <span>Des: {p.devCards.length}</span>
-                </div>
-                {(game.longestRoadOwner === p.id ||
-                  game.largestArmyOwner === p.id) && (
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {game.longestRoadOwner === p.id && (
-                      <span className="rounded border border-[#eab952]/50 bg-[#eab952]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#f3d182]">
-                        Ruta ({game.longestRoadLength})
-                      </span>
-                    )}
-                    {game.largestArmyOwner === p.id && (
-                      <span className="rounded border border-[#4db7cb]/50 bg-[#4db7cb]/18 px-1.5 py-0.5 text-[10px] font-bold text-[#8fd9e6]">
-                        Ejército ({game.largestArmySize})
-                      </span>
-                    )}
-                  </div>
-                )}
+              <div className="mt-0.5 flex items-center justify-between font-mono text-[11px] text-[#6b4b32] tabular-nums">
+                <span>🂠 {totalCards(p.resources)} cartas</span>
+                <span>▣ {p.devCards.length} des.</span>
               </div>
+              {game.longestRoadOwner === p.id && (
+                <div className="hud-chip-road mt-0.5">Ruta más larga ({game.longestRoadLength})</div>
+              )}
+              {game.largestArmyOwner === p.id && (
+                <div className="hud-chip-army mt-0.5">Mayor ejército ({game.largestArmySize})</div>
+              )}
             </div>
           );
         })}
