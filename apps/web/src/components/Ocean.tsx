@@ -7,10 +7,10 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
   const baseZ = useRef<Float32Array | null>(null);
 
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(70, 70, 32, 32);
+    const geo = new THREE.PlaneGeometry(80, 80, 20, 20);
     const pos = geo.attributes.position as THREE.BufferAttribute;
-    baseZ.current = new Float32Array(pos.array.length / 3);
-    for (let i = 0; i < baseZ.current.length; i++) {
+    baseZ.current = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
       baseZ.current[i] = pos.getZ(i);
     }
     return geo;
@@ -24,8 +24,8 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const wave =
-        Math.sin(x * 0.45 + t * 1.1) * 0.06 +
-        Math.cos(y * 0.38 + t * 0.85) * 0.05;
+        Math.sin(x * 0.35 + t * 0.9) * 0.065 +
+        Math.cos(y * 0.30 + t * 0.7) * 0.05;
       pos.setZ(i, baseZ.current[i] + wave);
     }
     pos.needsUpdate = true;
@@ -34,7 +34,6 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
 
   return (
     <group>
-      {/* Main stylized low-poly ocean */}
       <mesh
         ref={meshRef}
         geometry={geometry}
@@ -47,12 +46,12 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
           roughness={0.32}
           metalness={0.08}
           flatShading
+          side={THREE.FrontSide}
         />
       </mesh>
-      {/* Subtle turquoise shallow coastal glow ring under the island */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 0]}>
-        <ringGeometry args={[5.8, 8.6, 12]} />
-        <meshBasicMaterial color="#67d5e8" transparent opacity={0.38} />
+        <ringGeometry args={[6.8, 9.8, 12]} />
+        <meshBasicMaterial color="#67d5e8" transparent opacity={0.35} />
       </mesh>
     </group>
   );

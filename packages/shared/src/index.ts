@@ -44,7 +44,7 @@ export interface BoardData {
   ports: HarborPort[];
 }
 
-export const HEX_RADIUS = 1.65;
+export const HEX_RADIUS = 1.90;
 export const HEX_HEIGHT = 0.42;
 
 export const PLAYER_COLORS: Record<PlayerId, { name: string; hex: string }> = {
@@ -105,3 +105,34 @@ export const EDGE_DIRECTIONS: AxialCoord[] = [
   { q: -1, r: 1 },  // 4: SW
   { q: 0, r: 1 },   // 5: SE
 ];
+
+/**
+ * Computes exact world midpoint (x, z) and Y rotation so a road aligned along its local Z axis
+ * sits centered and perfectly parallel on a pointy-top hex edge.
+ */
+export function getHexEdgeTransform(
+  coord: AxialCoord,
+  edgeIndex: number,
+  radius = HEX_RADIUS
+): { position: [number, number]; rotationY: number } {
+  const [cx, cz] = axialToWorld(coord, radius);
+  const dir = EDGE_DIRECTIONS[((edgeIndex % 6) + 6) % 6];
+  const [dx, dz] = axialToWorld(dir, radius);
+  // Midpoint between this hex center and its neighbor center is the exact edge center
+  const mx = cx + dx * 0.5;
+  const mz = cz + dz * 0.5;
+  // Tangent along the edge is perpendicular to outward normal (dx, dz)
+  const rotationY = Math.atan2(-dz, dx);
+  return { position: [mx, mz], rotationY };
+}
+
+/** Computes exact world (x, z) for a pointy-top hex corner vertex (0..5). */
+export function getHexVertexWorld(
+  coord: AxialCoord,
+  vertexIndex: number,
+  radius = HEX_RADIUS
+): [number, number] {
+  const [cx, cz] = axialToWorld(coord, radius);
+  const angleRad = ((60 * vertexIndex - 30) * Math.PI) / 180;
+  return [cx + radius * Math.cos(angleRad), cz + radius * Math.sin(angleRad)];
+}

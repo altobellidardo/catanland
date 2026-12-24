@@ -1,12 +1,21 @@
-import { type ComponentRef, useRef } from "react";
+import { type ComponentRef, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { createClassicBoard } from "@catan/game-core";
-import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
+import {
+  HEX_HEIGHT,
+  MODEL_PATHS,
+  PLAYER_COLORS,
+  getHexEdgeTransform,
+  getHexVertexWorld,
+} from "@catan/shared";
 import { Ocean } from "./Ocean";
 import { HarborDock, HexTileMesh } from "./HexTiles";
-import { PlacedModel, useClonedModel } from "./ModelHelpers";
+import { PlacedModel, useMergedModel } from "./ModelHelpers";
+
+const _topDownPos = new THREE.Vector3(0, 19.5, 0.01);
+const _origin = new THREE.Vector3(0, 0, 0);
 
 export interface PerfSnapshot {
   fps: number;
@@ -31,21 +40,23 @@ function SailingShip({
   animate: boolean;
 }) {
   const ref = useRef<THREE.Group>(null);
-  const shipObj = useClonedModel(MODEL_PATHS.ship, playerHex);
+  const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex);
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const t = (animate ? clock.getElapsedTime() : 0) * speed + phase;
     const x = Math.cos(t) * radius;
     const z = Math.sin(t) * radius;
-    const bob = animate ? Math.sin(t * 9) * 0.055 : 0;
+    const vx = -Math.sin(t) * speed;
+    const vz = Math.cos(t) * speed;
+    const bob = animate ? Math.sin(t * 14) * 0.05 : 0;
     ref.current.position.set(x, -0.14 + bob, z);
-    ref.current.rotation.y = Math.atan2(-Math.sin(t), Math.cos(t));
-    ref.current.rotation.z = animate ? Math.sin(t * 6) * 0.045 : 0;
+    ref.current.rotation.y = Math.atan2(vx, vz);
+    ref.current.rotation.z = animate ? Math.sin(t * 10) * 0.04 : 0;
   });
 
   return (
-    <group ref={ref} scale={0.58}>
+    <group ref={ref} scale={0.60}>
       <primitive object={shipObj} />
     </group>
   );
@@ -90,15 +101,18 @@ export function IslandScene({
   onPerf?: (snap: PerfSnapshot) => void;
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const board = createClassicBoard();
+  const board = useMemo(() => createClassicBoard(), []);
+
+  const surfaceY = HEX_HEIGHT * 0.84;
+  const redRoadEdge = useMemo(() => getHexEdgeTransform({ q: 0, r: 0 }, 5), []);
+  const blueRoadEdge = useMemo(() => getHexEdgeTransform({ q: 0, r: 0 }, 2), []);
+  const redSettlementPos = useMemo(() => getHexVertexWorld({ q: 0, r: 0 }, 1), []);
+  const blueCityPos = useMemo(() => getHexVertexWorld({ q: 0, r: 0 }, 4), []);
 
   useFrame(({ camera }) => {
-    const desired = topDown
-      ? new THREE.Vector3(0, 17, 0.01)
-      : null;
-    if (desired && controlsRef.current) {
-      camera.position.lerp(desired, 0.08);
-      controlsRef.current.target.lerp(new THREE.Vector3(0, 0, 0), 0.1);
+    if (topDown && controlsRef.current) {
+      camera.position.lerp(_topDownPos, 0.08);
+      controlsRef.current.target.lerp(_origin, 0.1);
       controlsRef.current.update();
     }
   });
@@ -106,58 +120,83 @@ export function IslandScene({
   return (
     <>
       <color attach="background" args={["#9bd4ea"]} />
-      <fog attach="fog" args={["#9bd4ea", 22, 46]} />
+      <fog attach="fog" args={["#9bd4ea", 26, 52]} />
 
-      {/* Golden-hour lighting optimized for Intel iGPU */}
       <hemisphereLight args={["#fff4d6", "#2a7da0", 0.72]} />
       <directionalLight
-        position={[11, 14, 9]}
+        position={[13, 16, 11]}
         intensity={2.6}
         color="#ffe8bd"
         castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
+        shadow-camera-left={-13}
+        shadow-camera-right={13}
+        shadow-camera-top={13}
+        shadow-camera-bottom={-13}
         shadow-camera-near={2}
-        shadow-camera-far={36}
+        shadow-camera-far={40}
       />
 
       <OrbitControls
         ref={controlsRef}
         enableDamping
         dampingFactor={0.06}
-        minDistance={5.5}
-        maxDistance={26}
+        minDistance={6.0}
+        maxDistance={30}
         maxPolarAngle={Math.PI / 2.15}
       />
 
       <Ocean animate={animate} />
 
-      {/* 19 classic hexes */}
       {board.hexes.map((tile) => (
         <HexTileMesh key={tile.id} tile={tile} animate={animate} />
       ))}
 
-      {/* 9 harbor docks */}
       {board.ports.map((port) => (
         <HarborDock key={port.id} port={port} />
       ))}
 
-      {/* Sailing ships orbiting coastal harbor routes */}
-      <SailingShip radius={8.6} speed={0.14} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
-      <SailingShip radius={9.2} speed={-0.11} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
-      <SailingShip radius={8.9} speed={0.12} phase={4.3} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
+      <SailingShip radius={9.9} speed={0.055} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
+      <SailingShip radius={10.7} speed={-0.042} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
+      <SailingShip radius={10.3} speed={0.048} phase={4.3} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
 
-      {/* Sample player pieces (settlement, city, roads, cart) to verify scale on board */}
-      <PlacedModel url={MODEL_PATHS.settlement} position={[1.4, 0.35, 0.85]} scale={0.42} rotation={[0, 0.4, 0]} playerHex={PLAYER_COLORS[0].hex} />
-      <PlacedModel url={MODEL_PATHS.road} position={[1.0, 0.35, 1.55]} scale={0.42} rotation={[0, 0.55, 0]} playerHex={PLAYER_COLORS[0].hex} />
-      <PlacedModel url={MODEL_PATHS.city} position={[-1.45, 0.35, -0.82]} scale={0.42} rotation={[0, -0.5, 0]} playerHex={PLAYER_COLORS[1].hex} />
-      <PlacedModel url={MODEL_PATHS.road} position={[-0.95, 0.35, -1.55]} scale={0.42} rotation={[0, 0.52, 0]} playerHex={PLAYER_COLORS[1].hex} />
-      <PlacedModel url={MODEL_PATHS.cart} position={[0.15, 0.35, 1.95]} scale={0.38} rotation={[0, 0.9, 0]} />
+      <PlacedModel
+        url={MODEL_PATHS.road}
+        position={[redRoadEdge.position[0], surfaceY, redRoadEdge.position[1]]}
+        scale={[0.42, 0.42, 0.85]}
+        rotation={[0, redRoadEdge.rotationY, 0]}
+        playerHex={PLAYER_COLORS[0].hex}
+      />
+      <PlacedModel
+        url={MODEL_PATHS.road}
+        position={[blueRoadEdge.position[0], surfaceY, blueRoadEdge.position[1]]}
+        scale={[0.42, 0.42, 0.85]}
+        rotation={[0, blueRoadEdge.rotationY, 0]}
+        playerHex={PLAYER_COLORS[1].hex}
+      />
+
+      <PlacedModel
+        url={MODEL_PATHS.settlement}
+        position={[redSettlementPos[0], surfaceY, redSettlementPos[1]]}
+        scale={0.44}
+        rotation={[0, 0.4, 0]}
+        playerHex={PLAYER_COLORS[0].hex}
+      />
+      <PlacedModel
+        url={MODEL_PATHS.city}
+        position={[blueCityPos[0], surfaceY, blueCityPos[1]]}
+        scale={0.44}
+        rotation={[0, -0.5, 0]}
+        playerHex={PLAYER_COLORS[1].hex}
+      />
+      <PlacedModel
+        url={MODEL_PATHS.cart}
+        position={[redRoadEdge.position[0], surfaceY + 0.10, redRoadEdge.position[1]]}
+        scale={0.30}
+        rotation={[0, redRoadEdge.rotationY, 0]}
+      />
 
       <PerfReporter onPerf={onPerf} />
     </>
