@@ -4,6 +4,7 @@ export * from "./rng";
 export * from "./board";
 export * from "./topology";
 export * from "./rules";
+export * from "./bot";
 
 /**
  * Generates the classic 19-hex Catan island in pointy-top axial coordinates (radius 2).

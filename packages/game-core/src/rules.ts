@@ -65,6 +65,7 @@ export interface GameState {
   longestRoadLength: number;
   largestArmyOwner: PlayerId | null;
   largestArmySize: number;
+  targetVictoryPoints: number;
   winner: PlayerId | null;
   rng: RngState;
 }
@@ -265,7 +266,7 @@ function updateLargestArmy(state: GameState, events: GameEvent[]): GameState {
 }
 
 function finalizeWinCheck(state: GameState, events: GameEvent[]) {
-  const winner = state.players.find((p) => p.victoryPoints >= 10)?.id ?? null;
+  const winner = state.players.find((p) => p.victoryPoints >= state.targetVictoryPoints)?.id ?? null;
   if (winner !== null) {
     events.push({ type: "GAME_WON", winner });
     return { state: { ...state, winner, phase: "finished" as const }, events };
@@ -276,7 +277,8 @@ function finalizeWinCheck(state: GameState, events: GameEvent[]) {
 export function createGameState(
   board: BoardData,
   playerCount: 3 | 4 = 4,
-  seed = 1337
+  seed = 1337,
+  targetVictoryPoints = 10
 ): GameState {
   const topology = buildBoardTopology(board);
   const desert = board.hexes.find((h) => h.biome === "desert") ?? board.hexes[0];
@@ -314,6 +316,7 @@ export function createGameState(
     longestRoadLength: 0,
     largestArmyOwner: null,
     largestArmySize: 0,
+    targetVictoryPoints,
     winner: null,
     rng: shuffledDeck.rng,
   };
