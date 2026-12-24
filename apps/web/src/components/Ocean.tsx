@@ -1,11 +1,12 @@
+import { memo } from "react";
 import * as THREE from "three";
 
-export function Ocean(_props: { animate?: boolean }) {
+export const Ocean = memo(function Ocean(_props: { animate?: boolean }) {
   return (
     <group>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.20, 0]}
+        position={[0, -0.2, 0]}
         receiveShadow
       >
         <planeGeometry args={[80, 80, 1, 1]} />
@@ -27,4 +28,4 @@ export function Ocean(_props: { animate?: boolean }) {
       </mesh>
     </group>
   );
-}
+});
