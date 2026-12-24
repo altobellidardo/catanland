@@ -233,7 +233,7 @@ export function GameHud({
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel fixed top-20 right-3 z-30 w-64 rounded-2xl p-3.5 text-xs">
+        <div className="hud-panel hud-scroll fixed top-20 right-3 z-30 w-64 p-3.5 text-xs">
           <div className="mb-2.5 font-display font-bold tracking-wider text-[#e8c675] uppercase">
             Costos de construcción
           </div>
@@ -269,7 +269,7 @@ export function GameHud({
 
       {/* ACTIVE TRADE POPOVER */}
       {showTrade && game.phase === "main" && (
-        <div className="hud-panel fixed right-3 bottom-28 z-30 flex w-72 flex-col gap-2.5 rounded-2xl p-3.5 text-xs">
+        <div className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-72 flex-col gap-2.5 p-3.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-display font-bold text-[#e8c675] uppercase">
               Comercio activo

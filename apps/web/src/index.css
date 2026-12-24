@@ -216,3 +216,21 @@ button:focus-visible {
 }
 .hud-chip-road { color: #a3221a; }
 .hud-chip-army { color: #1d4f86; }
+
+/* Popups de costos / comercio como pergamino */
+.hud-panel.hud-scroll {
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
+    linear-gradient(180deg, #f6ebcf, #e7d5a8);
+  border: 2px solid #b9923f;
+  border-radius: 8px;
+  color: #3a2616;
+  backdrop-filter: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 244, 210, 0.7);
+}
+.hud-scroll .font-display,
+.hud-scroll [class*="text-[#e8c675]"] { color: #2d1c0f !important; }
+.hud-scroll [class*="text-[#e5d5bc]"],
+.hud-scroll [class*="text-[#cbb89d]"] { color: #5a3d24 !important; }
+.hud-scroll [class*="bg-[#140d08]"] { background: rgba(110, 75, 35, 0.14) !important; border-color: rgba(110, 75, 35, 0.35) !important; }
+.hud-scroll select { background: #fff6dc; color: #2d1c0f; border-color: #b9923f; }
