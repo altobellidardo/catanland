@@ -208,7 +208,7 @@ export function HexTileMesh({ tile, animate }: { tile: HexTile; animate: boolean
   return (
     <group position={[wx, 0, wz]}>
       <mesh position={[0, HEX_HEIGHT * 0.32, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[HEX_RADIUS * 0.99, HEX_RADIUS * 1.03, HEX_HEIGHT * 0.7, 6]} />
+        <cylinderGeometry args={[HEX_RADIUS * 1.005, HEX_RADIUS * 1.03, HEX_HEIGHT * 0.7, 6]} />
         <meshStandardMaterial color={colors.rim} roughness={0.92} flatShading side={THREE.FrontSide} />
       </mesh>
       <mesh position={[0, HEX_HEIGHT * 0.72, 0]} receiveShadow>

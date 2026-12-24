@@ -24,8 +24,8 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const wave =
-        Math.sin(x * 0.35 + t * 0.9) * 0.036 +
-        Math.cos(y * 0.30 + t * 0.7) * 0.026;
+        Math.sin(x * 0.42 + t * 0.55) * 0.018 +
+        Math.cos(y * 0.36 + t * 0.45) * 0.014;
       pos.setZ(i, baseZ.current[i] + wave);
     }
     pos.needsUpdate = true;
@@ -43,8 +43,8 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
       >
         <meshStandardMaterial
           color="#1f9eb5"
-          roughness={0.32}
-          metalness={0.08}
+          roughness={0.62}
+          metalness={0.04}
           flatShading
           side={THREE.FrontSide}
         />
