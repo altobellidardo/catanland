@@ -19,18 +19,18 @@ function LoadingOverlay() {
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1c546e]/92 backdrop-blur-sm">
       <div className="hud-panel flex w-80 flex-col gap-3 rounded-2xl p-5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold tracking-wider text-[#7a4b1f] uppercase">
+          <span className="font-display text-xs font-bold tracking-wider text-[#e8c675] uppercase">
             Catan 3D · Cargando isla
           </span>
-          <span className="font-mono text-xs font-bold text-[#7a4b1f]">{pct}%</span>
+          <span className="font-mono text-xs font-bold text-[#e8c675] tabular-nums">{pct}%</span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#b38859]/60 bg-[#fff9ec]/80">
+        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#6b4b32] bg-[#140d08]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#dfa038] to-[#f3c15b] transition-all duration-150"
+            className="h-full rounded-full bg-gradient-to-r from-[#c98a22] to-[#eab952] transition-all duration-150"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="truncate text-xs text-[#6e4c2a]">{label}</span>
+        <span className="truncate text-xs text-[#cbb89d]">{label}</span>
       </div>
     </div>
   );
@@ -64,8 +64,8 @@ export function App() {
 
       <div className="hud-panel fixed top-4 left-4 flex flex-col gap-2.5 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#69a336] shadow-inner" />
-          <span className="font-display text-xs font-bold tracking-wider text-[#4a3525] uppercase">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#8ab65b]" />
+          <span className="font-display text-xs font-bold tracking-wider text-[#e8c675] uppercase">
             Catan 3D · Isla Viva
           </span>
         </div>
@@ -100,15 +100,15 @@ export function App() {
       {perf && (
         <div className="hud-panel fixed top-4 right-4 rounded-2xl px-3.5 py-2 font-mono text-xs tabular-nums">
           <div className="flex items-center gap-3">
-            <span className="font-bold text-[#9e6a1d]">{perf.fps} FPS</span>
-            <span className="text-[#5e4124]">{perf.frameMs} ms</span>
-            <span className="text-[#5e4124]">{perf.drawCalls} calls</span>
-            <span className="text-[#5e4124]">{perf.triangles.toLocaleString()} tris</span>
+            <span className="font-bold text-[#eab952]">{perf.fps} FPS</span>
+            <span className="text-[#cbb89d]">{perf.frameMs} ms</span>
+            <span className="text-[#cbb89d]">{perf.drawCalls} calls</span>
+            <span className="text-[#cbb89d]">{perf.triangles.toLocaleString()} tris</span>
           </div>
         </div>
       )}
 
-      <div className="hud-panel fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-[#5a3b1f]">
+      <div className="hud-panel fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-[#d8c8ae]">
         Arrastrá para rotar · Rueda para zoom · Click derecho para mover
       </div>
     </div>

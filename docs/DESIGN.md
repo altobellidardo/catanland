@@ -103,9 +103,9 @@ catan/
 
 ## 8. Sistema visual de HUD y tokens
 
-- **Superficies:** pergamino cálido (`#F4EAD2` / `#EFE3C8`) con sombra suave para separarse del tablero.
-- **Marcos y bordes:** nogal/roble oscuro (`#4A3525`) con línea interior dorada/latón (`#C59B47`) para paneles activos.
-- **Tinta / texto:** espresso oscuro (`#2B2118`) sobre pergamino; marfil (`#FAF6EE`) sobre madera oscura.
+- **Modo de color:** **Dark mode only** (`color-scheme: dark`) — paneles en nogal oscuro translúcido (`#231912` / `#1A120D`) que contrastan limpio sobre el mar y el tablero brillante.
+- **Marcos y bordes:** roble oscuro (`#5C402B`) con línea interior dorada/latón (`#C59B47`) para paneles activos.
+- **Tinta / texto:** marfil (`#FAF6EE`) principal, arena suave (`#CBB89D`) secundario y dorado (`#E8C675`) para títulos/FPS.
 - **Codificación de recursos (sincronizada con el terreno 3D):**
   - Madera: `#2E5A36` · Arcilla: `#B84A32` · Oveja: `#7FA653` · Trigo: `#D99B26` · Mineral: `#5A6675`.
 - **Tipografía:** *serif* robusta (`Cinzel` / `Georgia`) para encabezados y banners de turno; *sans* limpia con `font-variant-numeric: tabular-nums` para contadores, dados y PV.

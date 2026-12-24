@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --hud-parchment: #f4ead2;
-  --hud-linen: #efe3c8;
-  --hud-oak: #4a3525;
+  color-scheme: dark;
+  --hud-surface: #231912;
+  --hud-surface-deep: #1a120d;
+  --hud-oak: #5c402b;
   --hud-brass: #c59b47;
-  --hud-ink: #2b2118;
   --hud-ivory: #faf6ee;
+  --hud-muted: #cbb89d;
 
-  --res-wood: #2e5a36;
-  --res-clay: #b84a32;
-  --res-sheep: #7fa653;
-  --res-wheat: #d99b26;
-  --res-ore: #5a6675;
+  --res-wood: #3e7a48;
+  --res-clay: #cc593c;
+  --res-sheep: #8ab65b;
+  --res-wheat: #e5a934;
+  --res-ore: #738294;
 }
 
 html,
@@ -23,6 +24,8 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  background: #142a38;
+  color: var(--hud-ivory);
   font-family: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -46,25 +49,26 @@ body,
 }
 
 .hud-panel {
-  background: linear-gradient(180deg, rgba(244, 234, 210, 0.96), rgba(239, 227, 200, 0.94));
-  border: 2px solid var(--hud-oak);
+  background: linear-gradient(180deg, rgba(35, 25, 18, 0.92), rgba(26, 18, 13, 0.90));
+  border: 1.5px solid var(--hud-oak);
+  backdrop-filter: blur(8px);
   box-shadow:
-    0 8px 20px rgba(17, 42, 58, 0.30),
-    inset 0 0 0 1px rgba(197, 155, 71, 0.65),
-    inset 0 -2px 0 rgba(74, 53, 37, 0.2);
-  color: var(--hud-ink);
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(197, 155, 71, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  color: var(--hud-ivory);
   animation: hud-pop 200ms ease-out both;
 }
 
 .hud-btn {
   border-radius: 10px;
-  border: 1.5px solid var(--hud-oak);
-  background: linear-gradient(180deg, #faf3e2, #eadab7);
-  color: var(--hud-ink);
+  border: 1.5px solid #6b4b32;
+  background: linear-gradient(180deg, #3a2a1e, #2b1e15);
+  color: var(--hud-ivory);
   font-weight: 600;
   box-shadow:
-    0 2px 0 var(--hud-oak),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    0 2px 0 #140d08,
+    inset 0 1px 0 rgba(255, 232, 184, 0.14);
   transition:
     transform 120ms ease-out,
     filter 140ms ease-out,
@@ -72,29 +76,29 @@ body,
 }
 
 .hud-btn:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.12);
   transform: translateY(-1px);
 }
 
 .hud-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 0 0 var(--hud-oak);
+  box-shadow: 0 0 0 #140d08;
 }
 
 .hud-btn-active-amber {
-  background: linear-gradient(180deg, #e7b44b, var(--res-wheat));
-  border-color: var(--hud-oak);
-  color: var(--hud-ink);
+  background: linear-gradient(180deg, #eab952, #c98a22);
+  border-color: #7c5111;
+  color: #231607;
 }
 
 .hud-btn-active-teal {
   background: linear-gradient(180deg, #4db7cb, #2b8ea3);
-  border-color: #1d5764;
-  color: var(--hud-ivory);
+  border-color: #184f5b;
+  color: #f4fdff;
 }
 
 .hud-btn-active-leaf {
-  background: linear-gradient(180deg, #95be65, var(--res-sheep));
-  border-color: var(--res-wood);
-  color: var(--hud-ivory);
+  background: linear-gradient(180deg, #91bc61, #618d36);
+  border-color: #36521b;
+  color: #f8ffef;
 }
