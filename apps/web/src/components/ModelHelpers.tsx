@@ -117,6 +117,7 @@ interface PlacedModelProps {
   rotation?: [number, number, number];
   scale?: number | [number, number, number];
   playerHex?: string;
+  doubleSidedMats?: string[];
 }
 
 export function PlacedModel({
@@ -125,8 +126,9 @@ export function PlacedModel({
   rotation = [0, 0, 0],
   scale = 1,
   playerHex,
+  doubleSidedMats,
 }: PlacedModelProps) {
-  const obj = useMergedModel(url, playerHex);
+  const obj = useMergedModel(url, playerHex, doubleSidedMats);
   return (
     <primitive object={obj} position={position} rotation={rotation} scale={scale} />
   );

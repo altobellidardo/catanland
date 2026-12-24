@@ -27,6 +27,9 @@ function GrazingSheep({
 }) {
   const ref = useRef<THREE.Group>(null);
   const sheepObj = useClonedModel(MODEL_PATHS.sheep);
+  const walkAngle = useRef(phase);
+  const grazeClock = useRef(phase * 1.7);
+  const speedBlend = useRef(1);
 
   const legs = useMemo(() => {
     const pick = (name: string) => sheepObj.getObjectByName(name) ?? null;
@@ -42,27 +45,34 @@ function GrazingSheep({
     }));
   }, [sheepObj]);
 
-  useFrame(({ clock }) => {
+  useFrame((_, rawDelta) => {
     if (!animate || !ref.current) return;
-    const t = clock.getElapsedTime() * 0.42 + phase;
-    const isGrazing = Math.sin(t * 2.0) > 0.52;
+    const dt = Math.min(rawDelta, 0.05);
+    grazeClock.current += dt;
+    // Periodically pause smoothly to graze, then resume from the exact same spot!
+    const wantGraze = Math.sin(grazeClock.current * 0.72) > 0.58;
+    speedBlend.current = THREE.MathUtils.lerp(speedBlend.current, wantGraze ? 0 : 1, Math.min(1, dt * 4));
+    walkAngle.current += dt * 0.42 * speedBlend.current;
 
-    if (!isGrazing) {
-      const x = origin[0] + Math.cos(t) * radius;
-      const z = origin[2] + Math.sin(t) * radius * 0.72;
-      const dx = -Math.sin(t) * radius;
-      const dz = Math.cos(t) * radius * 0.72;
-      ref.current.position.set(x, origin[1] + Math.abs(Math.sin(t * 8)) * 0.014, z);
-      ref.current.rotation.y = Math.atan2(dx, dz) - Math.PI / 2;
-    }
+    const a = walkAngle.current;
+    const x = origin[0] + Math.cos(a) * radius;
+    const z = origin[2] + Math.sin(a) * radius * 0.72;
+    const dx = -Math.sin(a) * radius;
+    const dz = Math.cos(a) * radius * 0.72;
 
+    const bob = Math.abs(Math.sin(a * 8)) * 0.014 * speedBlend.current;
+    ref.current.position.set(x, origin[1] + bob, z);
+    ref.current.rotation.y = Math.atan2(dx, dz) - Math.PI / 2;
+
+    // Gentle dipping tilt when grazing
     ref.current.rotation.z = THREE.MathUtils.lerp(
       ref.current.rotation.z,
-      isGrazing ? -0.14 : 0,
-      0.1
+      wantGraze ? -0.15 : 0,
+      Math.min(1, dt * 5)
     );
 
-    const stride = isGrazing ? 0 : Math.sin(t * 14);
+    // Continuous diagonal leg gait scaled by speedBlend (zero snapping!)
+    const stride = Math.sin(a * 16) * speedBlend.current;
     for (const entry of legs) {
       const swing = stride * 0.28 * entry.side;
       if (entry.leg) {
@@ -236,7 +246,13 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
       <PlacedModel url={MODEL_PATHS.rockC} position={[-0.74, 0, -0.50]} scale={0.52} />
       <PlacedModel url={MODEL_PATHS.rockC} position={[0.76, 0, 0.48]} scale={0.42} rotation={[0, 1.4, 0]} />
       {tile.hasRobber && (
-        <PlacedModel url={MODEL_PATHS.robber} position={[0, 0, 0]} scale={0.68} rotation={[0, 0.25, 0]} />
+        <PlacedModel
+          url={MODEL_PATHS.robber}
+          position={[0, 0, 0]}
+          scale={0.68}
+          rotation={[0, 0.25, 0]}
+          doubleSidedMats={["Robber_Cloak"]}
+        />
       )}
     </group>
   );

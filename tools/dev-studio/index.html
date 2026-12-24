@@ -316,6 +316,20 @@
             </div>
           </div>
           <div>
+            <div class="section-title">Visor de animaciones</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <select id="anim-select" style="width:100%;">
+                <option value="auto">Auto (procedurales + clips)</option>
+              </select>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <span style="color:#94a3b8;">Velocidad</span>
+                <span id="anim-speed-lbl" style="font-family:ui-monospace,monospace;">1.0×</span>
+              </div>
+              <input id="anim-speed" type="range" min="0.25" max="2.5" step="0.05" value="1" style="width:100%; accent-color:#f6c96c;" />
+              <div id="anim-info" style="color:#94a3b8; font-size:12px;">Sin clips GLTF</div>
+            </div>
+          </div>
+          <div>
             <div class="section-title">PlayerColor</div>
             <div class="swatches" id="swatches"></div>
           </div>
@@ -463,8 +477,11 @@
       scene.add(axesHelper);
 
       const loader = new GLTFLoader();
-      let state = { wireframe: false, bbox: false, axes: false, animate: true, shadows: true, playerHex: PLAYER_SWATCHES[0] };
+      let state = { wireframe: false, bbox: false, axes: false, animate: true, shadows: true, animSpeed: 1.0, activeClip: "auto", playerHex: PLAYER_SWATCHES[0] };
       let currentFiles = [];
+      let mixers = [];
+      let clipEntries = [];
+      let animClock = 0;
 
       function resizeRenderer() {
         const w = stageWrap.clientWidth || 800;
@@ -489,6 +506,9 @@
             m.wireframe = state.wireframe;
             if (m.name === "PlayerColor" && m.color) {
               m.color.set(state.playerHex);
+            }
+            if (m.name === "Robber_Cloak" || m.name === "Sail_Cream") {
+              m.side = THREE.DoubleSide;
             }
           }
         });
@@ -529,6 +549,11 @@
 
       function clearStage() {
         while (stage.children.length) stage.remove(stage.children[0]);
+        mixers = [];
+        clipEntries = [];
+        const sel = document.getElementById("anim-select");
+        sel.innerHTML = `<option value="auto">Auto (procedurales + clips)</option>`;
+        document.getElementById("anim-info").textContent = "Sin clips GLTF";
       }
 
       async function loadPaths(paths) {
@@ -538,19 +563,88 @@
         const spacing = 2.8;
         const offX = ((cols - 1) * spacing) / 2;
         const offZ = ((rows - 1) * spacing) / 2;
+        const sel = document.getElementById("anim-select");
+        let proceduralCount = 0;
+
         await Promise.all(
           paths.map(async (p, idx) => {
             const gltf = await loader.loadAsync(`/models/${encodeURIComponent(p).replaceAll("%2F", "/")}`);
             gltf.scene.userData.modelPath = p;
             gltf.scene.position.x = (idx % cols) * spacing - offX;
             gltf.scene.position.z = Math.floor(idx / cols) * spacing - offZ;
+
+            // Register GLTF AnimationClips if present
+            if (gltf.animations && gltf.animations.length > 0) {
+              const mixer = new THREE.AnimationMixer(gltf.scene);
+              mixers.push(mixer);
+              gltf.animations.forEach((clip, ci) => {
+                const action = mixer.clipAction(clip);
+                action.play();
+                const id = `clip:${p}:${ci}`;
+                clipEntries.push({ id, name: clip.name || `Clip ${ci + 1}`, mixer, action });
+                const opt = document.createElement("option");
+                opt.value = id;
+                opt.textContent = `Clip: ${clip.name || `Clip ${ci + 1}`}`;
+                sel.appendChild(opt);
+              });
+            }
+
+            // Detect procedural animatable rigs
+            if (p === "structures/windmill.glb") {
+              proceduralCount++;
+              const opt = document.createElement("option");
+              opt.value = "proc:windmill";
+              opt.textContent = "Proc: Molino (aspas)";
+              sel.appendChild(opt);
+            }
+            if (p === "animals/sheep.glb") {
+              proceduralCount++;
+              const opt = document.createElement("option");
+              opt.value = "proc:sheep";
+              opt.textContent = "Proc: Oveja (caminar)";
+              sel.appendChild(opt);
+              // Cache initial leg positions for clean gait animation
+              gltf.scene.userData.sheepLegs = [
+                { leg: gltf.scene.getObjectByName("Leg_FL"), hoof: gltf.scene.getObjectByName("Hoof_FL"), side: 1 },
+                { leg: gltf.scene.getObjectByName("Leg_BR"), hoof: gltf.scene.getObjectByName("Hoof_BR"), side: 1 },
+                { leg: gltf.scene.getObjectByName("Leg_FR"), hoof: gltf.scene.getObjectByName("Hoof_FR"), side: -1 },
+                { leg: gltf.scene.getObjectByName("Leg_BL"), hoof: gltf.scene.getObjectByName("Hoof_BL"), side: -1 },
+              ].map((e) => ({
+                ...e,
+                baseLegX: e.leg ? e.leg.position.x : 0,
+                baseHoofX: e.hoof ? e.hoof.position.x : 0,
+              }));
+            }
+            if (p === "units/ship.glb") {
+              proceduralCount++;
+              const opt = document.createElement("option");
+              opt.value = "proc:ship";
+              opt.textContent = "Proc: Barco (oleaje)";
+              sel.appendChild(opt);
+            }
+
             stage.add(gltf.scene);
           })
         );
+
+        state.activeClip = "auto";
+        document.getElementById("anim-info").textContent =
+          `${clipEntries.length} clip(s) GLTF · ${proceduralCount} procedural(es)`;
         applyMaterialOptions();
         updateBoxAndMetrics();
         fitCamera();
       }
+
+      document.getElementById("anim-select").onchange = (e) => {
+        state.activeClip = e.target.value;
+        for (const c of clipEntries) {
+          c.action.enabled = state.activeClip === "auto" || state.activeClip === c.id;
+        }
+      };
+      document.getElementById("anim-speed").oninput = (e) => {
+        state.animSpeed = Number(e.target.value);
+        document.getElementById("anim-speed-lbl").textContent = `${state.animSpeed.toFixed(2)}×`;
+      };
 
       // Swatches
       const swatchesEl = document.getElementById("swatches");
@@ -714,11 +808,38 @@
         prev = now;
 
         if (state.animate) {
+          const sdt = Math.min(dt, 0.05) * state.animSpeed;
+          animClock += sdt;
+          for (const mixer of mixers) mixer.update(sdt);
+
           stage.traverse((obj) => {
-            if (obj.name === "Windmill_Blades") obj.rotation.z += dt * 0.9;
-            if (obj.userData?.modelPath === "units/ship.glb") {
-              obj.position.y = Math.sin(now * 0.0025) * 0.05;
-              obj.rotation.z = Math.sin(now * 0.0018) * 0.04;
+            if (
+              obj.name === "Windmill_Blades" &&
+              (state.activeClip === "auto" || state.activeClip === "proc:windmill")
+            ) {
+              obj.rotation.z += sdt * 0.9;
+            }
+            if (
+              obj.userData?.modelPath === "units/ship.glb" &&
+              (state.activeClip === "auto" || state.activeClip === "proc:ship")
+            ) {
+              obj.position.y = Math.sin(animClock * 2.5) * 0.05;
+              obj.rotation.z = Math.sin(animClock * 1.8) * 0.04;
+            }
+            if (
+              obj.userData?.sheepLegs &&
+              (state.activeClip === "auto" || state.activeClip === "proc:sheep")
+            ) {
+              const stride = Math.sin(animClock * 6.5);
+              for (const entry of obj.userData.sheepLegs) {
+                if (entry.leg) {
+                  entry.leg.rotation.z = stride * 0.28 * entry.side;
+                  entry.leg.position.x = entry.baseLegX + stride * 0.045 * entry.side;
+                }
+                if (entry.hoof) {
+                  entry.hoof.position.x = entry.baseHoofX + stride * 0.08 * entry.side;
+                }
+              }
             }
           });
         }
