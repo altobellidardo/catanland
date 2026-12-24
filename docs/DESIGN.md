@@ -29,24 +29,68 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Comercio activo** | Panel compacto + contraofertas + caravana/barco 3D | Ofertas y contraofertas claras en HUD; al concretarse el intercambio, una caravana o barco mercante cruza visualmente entre los jugadores. En hot-seat se muestra con privacidad opcional de cartas ("pasar turno"). |
 | **Iluminación y cámara** | Luz dorada fija + cámara orbital suave | Golden hour cálida para máxima legibilidad; órbita con zoom/inclinación limitados y atajo a vista cenital para evaluar rutas y vértices. |
 | **Estructura del monorepo** | Bun workspaces (`apps/web`, `packages/game-core`, `packages/shared`) | `game-core` contiene la máquina de estados y reglas puras; `shared` guarda tipos, constantes y protocolos; listo para sumar `apps/server` en fase 2. |
+| **Dados, audio y vida** | Dados 3D animados (RNG determinístico) + SFX sutiles | Sin motor de física pesado en MVP; el resultado viene del core y los dados animan el aterrizaje. SFX sutiles de madera, mar y ovejas. |
 
 ---
 
-## 3. Decisiones por definir
+## 3. Arquitectura del monorepo
 
-- [x] Motor/capa 3D y UI en el cliente (React Three Fiber + Tailwind).
-- [x] Estructura del monorepo (`apps/web`, `packages/game-core`, `packages/shared`).
-- [x] Modos de juego del MVP (local/hot-seat primero, online después).
-- [x] Alcance de reglas (Catan base completo 3–4 jugadores).
-- [x] Sistema de comercio activo (panel compacto, contraofertas y caravana/barco 3D).
-- [x] Pipeline de assets 3D (híbrido procedural + GLTF).
-- [x] Dirección de arte detallada (luz dorada fija + cámara orbital suave con vista cenital; audio pendiente).
-- [ ] Catálogo de vida ambiental y reactiva (barcos, ovejas, clima/ciclo, ladrón, dados 3D).
-- [ ] Persistencia, salas y reconexión.
-- [ ] Nombre provisorio / identidad de marca propia (opcional).
+```text
+catan/
+├── apps/
+│   └── web/                 # Cliente React + React Three Fiber + Tailwind (Vite)
+├── packages/
+│   ├── game-core/           # Reglas puras de Catan, tablero axial, máquina de estados y RNG con semilla
+│   └── shared/              # Tipos, contratos de comandos/eventos, constantes y utilidades
+├── docs/
+│   └── DESIGN.md            # Este documento
+└── package.json             # Bun workspaces
+```
+
+### Principios clave
+- **`game-core` sin dependencias de UI ni 3D:** todo cambio de estado ocurre mediante `dispatch(state, command)` devolviendo el nuevo estado y una lista de eventos de dominio (ej. `DICE_ROLLED`, `RESOURCE_PRODUCED`, `TRADE_EXECUTED`, `SHIP_ARRIVED`, `ROBBER_MOVED`).
+- **Listo para multijugador (Fase 2):** cuando se agregue `apps/server`, el servidor ejecutará exactamente el mismo `game-core` como fuente de verdad autoritativa.
+- **Animaciones dirigidas por eventos:** `apps/web` traduce los eventos del core en efectos visuales (salto de hexágonos, vuelo de recursos, caravana comercial, dados 3D).
 
 ---
 
-## 4. Prompt de referencia visual (IA de imágenes)
+## 4. Catálogo de vida ambiental y reactiva
 
-Ver prompt base en la sección de trabajo para generar vistas previas conceptuales de la isla *low-poly*.
+### Ambiental (siempre activa)
+- **Pastos:** ovejas caminando suavemente, bajando la cabeza para pastar y descansando en grupo.
+- **Bosques y trigo:** árboles y espigas meciéndose suavemente con el viento.
+- **Montañas y arcilla:** columnas finas de humo cálido saliendo de forjas/cabañas.
+- **Costa y mar:** olas estilizadas con espuma blanca en el borde de la isla.
+- **Puertos:** barcos mercantes con velas de color navegando, atracando en el muelle y descargando cajas del recurso del puerto.
+
+### Reactiva (disparada por eventos del juego)
+- **Tirada de dados:** dados 3D animados que aterrizan con el resultado determinístico del `game-core`.
+- **Producción:** pulso sutil en los hexágonos activados (salto de ovejas, brillo en trigo, chispas en mina) y recursos viajando hacia poblados/ciudades.
+- **Construcción:** aparición de caminos, poblados y ciudades con pequeño rebote, polvo y sonido de madera/piedra.
+- **Comercio activo:** envío visual de caravana o barco mercante entre los jugadores al aceptar un intercambio.
+- **Ladrón:** desplazamiento dramático hacia el hexágono elegido con sombreado sutil de la casilla bloqueada.
+
+---
+
+## 5. Hoja de ruta (Milestones)
+
+1. **M1 — Fundación del monorepo + Isla viva (visual):** inicializar Bun workspaces (`apps/web`, `packages/game-core`, `packages/shared`), renderizar la isla hexagonal 3D *low-poly* con agua, luz dorada, cámara orbital suave, barcos llegando a puertos y ovejas pastando.
+2. **M2 — Núcleo de reglas (`game-core`) + tests:** generación de tablero clásico/aleatorio balanceado, grafos de vértices/aristas, colocación inicial, tirada de dados, producción, construcción, puertos, ladrón, cartas de desarrollo, mayor ruta y mayor ejército.
+3. **M3 — Integración jugable local (hot-seat):** conectar `apps/web` al `game-core`, HUD limpio con Tailwind, privacidad opcional al pasar turno, dados 3D y feedback reactivo.
+4. **M4 — Comercio activo y pulido sensorial:** flujo completo de ofertas/contraofertas entre jugadores, caravana/barco comercial 3D, SFX sutiles y reemplazo progresivo de placeholders por modelos `.glb`.
+5. **M5 — Fase 2 (Online):** agregar `apps/server` (Bun + WebSockets), salas por link/código, reconexión y bots opcionales.
+
+---
+
+## 6. Pendientes menores / futuros
+
+- [ ] Definir nombre propio / identidad de marca (si se decide publicar abiertamente, evitar la marca registrada *Catan*).
+- [ ] Paleta exacta de colores por jugador y por bioma.
+- [ ] Diseño de pantalla de privacidad ("Pasar dispositivo al Jugador X") para hot-seat.
+- [ ] Persistencia local (`localStorage`) para reanudar partidas hot-seat interrumpidas.
+
+---
+
+## 7. Prompt de referencia visual (IA de imágenes)
+
+> Isometric 3D game screenshot of a cozy living low-poly Catan-inspired board game island floating in a vibrant turquoise stylized ocean. Hexagonal terrain tiles seamlessly nestled together: lush pine forests, golden wheat fields swaying in the wind, sunlit green pastures with tiny cute white sheep grazing, terracotta clay hills, rugged gray mountains with warm smoke wisps from small stone forges, and a sandy desert hex with a tiny hooded robber figure. Colorful painted wooden settlements, tiny stone cities with warm glowing windows, and winding miniature roads along tile edges. Wooden merchant sailboats with colored sails gently arriving at small wooden harbor docks around the island coast, leaving subtle white water wakes. Soft white sea foam lapping the shore, crisp stylized directional golden-hour sunlight, soft long shadows, warm pastel-vibrant color palette inspired by Dorfromantik and Islanders, subtle tilt-shift miniature diorama depth of field, clean flat-shaded low-poly facets, high readability, no text, no UI, no logos, 16:9
