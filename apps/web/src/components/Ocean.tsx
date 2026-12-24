@@ -24,8 +24,8 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const wave =
-        Math.sin(x * 0.35 + t * 0.9) * 0.042 +
-        Math.cos(y * 0.30 + t * 0.7) * 0.032;
+        Math.sin(x * 0.35 + t * 0.9) * 0.036 +
+        Math.cos(y * 0.30 + t * 0.7) * 0.026;
       pos.setZ(i, baseZ.current[i] + wave);
     }
     pos.needsUpdate = true;
@@ -38,7 +38,7 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
         ref={meshRef}
         geometry={geometry}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.14, 0]}
+        position={[0, -0.20, 0]}
         receiveShadow
       >
         <meshStandardMaterial
@@ -49,7 +49,7 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
           side={THREE.FrontSide}
         />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]}>
         <ringGeometry args={[6.8, 9.8, 12]} />
         <meshBasicMaterial color="#67d5e8" transparent opacity={0.35} />
       </mesh>

@@ -53,9 +53,9 @@ function SailingShip({
     const z = Math.sin(t) * r;
     const vx = -Math.sin(t) * speed;
     const vz = Math.cos(t) * speed;
-    const bob = animate ? Math.sin(rawTime * 1.9 + phase) * 0.03 : 0;
-    // Sit cleanly IN the sea at y = -0.11 so hull looks buoyant, never floating
-    ref.current.position.set(x, -0.11 + bob, z);
+    const bob = animate ? Math.sin(rawTime * 1.9 + phase) * 0.022 : 0;
+    // Keel stays submerged below ocean (-0.20) while deck stays above max wave crest (-0.138)
+    ref.current.position.set(x, -0.22 + bob, z);
     // Bow exports along -Z in glTF, +Math.PI aligns bow forward with velocity
     ref.current.rotation.y = Math.atan2(vx, vz) + Math.PI;
     // Roll & pitch rocking from ocean waves
