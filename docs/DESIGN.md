@@ -28,13 +28,14 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Pipeline de assets 3D** | Híbrido (procedural + GLTF) | Terreno hexagonal, agua y efectos procedurales en Three.js; ovejas, barcos y edificios arrancan como placeholders procedurales y luego se reemplazan por `.glb` low-poly propios o licenciados. |
 | **Comercio activo** | Panel compacto + contraofertas + caravana/barco 3D | Ofertas y contraofertas claras en HUD; al concretarse el intercambio, una caravana o barco mercante cruza visualmente entre los jugadores. En hot-seat se muestra con privacidad opcional de cartas ("pasar turno"). |
 | **Iluminación y cámara** | Luz dorada fija + cámara orbital suave | Golden hour cálida para máxima legibilidad; órbita con zoom/inclinación limitados y atajo a vista cenital para evaluar rutas y vértices. |
+| **Estructura del monorepo** | Bun workspaces (`apps/web`, `packages/game-core`, `packages/shared`) | `game-core` contiene la máquina de estados y reglas puras; `shared` guarda tipos, constantes y protocolos; listo para sumar `apps/server` en fase 2. |
 
 ---
 
 ## 3. Decisiones por definir
 
 - [x] Motor/capa 3D y UI en el cliente (React Three Fiber + Tailwind).
-- [ ] Estructura del monorepo (paquetes, servidor autoritativo, shared core).
+- [x] Estructura del monorepo (`apps/web`, `packages/game-core`, `packages/shared`).
 - [x] Modos de juego del MVP (local/hot-seat primero, online después).
 - [x] Alcance de reglas (Catan base completo 3–4 jugadores).
 - [x] Sistema de comercio activo (panel compacto, contraofertas y caravana/barco 3D).
