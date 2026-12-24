@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catan 3D — GLB Viewer</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #1a2128;
+        color: #f1f5f9;
+        overflow: hidden;
+      }
+      #hud {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(17, 24, 32, 0.82);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 220px;
+        z-index: 10;
+      }
+      #hud h1 {
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #f6c96c;
+      }
+      #models {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      button {
+        background: rgba(255, 255, 255, 0.06);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 6px 10px;
+        text-align: left;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 120ms ease;
+      }
+      button:hover { background: rgba(255, 255, 255, 0.14); }
+      button.active {
+        background: rgba(246, 201, 108, 0.2);
+        border-color: rgba(246, 201, 108, 0.6);
+        color: #fde68a;
+      }
+      #stats {
+        font-size: 11px;
+        color: #94a3b8;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 8px;
+      }
+      #hint {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 11px;
+        color: rgba(226, 232, 240, 0.7);
+        background: rgba(17, 24, 32, 0.6);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.172.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.172.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="hud">
+      <h1>Catan 3D · Assets</h1>
+      <div id="models"></div>
+      <div id="stats">Cargando modelos...</div>
+    </div>
+    <div id="hint">Arrastrá para rotar · Rueda para zoom · Click derecho para mover</div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbeafe);
+
+      const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
+      camera.position.set(3.2, 2.4, 3.6);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.target.set(0, 0.5, 0);
+
+      // Golden-hour diorama lighting
+      const hemi = new THREE.HemisphereLight(0xfef9c3, 0x3b82f6, 0.55);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xffe7b8, 2.6);
+      sun.position.set(5, 8, 4);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 25;
+      sun.shadow.camera.left = -6;
+      sun.shadow.camera.right = 6;
+      sun.shadow.camera.top = 6;
+      sun.shadow.camera.bottom = -6;
+      scene.add(sun);
+
+      // Simple ground disk + grid
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(6, 6, 0.08, 6),
+        new THREE.MeshStandardMaterial({ color: 0x86c06c, roughness: 0.92, flatShading: true })
+      );
+      ground.position.y = -0.04;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(12, 12, 0xffffff, 0xffffff);
+      grid.position.y = 0.002;
+      grid.material.opacity = 0.16;
+      grid.material.transparent = true;
+      scene.add(grid);
+
+      const loader = new GLTFLoader();
+      const stage = new THREE.Group();
+      scene.add(stage);
+
+      const modelsEl = document.getElementById("models");
+      const statsEl = document.getElementById("stats");
+
+      function clearStage() {
+        while (stage.children.length) stage.remove(stage.children[0]);
+      }
+
+      function computeTriangles(obj) {
+        let tris = 0;
+        obj.traverse((child) => {
+          if (child.isMesh && child.geometry) {
+            const g = child.geometry;
+            tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          }
+        });
+        return Math.round(tris);
+      }
+
+      function prepMesh(obj) {
+        obj.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+      }
+
+      function fitCameraToStage() {
+        const box = new THREE.Box3().setFromObject(stage);
+        if (box.isEmpty()) return;
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+        controls.target.copy(center);
+        camera.position.copy(center).add(new THREE.Vector3(maxDim * 1.4, maxDim * 1.0, maxDim * 1.6));
+        controls.update();
+      }
+
+      async function loadOne(file) {
+        clearStage();
+        const gltf = await loader.loadAsync(`/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`);
+        prepMesh(gltf.scene);
+        stage.add(gltf.scene);
+        fitCameraToStage();
+        statsEl.textContent = `${file} · ${computeTriangles(gltf.scene)} triángulos`;
+      }
+
+      async function loadAll(files) {
+        clearStage();
+        const spacing = 2.4;
+        const offset = ((files.length - 1) * spacing) / 2;
+        let totalTris = 0;
+        await Promise.all(
+          files.map(async (file, idx) => {
+            const gltf = await loader.loadAsync(`/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`);
+            prepMesh(gltf.scene);
+            gltf.scene.position.x = idx * spacing - offset;
+            stage.add(gltf.scene);
+            totalTris += computeTriangles(gltf.scene);
+          })
+        );
+        fitCameraToStage();
+        statsEl.textContent = `Todos (${files.length}) · ${totalTris} triángulos totales`;
+      }
+
+      function setActive(btn) {
+        for (const b of modelsEl.querySelectorAll("button")) b.classList.remove("active");
+        btn.classList.add("active");
+      }
+
+      const res = await fetch("/api/models");
+      const files = await res.json();
+
+      const allBtn = document.createElement("button");
+      allBtn.textContent = `Ver todos (${files.length})`;
+      allBtn.classList.add("active");
+      allBtn.onclick = () => { setActive(allBtn); loadAll(files); };
+      modelsEl.appendChild(allBtn);
+
+      for (const file of files) {
+        const btn = document.createElement("button");
+        btn.textContent = file;
+        btn.onclick = () => { setActive(btn); loadOne(file); };
+        modelsEl.appendChild(btn);
+      }
+
+      if (files.length) loadAll(files);
+      else statsEl.textContent = "No hay archivos .glb en assets/models/";
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    </script>
+  </body>
+</html>
