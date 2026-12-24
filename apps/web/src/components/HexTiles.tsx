@@ -287,15 +287,22 @@ export function HarborDock({ port }: { port: HarborPort }) {
     [port.kind, port.ratio]
   );
 
+  const dockX = lx + nx * dist;
+  const dockZ = lz + nz * dist;
+  const postWorldX = dockX + nx * 0.56;
+  const postWorldZ = dockZ + nz * 0.56;
+
   return (
-    <group position={[lx + nx * dist, -0.22, lz + nz * dist]} rotation={[0, yaw, 0]}>
-      <PlacedModel url={MODEL_PATHS.dock} scale={0.58} />
-      {/* Wooden sign post + crisp 2:1 / 3:1 trade ratio medallion */}
-      <mesh position={[0, 0.42, 0.56]} castShadow>
-        <cylinderGeometry args={[0.045, 0.055, 0.56, 6]} />
-        <meshStandardMaterial color="#5c402b" roughness={0.9} flatShading />
-      </mesh>
-      <mesh position={[0, 0.72, 0.56]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
+    <group>
+      <group position={[dockX, -0.22, dockZ]} rotation={[0, yaw, 0]}>
+        <PlacedModel url={MODEL_PATHS.dock} scale={0.58} />
+        <mesh position={[0, 0.42, 0.56]} castShadow>
+          <cylinderGeometry args={[0.045, 0.055, 0.56, 6]} />
+          <meshStandardMaterial color="#5c402b" roughness={0.9} flatShading />
+        </mesh>
+      </group>
+      {/* Unrotated world-space medallion so all 9 port badges read upright in the exact same orientation */}
+      <mesh position={[postWorldX, 0.50, postWorldZ]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
         <circleGeometry args={[0.42, 20]} />
         <meshBasicMaterial map={badgeTex} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
