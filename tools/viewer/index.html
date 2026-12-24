@@ -39,6 +39,22 @@
         gap: 6px;
         max-height: 70vh;
         overflow-y: auto;
+        padding-right: 6px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(246, 201, 108, 0.35) transparent;
+      }
+      #models::-webkit-scrollbar {
+        width: 6px;
+      }
+      #models::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      #models::-webkit-scrollbar-thumb {
+        background: rgba(246, 201, 108, 0.28);
+        border-radius: 999px;
+      }
+      #models::-webkit-scrollbar-thumb:hover {
+        background: rgba(246, 201, 108, 0.5);
       }
       .folder {
         display: flex;
