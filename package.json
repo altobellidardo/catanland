@@ -1,0 +1,18 @@
+{
+  "name": "catan-3d-diorama",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --cwd apps/web dev",
+    "build": "bun run --cwd apps/web build",
+    "dev:studio": "bun run tools/dev-studio/server.ts",
+    "sync:models": "bun run tools/sync-models.ts",
+    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/game-core typecheck && bun run --cwd apps/web typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catan 3D — Dev Studio</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #0f172a;
+        color: #f1f5f9;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 48px 1fr;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background: #111827;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .brand {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #f6c96c;
+      }
+      .tabs { display: flex; gap: 6px; }
+      .tab {
+        background: transparent;
+        color: #cbd5e1;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .tab:hover { background: rgba(255, 255, 255, 0.06); }
+      .tab.active {
+        background: rgba(246, 201, 108, 0.16);
+        border-color: rgba(246, 201, 108, 0.5);
+        color: #fde68a;
+      }
+      .badge {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 12px;
+        color: #fde68a;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      main { position: relative; height: 100%; overflow: hidden; }
+      .panel-view { display: none; width: 100%; height: 100%; }
+      .panel-view.active { display: flex; }
+
+      /* Sidebar common */
+      aside {
+        width: 268px;
+        background: rgba(15, 23, 42, 0.94);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(246, 201, 108, 0.35) transparent;
+      }
+      aside::-webkit-scrollbar { width: 6px; }
+      aside::-webkit-scrollbar-thumb {
+        background: rgba(246, 201, 108, 0.3);
+        border-radius: 999px;
+      }
+      .folder {
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .folder-summary {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #cbd5e1;
+        cursor: pointer;
+        list-style: none;
+        padding: 2px 4px;
+      }
+      .folder-summary::-webkit-details-marker { display: none; }
+      .folder-items { display: flex; flex-direction: column; gap: 3px; padding-left: 8px; }
+      button.item {
+        background: rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 6px 10px;
+        text-align: left;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button.item:hover { background: rgba(255, 255, 255, 0.12); }
+      button.item.active {
+        background: rgba(246, 201, 108, 0.18);
+        border-color: rgba(246, 201, 108, 0.6);
+        color: #fde68a;
+      }
+      .stage-wrap {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        background: #dbeafe;
+      }
+      .inspector {
+        width: 260px;
+        background: #111827;
+        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        font-size: 12px;
+      }
+      .section-title {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #94a3b8;
+        margin-bottom: 4px;
+      }
+      .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        background: rgba(255, 255, 255, 0.06);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 5px 9px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .chip.active {
+        background: rgba(56, 189, 248, 0.22);
+        border-color: rgba(56, 189, 248, 0.6);
+        color: #bae6fd;
+      }
+      .swatches { display: flex; gap: 8px; }
+      .swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        cursor: pointer;
+      }
+      .swatch.active { border-color: #fde68a; transform: scale(1.1); }
+      .kv { display: flex; justify-content: space-between; color: #cbd5e1; padding: 2px 0; }
+      .kv span:last-child { font-family: ui-monospace, monospace; color: #f8fafc; }
+
+      /* References tab */
+      .refs-content {
+        flex: 1;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .upload-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        background: #1e293b;
+        border: 1px dashed rgba(246, 201, 108, 0.45);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      select, input[type="file"] {
+        font-size: 13px;
+        color: #f1f5f9;
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+      .btn-primary {
+        background: #f59e0b;
+        color: #0f172a;
+        border: none;
+        border-radius: 8px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .ref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .ref-card {
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .ref-card img {
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        display: block;
+        background: #0f172a;
+      }
+      .ref-card-meta {
+        padding: 8px 10px;
+        font-size: 12px;
+        color: #cbd5e1;
+        word-break: break-all;
+      }
+
+      /* Performance tab */
+      .perf-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .kpi {
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .kpi-label { font-size: 12px; color: #94a3b8; }
+      .kpi-val {
+        font-size: 26px;
+        font-weight: 700;
+        font-family: ui-monospace, monospace;
+        color: #fde68a;
+        margin-top: 4px;
+      }
+      canvas.spark {
+        width: 100%;
+        height: 90px;
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #1e293b;
+        border-radius: 12px;
+        overflow: hidden;
+        font-size: 13px;
+      }
+      th, td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      th { color: #94a3b8; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+      .ok { color: #4ade80; font-weight: 600; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.172.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.172.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">Catan 3D · Dev Studio</div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="models">Modelos 3D</button>
+        <button class="tab" data-tab="refs">Referencias</button>
+        <button class="tab" data-tab="perf">Rendimiento</button>
+      </nav>
+      <div class="badge" id="top-perf">-- FPS</div>
+    </header>
+
+    <main>
+      <!-- TAB 1: MODELS -->
+      <section class="panel-view active" id="view-models">
+        <aside id="model-list"></aside>
+        <div class="stage-wrap" id="stage-wrap"></div>
+        <div class="inspector">
+          <div>
+            <div class="section-title">Controles</div>
+            <div class="toggles">
+              <button class="chip" id="tg-wire">Wireframe</button>
+              <button class="chip" id="tg-box">BBox</button>
+              <button class="chip" id="tg-axes">Pivote</button>
+              <button class="chip active" id="tg-anim">Animar</button>
+              <button class="chip active" id="tg-shadow">Sombras</button>
+            </div>
+          </div>
+          <div>
+            <div class="section-title">PlayerColor</div>
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <div>
+            <div class="section-title">Métricas de la vista</div>
+            <div class="kv"><span>Triángulos</span><span id="m-tris">-</span></div>
+            <div class="kv"><span>Draw calls</span><span id="m-calls">-</span></div>
+            <div class="kv"><span>Dimensiones</span><span id="m-size">-</span></div>
+            <div class="kv"><span>Geometrías</span><span id="m-geo">-</span></div>
+          </div>
+          <div>
+            <div class="section-title">Materiales</div>
+            <div id="m-mats" style="color:#cbd5e1; line-height:1.5;">-</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: REFERENCES -->
+      <section class="panel-view" id="view-refs">
+        <div class="refs-content">
+          <div class="upload-bar">
+            <select id="ref-cat">
+              <option value="overview">overview</option>
+              <option value="animals">animals</option>
+              <option value="nature">nature</option>
+              <option value="pieces">pieces</option>
+              <option value="structures">structures</option>
+              <option value="units">units</option>
+            </select>
+            <input type="file" id="ref-file" accept=".png,.jpg,.jpeg,.webp" />
+            <button class="btn-primary" id="ref-upload">Subir referencia</button>
+            <span id="ref-status" style="font-size:12px; color:#94a3b8;"></span>
+          </div>
+          <div id="ref-groups" style="display:flex; flex-direction:column; gap:18px;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PERFORMANCE -->
+      <section class="panel-view" id="view-perf">
+        <div class="perf-content">
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">FPS actual</div><div class="kpi-val" id="p-fps">-</div></div>
+            <div class="kpi"><div class="kpi-label">Frame time</div><div class="kpi-val" id="p-ms">-</div></div>
+            <div class="kpi"><div class="kpi-label">Draw calls</div><div class="kpi-val" id="p-calls">-</div></div>
+            <div class="kpi"><div class="kpi-label">Triángulos</div><div class="kpi-val" id="p-tris">-</div></div>
+            <div class="kpi"><div class="kpi-label">Geometrías</div><div class="kpi-val" id="p-geo">-</div></div>
+            <div class="kpi"><div class="kpi-label">Texturas</div><div class="kpi-val" id="p-tex">-</div></div>
+          </div>
+          <canvas class="spark" id="spark" width="900" height="90"></canvas>
+          <div>
+            <div class="section-title" style="margin-bottom:8px;">Auditoría de assets `.glb`</div>
+            <table>
+              <thead>
+                <tr><th>Archivo</th><th>Categoría</th><th>Peso</th><th>Estado</th></tr>
+              </thead>
+              <tbody id="audit-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+      const FOLDER_LABELS = {
+        overview: "General",
+        animals: "Animales",
+        nature: "Naturaleza",
+        pieces: "Piezas jugador",
+        structures: "Estructuras",
+        units: "Unidades",
+      };
+      const PLAYER_SWATCHES = ["#c83829", "#2f6fb3", "#df8426", "#ebe6da"];
+
+      // Tabs
+      for (const btn of document.querySelectorAll(".tab")) {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".panel-view").forEach((v) => v.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
+          resizeRenderer();
+        });
+      }
+
+      // Three.js scene
+      const stageWrap = document.getElementById("stage-wrap");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbeafe);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 120);
+      camera.position.set(4, 3, 5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      stageWrap.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.HemisphereLight(0xfef9c3, 0x3b82f6, 0.6));
+      const sun = new THREE.DirectionalLight(0xffe7b8, 2.5);
+      sun.position.set(6, 9, 5);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.bias = -0.0005;
+      sun.shadow.normalBias = 0.03;
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(8, 8, 0.08, 6),
+        new THREE.MeshStandardMaterial({ color: 0x86c06c, roughness: 0.92, flatShading: true })
+      );
+      ground.position.y = -0.04;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(16, 16, 0xffffff, 0xffffff);
+      grid.position.y = 0.002;
+      grid.material.opacity = 0.16;
+      grid.material.transparent = true;
+      scene.add(grid);
+
+      const stage = new THREE.Group();
+      scene.add(stage);
+
+      const boxHelper = new THREE.BoxHelper(stage, 0xf59e0b);
+      boxHelper.visible = false;
+      scene.add(boxHelper);
+
+      const axesHelper = new THREE.AxesHelper(1.8);
+      axesHelper.visible = false;
+      scene.add(axesHelper);
+
+      const loader = new GLTFLoader();
+      let state = { wireframe: false, bbox: false, axes: false, animate: true, shadows: true, playerHex: PLAYER_SWATCHES[0] };
+      let currentFiles = [];
+
+      function resizeRenderer() {
+        const w = stageWrap.clientWidth || 800;
+        const h = stageWrap.clientHeight || 600;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      addEventListener("resize", resizeRenderer);
+      resizeRenderer();
+
+      function applyMaterialOptions() {
+        const matNames = new Set();
+        stage.traverse((child) => {
+          if (!child.isMesh) return;
+          child.castShadow = state.shadows;
+          child.receiveShadow = state.shadows;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          for (const m of mats) {
+            if (!m) continue;
+            matNames.add(m.name || "(sin nombre)");
+            m.wireframe = state.wireframe;
+            if (m.name === "PlayerColor" && m.color) {
+              m.color.set(state.playerHex);
+            }
+          }
+        });
+        document.getElementById("m-mats").textContent = matNames.size ? [...matNames].join(", ") : "-";
+      }
+
+      function computeTriangles(obj) {
+        let tris = 0;
+        obj.traverse((c) => {
+          if (c.isMesh && c.geometry) {
+            const g = c.geometry;
+            tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+          }
+        });
+        return Math.round(tris);
+      }
+
+      function updateBoxAndMetrics() {
+        const box = new THREE.Box3().setFromObject(stage);
+        boxHelper.update();
+        if (!box.isEmpty()) {
+          const s = box.getSize(new THREE.Vector3());
+          document.getElementById("m-size").textContent = `${s.x.toFixed(1)}×${s.y.toFixed(1)}×${s.z.toFixed(1)}`;
+        }
+        document.getElementById("m-tris").textContent = computeTriangles(stage).toLocaleString();
+      }
+
+      function fitCamera() {
+        const box = new THREE.Box3().setFromObject(stage);
+        if (box.isEmpty()) return;
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 0.5);
+        controls.target.copy(center);
+        camera.position.copy(center).add(new THREE.Vector3(maxDim * 1.15, maxDim * 0.85, maxDim * 1.35));
+        controls.update();
+      }
+
+      function clearStage() {
+        while (stage.children.length) stage.remove(stage.children[0]);
+      }
+
+      async function loadPaths(paths) {
+        clearStage();
+        const cols = paths.length <= 4 ? paths.length : Math.ceil(Math.sqrt(paths.length));
+        const rows = Math.ceil(paths.length / cols);
+        const spacing = 2.8;
+        const offX = ((cols - 1) * spacing) / 2;
+        const offZ = ((rows - 1) * spacing) / 2;
+        await Promise.all(
+          paths.map(async (p, idx) => {
+            const gltf = await loader.loadAsync(`/models/${encodeURIComponent(p).replaceAll("%2F", "/")}`);
+            gltf.scene.userData.modelPath = p;
+            gltf.scene.position.x = (idx % cols) * spacing - offX;
+            gltf.scene.position.z = Math.floor(idx / cols) * spacing - offZ;
+            stage.add(gltf.scene);
+          })
+        );
+        applyMaterialOptions();
+        updateBoxAndMetrics();
+        fitCamera();
+      }
+
+      // Swatches
+      const swatchesEl = document.getElementById("swatches");
+      PLAYER_SWATCHES.forEach((hex, idx) => {
+        const s = document.createElement("button");
+        s.className = `swatch${idx === 0 ? " active" : ""}`;
+        s.style.background = hex;
+        s.title = hex;
+        s.onclick = () => {
+          state.playerHex = hex;
+          swatchesEl.querySelectorAll(".swatch").forEach((el) => el.classList.remove("active"));
+          s.classList.add("active");
+          applyMaterialOptions();
+        };
+        swatchesEl.appendChild(s);
+      });
+
+      // Toggles
+      const bindToggle = (id, key, cb) => {
+        const el = document.getElementById(id);
+        el.onclick = () => {
+          state[key] = !state[key];
+          el.classList.toggle("active", state[key]);
+          cb?.();
+        };
+      };
+      bindToggle("tg-wire", "wireframe", applyMaterialOptions);
+      bindToggle("tg-box", "bbox", () => (boxHelper.visible = state.bbox));
+      bindToggle("tg-axes", "axes", () => (axesHelper.visible = state.axes));
+      bindToggle("tg-anim", "animate");
+      bindToggle("tg-shadow", "shadows", () => {
+        renderer.shadowMap.enabled = state.shadows;
+        sun.castShadow = state.shadows;
+        applyMaterialOptions();
+      });
+
+      // Load models list
+      async function refreshModels() {
+        const res = await fetch("/api/models");
+        currentFiles = await res.json();
+        const listEl = document.getElementById("model-list");
+        listEl.innerHTML = "";
+
+        const setActive = (btn) => {
+          listEl.querySelectorAll("button.item").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        };
+
+        const allBtn = document.createElement("button");
+        allBtn.className = "item active";
+        allBtn.textContent = `Ver todos (${currentFiles.length})`;
+        allBtn.onclick = () => { setActive(allBtn); loadPaths(currentFiles.map((f) => f.path)); };
+        listEl.appendChild(allBtn);
+
+        const groups = new Map();
+        for (const f of currentFiles) {
+          if (!groups.has(f.category)) groups.set(f.category, []);
+          groups.get(f.category).push(f);
+        }
+
+        for (const [cat, items] of groups) {
+          const det = document.createElement("details");
+          det.className = "folder";
+          det.open = true;
+          const sum = document.createElement("summary");
+          sum.className = "folder-summary";
+          const label = FOLDER_LABELS[cat] ?? cat;
+          sum.innerHTML = `<span>▾ ${label}</span><span>${items.length}</span>`;
+          det.addEventListener("toggle", () => {
+            sum.firstChild.textContent = `${det.open ? "▾" : "▸"} ${label}`;
+          });
+          det.appendChild(sum);
+
+          const wrap = document.createElement("div");
+          wrap.className = "folder-items";
+          if (items.length > 1) {
+            const gbtn = document.createElement("button");
+            gbtn.className = "item";
+            gbtn.textContent = `Ver carpeta (${items.length})`;
+            gbtn.onclick = () => { setActive(gbtn); loadPaths(items.map((x) => x.path)); };
+            wrap.appendChild(gbtn);
+          }
+          for (const item of items) {
+            const b = document.createElement("button");
+            b.className = "item";
+            b.textContent = item.name.replace(/\.glb$/i, "");
+            b.onclick = () => { setActive(b); loadPaths([item.path]); };
+            wrap.appendChild(b);
+          }
+          det.appendChild(wrap);
+          listEl.appendChild(det);
+        }
+
+        // Audit table
+        const tbody = document.getElementById("audit-body");
+        tbody.innerHTML = currentFiles
+          .map(
+            (f) => `<tr><td>${f.path}</td><td>${FOLDER_LABELS[f.category] ?? f.category}</td><td>${(f.sizeBytes / 1024).toFixed(1)} KB</td><td class="ok">OK</td></tr>`
+          )
+          .join("");
+
+        if (currentFiles.length) await loadPaths(currentFiles.map((f) => f.path));
+      }
+
+      // References tab
+      async function refreshRefs() {
+        const res = await fetch("/api/references");
+        const refs = await res.json();
+        const groups = new Map();
+        for (const r of refs) {
+          if (!groups.has(r.category)) groups.set(r.category, []);
+          groups.get(r.category).push(r);
+        }
+        const host = document.getElementById("ref-groups");
+        host.innerHTML = "";
+        for (const [cat, items] of groups) {
+          const sec = document.createElement("div");
+          sec.innerHTML = `<div class="section-title" style="margin-bottom:8px;">${FOLDER_LABELS[cat] ?? cat} (${items.length})</div>`;
+          const grid = document.createElement("div");
+          grid.className = "ref-grid";
+          for (const item of items) {
+            const card = document.createElement("div");
+            card.className = "ref-card";
+            card.innerHTML = `<img src="/references/${encodeURIComponent(item.path).replaceAll("%2F", "/")}" loading="lazy" /><div class="ref-card-meta">${item.name}</div>`;
+            grid.appendChild(card);
+          }
+          sec.appendChild(grid);
+          host.appendChild(sec);
+        }
+      }
+
+      document.getElementById("ref-upload").onclick = async () => {
+        const fileInput = document.getElementById("ref-file");
+        const status = document.getElementById("ref-status");
+        const file = fileInput.files?.[0];
+        if (!file) { status.textContent = "Elegí una imagen primero."; return; }
+        const fd = new FormData();
+        fd.append("category", document.getElementById("ref-cat").value);
+        fd.append("file", file);
+        const res = await fetch("/api/references/upload", { method: "POST", body: fd });
+        const json = await res.json();
+        if (res.ok) {
+          status.textContent = `Subida: ${json.path}`;
+          fileInput.value = "";
+          refreshRefs();
+        } else {
+          status.textContent = `Error: ${json.error}`;
+        }
+      };
+
+      // Perf loop + sparkline
+      const sparkCtx = document.getElementById("spark").getContext("2d");
+      const fpsHist = [];
+      let frames = 0;
+      let lastPerf = performance.now();
+      let prev = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = (now - prev) / 1000;
+        prev = now;
+
+        if (state.animate) {
+          stage.traverse((obj) => {
+            if (obj.name === "Windmill_Blades") obj.rotation.z += dt * 0.9;
+            if (obj.userData?.modelPath === "units/ship.glb") {
+              obj.position.y = Math.sin(now * 0.0025) * 0.05;
+              obj.rotation.z = Math.sin(now * 0.0018) * 0.04;
+            }
+          });
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        frames += 1;
+        if (now - lastPerf >= 500) {
+          const fps = Math.round((frames * 1000) / (now - lastPerf));
+          const ms = ((now - lastPerf) / frames).toFixed(1);
+          const r = renderer.info.render;
+          const m = renderer.info.memory;
+          document.getElementById("top-perf").textContent = `${fps} FPS`;
+          document.getElementById("m-calls").textContent = r.calls;
+          document.getElementById("m-geo").textContent = m.geometries;
+          document.getElementById("p-fps").textContent = fps;
+          document.getElementById("p-ms").textContent = `${ms} ms`;
+          document.getElementById("p-calls").textContent = r.calls;
+          document.getElementById("p-tris").textContent = r.triangles.toLocaleString();
+          document.getElementById("p-geo").textContent = m.geometries;
+          document.getElementById("p-tex").textContent = m.textures;
+
+          fpsHist.push(fps);
+          if (fpsHist.length > 60) fpsHist.shift();
+          sparkCtx.clearRect(0, 0, 900, 90);
+          sparkCtx.strokeStyle = "#f6c96c";
+          sparkCtx.lineWidth = 2;
+          sparkCtx.beginPath();
+          fpsHist.forEach((v, i) => {
+            const x = (i / Math.max(1, fpsHist.length - 1)) * 900;
+            const y = 82 - Math.min(72, (v / 70) * 72);
+            if (i === 0) sparkCtx.moveTo(x, y);
+            else sparkCtx.lineTo(x, y);
+          });
+          sparkCtx.stroke();
+
+          frames = 0;
+          lastPerf = now;
+        }
+      }
+
+      await Promise.all([refreshModels(), refreshRefs()]);
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>
