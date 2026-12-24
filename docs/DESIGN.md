@@ -1,0 +1,44 @@
+# Game Design Document (GDD) — Catan 3D Diorama
+
+> Documento vivo de diseño y arquitectura. Se actualiza a medida que cerramos decisiones.
+
+## 1. Visión del proyecto
+
+Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *low-poly* cálida y táctil donde el tablero respira y reacciona a cada jugada (barcos llegando a los puertos, ovejas comiendo, vegetación viva, humo en forjas/cabañas y comercio visible entre jugadores).
+
+### Pilares de diseño
+1. **Diorama vivo sin ruido visual:** El movimiento ambiental y reactivo refuerza la fantasía de la isla sin entorpecer la lectura del tablero ni de las reglas.
+2. **Comercio activo y social:** Negociación rápida y en tiempo real entre jugadores (ofertas, contraofertas y representación visual en el tablero).
+3. **Cero fricción para jugar:** Acceso directo por navegador con un enlace.
+4. **Arquitectura desacoplada:** Lógica de reglas pura y determinista separada del motor 3D y de la capa de red.
+
+---
+
+## 2. Decisiones confirmadas
+
+| Área | Decisión | Notas |
+| :--- | :--- | :--- |
+| **Lenguaje y gestor** | TypeScript + monorepo con Bun | Bun 1.5.0; tipos y reglas compartibles entre cliente y servidor. |
+| **Plataforma** | Navegador (Web) | Posibilidad futura de empaquetar con Tauri si se desea app de escritorio. |
+| **Estilo visual** | 3D *low-poly* cálido y estilizado | Referencia de tono: dioramas tipo *Dorfromantik* / *Islanders*. |
+| **Control de versiones** | Git, commits convencionales | Sin trailers de co-autoría de IA. |
+
+---
+
+## 3. Decisiones por definir
+
+- [ ] Motor/capa 3D y UI en el cliente (Vanilla Three.js vs React Three Fiber).
+- [ ] Estructura del monorepo (paquetes, servidor autoritativo, shared core).
+- [ ] Modos de juego del MVP (local, online con amigos, bots).
+- [ ] Alcance de reglas (Catan base 3–4 jugadores, expansiones futuras, reglas opcionales).
+- [ ] Sistema de comercio activo (flujo UX, contraofertas, temporizadores, comercio visual 3D).
+- [ ] Dirección de arte detallada (paleta, iluminación, agua, cámara, audio).
+- [ ] Catálogo de vida ambiental y reactiva (barcos, ovejas, clima/ciclo, ladrón, dados 3D).
+- [ ] Persistencia, salas y reconexión.
+- [ ] Nombre provisorio / identidad de marca propia (opcional).
+
+---
+
+## 4. Prompt de referencia visual (IA de imágenes)
+
+Ver prompt base en la sección de trabajo para generar vistas previas conceptuales de la isla *low-poly*.
