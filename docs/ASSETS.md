@@ -14,9 +14,9 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Estructuras** | Molino de viento (`Windmill`) | Blender | — | `assets/models/structures/windmill.glb` | Pendiente |
 | **Estructuras** | Forja de montaña (`Forge`) | Blender | — | `assets/models/structures/forge.glb` | Pendiente |
 | **Estructuras** | Muelle / puerto (`Dock`) | Blender | — | `assets/models/structures/dock.glb` | Pendiente |
-| **Piezas jugador** | Camino (`Road`) | Blender | — | `assets/models/pieces/road.glb` | Pendiente |
-| **Piezas jugador** | Poblado (`Settlement`) | Blender | — | `assets/models/pieces/settlement.glb` | Pendiente |
-| **Piezas jugador** | Ciudad / castillo (`City`) | Blender | — | `assets/models/pieces/city.glb` | Pendiente |
+| **Piezas jugador** | Camino (`Road`) | Blender | 216 | `assets/models/pieces/road.glb` | Exportado |
+| **Piezas jugador** | Poblado (`Settlement`) | Blender | 188 | `assets/models/pieces/settlement.glb` | Exportado |
+| **Piezas jugador** | Ciudad / castillo (`City`) | Blender | 508 | `assets/models/pieces/city.glb` | Exportado |
 | **Unidades** | Barco mercante (`Ship`) | Blender | — | `assets/models/units/ship.glb` | Pendiente |
 | **Unidades** | Caravana comercial (`Cart`) | Blender | — | `assets/models/units/cart.glb` | Pendiente |
 | **Unidades** | Ladrón (`Robber`) | Blender / Tripo 3D | — | `assets/models/units/robber.glb` | Pendiente |
