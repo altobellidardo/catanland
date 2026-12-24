@@ -83,3 +83,26 @@ Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_P
 - Nuevo workspace `apps/server` (Bun + WebSockets) ejecutando el mismo `game-core` de forma autoritativa.
 - Salas por código/enlace, reconexión y sincronización de estado.
 - Bots simples opcionales para rellenar asientos.
+
+---
+
+## M6 — Diferenciales de Producto (Fricción Cero, IA y Replay)
+
+> Mejoras enfocadas en diferenciar Catan 3D Diorama frente a clones genéricos: entrada sin fricción, aprendizaje visual, IA jugable al instante y momentos compartibles.
+
+### A. Quick Wins de UX y rejugabilidad (Cliente)
+- [ ] **Overlay de probabilidades en vértices (pips):** toggle opcional en *Configuraciones* que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
+- [ ] **Compartir Seed del mapa:** soporte de `?seed=123456` en la URL + botón para copiar/pegar seed y reproducir exactamente el mismo tablero balanceado.
+- [ ] **Reglas de casa configurables:** partida rápida (`8 PV` vs `10 PV`), ladrón amigable en los primeros turnos y opciones de comercio antes de iniciar.
+- [ ] **Resumen visual de fin de partida:** gráfico con evolución de PV por turno, histograma de tiradas reales vs. campana de Gauss esperada y recursos generados por jugador.
+- [ ] **Confirmación táctil en móvil:** primer toque previsualiza la pieza fantasma 3D sobre el vértice/arista y un botón rápido confirma la colocación.
+
+### B. Bots heurísticos para jugar solo al instante (`packages/game-core`)
+- [ ] **IA determinística básica pero lógica:** elige vértices por suma de pips + variedad de recursos, prioriza poblado/ciudad/camino, mueve el ladrón al líder y comercia 4:1 con el banco.
+- [ ] Permite que cualquier visitante que abra el link pueda jugar una partida completa en menos de 10 segundos contra 1–3 bots.
+
+### C. Multijugador sin fricción (`apps/server` + WebSockets)
+- [ ] **Entrar con un link sin registro:** crear sala, compartir enlace (`?room=XXXX`) y entrar como invitado con nombre rápido.
+- [ ] **Reconexión y estado persistente:** retomar la partida tras recargar pestaña o corte de red mediante `sessionId` en `localStorage`.
+- [ ] **Comercio ágil y ritmo de turno:** botones rápidos de contraoferta, indicador de disponibilidad de recursos y temporizador opcional de turno.
+- [ ] **Capa social ligera:** reacciones rápidas (emoji) y log colapsable de jugadas/chat.
