@@ -250,27 +250,36 @@ export function GameHud({
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel fixed top-20 right-3 z-30 w-56 rounded-2xl p-3.5 text-xs">
-          <div className="mb-2 font-display font-bold tracking-wider text-[#e8c675] uppercase">
+        <div className="hud-panel fixed top-20 right-3 z-30 w-64 rounded-2xl p-3.5 text-xs">
+          <div className="mb-2.5 font-display font-bold tracking-wider text-[#e8c675] uppercase">
             Costos de construcción
           </div>
-          <div className="flex flex-col gap-1.5 text-[#e5d5bc]">
-            <div className="flex justify-between">
-              <span>Camino</span>
-              <span className="font-mono">1 MAD · 1 ARC</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Poblado</span>
-              <span className="font-mono">1M 1A 1T 1O</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Ciudad</span>
-              <span className="font-mono">2 TRI · 3 MIN</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Desarrollo</span>
-              <span className="font-mono">1O 1T 1M</span>
-            </div>
+          <div className="flex flex-col gap-2 text-[#e5d5bc]">
+            {[
+              { name: "Camino", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }] },
+              { name: "Poblado", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }, { r: "wheat", n: 1 }, { r: "sheep", n: 1 }] },
+              { name: "Ciudad", items: [{ r: "wheat", n: 2 }, { r: "ore", n: 3 }] },
+              { name: "Desarrollo", items: [{ r: "sheep", n: 1 }, { r: "wheat", n: 1 }, { r: "ore", n: 1 }] },
+            ].map((row) => (
+              <div key={row.name} className="flex items-center justify-between gap-2">
+                <span className="font-semibold">{row.name}</span>
+                <div className="flex items-center gap-1.5">
+                  {row.items.map((it) => (
+                    <span
+                      key={it.r}
+                      className="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-[#140d08]/70 px-1 py-0.5 font-mono text-[11px] tabular-nums"
+                    >
+                      <img
+                        src={`/ui/icons/${it.r}.png`}
+                        alt={it.r}
+                        className="h-4 w-4 object-contain"
+                      />
+                      {it.n}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -442,32 +451,27 @@ export function GameHud({
 
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
       <div className="fixed right-3 bottom-3 left-3 z-20 flex flex-wrap items-end justify-between gap-2 pointer-events-none">
-        {/* Tabletop fanned-feel resource cards */}
+        {/* Illustrated fanned resource cards */}
         <div className="pointer-events-auto flex items-end gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
             const meta = RESOURCE_META[r];
             const count = active.resources[r];
-            const tilt = (idx - 2) * 1.4;
+            const tilt = (idx - 2) * 1.6;
             return (
               <div
                 key={r}
-                className="flex h-[78px] w-[58px] flex-col items-center justify-between overflow-hidden rounded-xl border-2 border-[#c59b47]/80 shadow-lg transition-transform duration-150 hover:-translate-y-1.5"
-                style={{
-                  background: `linear-gradient(180deg, ${meta.bg}, #19120d)`,
-                  transform: `rotate(${tilt}deg)`,
-                }}
+                className="relative h-[106px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-[#c59b47]/80 bg-[#1a120d] shadow-xl transition-transform duration-150 hover:z-10 hover:-translate-y-2.5"
+                style={{ transform: `rotate(${tilt}deg)` }}
+                title={meta.label}
               >
-                <div
-                  className="flex w-full items-center justify-center py-0.5 text-xs font-bold text-[#faf6ee]"
-                  style={{ background: meta.color }}
-                >
-                  {meta.glyph}
-                </div>
-                <span className="font-mono text-lg font-bold leading-none text-[#faf6ee] tabular-nums">
-                  {count}
-                </span>
-                <span className="pb-1 text-[10px] font-semibold tracking-wider text-[#d8c8ae]">
-                  {meta.short}
+                <img
+                  src={`/ui/cards/${r}.png`}
+                  alt={meta.label}
+                  className="h-full w-full object-cover"
+                  draggable={false}
+                />
+                <span className="absolute right-1 bottom-1 rounded-md border border-[#c59b47] bg-[#1a120d]/92 px-1.5 py-0.5 font-mono text-xs font-bold leading-none text-[#f8e3a8] shadow tabular-nums">
+                  ×{count}
                 </span>
               </div>
             );

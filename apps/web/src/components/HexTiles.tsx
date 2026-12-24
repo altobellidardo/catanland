@@ -213,15 +213,6 @@ export function HexTileMesh({ tile, animate }: { tile: HexTile; animate: boolean
   );
 }
 
-const PORT_LABELS: Record<HarborPort["kind"], string> = {
-  generic: "3:1",
-  wood: "MAD",
-  wheat: "TRI",
-  sheep: "OVE",
-  clay: "ARC",
-  ore: "MIN",
-};
-
 const _portTexCache = new Map<string, THREE.CanvasTexture>();
 
 function getPortBadgeTexture(kind: HarborPort["kind"], ratio: 2 | 3): THREE.CanvasTexture {
@@ -257,18 +248,22 @@ function getPortBadgeTexture(kind: HarborPort["kind"], ratio: 2 | 3): THREE.Canv
   ctx.font = "bold 46px Roboto, Arial, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`${ratio}:1`, size / 2, kind === "generic" ? size / 2 + 2 : size / 2 - 12);
-
-  // Resource short code below ratio for 2:1 specialized ports
-  if (kind !== "generic") {
-    ctx.fillStyle = accent;
-    ctx.font = "bold 24px Roboto, Arial, sans-serif";
-    ctx.fillText(PORT_LABELS[kind], size / 2, size / 2 + 28);
-  }
+  ctx.fillText(`${ratio}:1`, size / 2, kind === "generic" ? size / 2 + 2 : size / 2 - 20);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 2;
+
+  // Draw the illustrated resource icon right underneath 2:1 for specialized ports
+  if (kind !== "generic") {
+    const img = new Image();
+    img.src = `/ui/icons/${kind}.png`;
+    img.onload = () => {
+      ctx.drawImage(img, size / 2 - 26, size / 2 + 2, 52, 52);
+      tex.needsUpdate = true;
+    };
+  }
+
   _portTexCache.set(key, tex);
   return tex;
 }
