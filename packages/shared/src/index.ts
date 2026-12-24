@@ -74,6 +74,8 @@ export const PORT_COLORS: Record<PortKind, string> = {
 
 export const MODEL_PATHS = {
   sheep: "/models/animals/sheep.glb",
+  seagull: "/models/animals/seagull.glb",
+  cloud: "/models/nature/cloud.glb",
   pineTree: "/models/nature/pine_tree.glb",
   wheatPatch: "/models/nature/wheat_patch.glb",
   rock: "/models/nature/rock.glb",
@@ -84,10 +86,14 @@ export const MODEL_PATHS = {
   road: "/models/pieces/road.glb",
   settlement: "/models/pieces/settlement.glb",
   city: "/models/pieces/city.glb",
+  trophyRoad: "/models/pieces/trophy_road.glb",
+  trophyArmy: "/models/pieces/trophy_army.glb",
   windmill: "/models/structures/windmill.glb",
   forge: "/models/structures/forge.glb",
   dock: "/models/structures/dock.glb",
+  lighthouse: "/models/structures/lighthouse.glb",
   ship: "/models/units/ship.glb",
+  fishingBoat: "/models/units/fishing_boat.glb",
   cart: "/models/units/cart.glb",
   robber: "/models/units/robber.glb",
 } as const;

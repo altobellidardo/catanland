@@ -7,6 +7,8 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | Categoría | Asset | Fuente | Triángulos | Ruta | Estado |
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | **Animales** | Oveja (`Sheep`) | Blender | 276 | `assets/models/animals/sheep.glb` | Exportado |
+| **Animales** | Gaviota (`Seagull`) | Blender | 176 | `assets/models/animals/seagull.glb` | Exportado |
+| **Naturaleza** | Nube (`Cloud`) | Blender | 140 | `assets/models/nature/cloud.glb` | Exportado |
 | **Naturaleza** | Pino (`PineTree`) | Blender | 132 | `assets/models/nature/pine_tree.glb` | Exportado |
 | **Naturaleza** | Trigo / espigas (`WheatPatch`) | Blender | 612 | `assets/models/nature/wheat_patch.glb` | Exportado |
 | **Naturaleza** | Roca / peñasco (`Rock`) | Blender | 200 | `assets/models/nature/rock.glb` | Exportado |
@@ -17,10 +19,14 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Estructuras** | Molino de viento (`Windmill`) | Blender | 272 | `assets/models/structures/windmill.glb` | Exportado |
 | **Estructuras** | Forja de montaña (`Forge`) | Blender | 400 | `assets/models/structures/forge.glb` | Exportado |
 | **Estructuras** | Muelle / puerto (`Dock`) | Blender | 400 | `assets/models/structures/dock.glb` | Exportado |
+| **Estructuras** | Faro costero (`Lighthouse`) | Blender | 616 | `assets/models/structures/lighthouse.glb` | Exportado |
 | **Piezas jugador** | Camino (`Road`) | Blender | 216 | `assets/models/pieces/road.glb` | Exportado |
 | **Piezas jugador** | Poblado (`Settlement`) | Blender | 188 | `assets/models/pieces/settlement.glb` | Exportado |
 | **Piezas jugador** | Ciudad / castillo (`City`) | Blender | 508 | `assets/models/pieces/city.glb` | Exportado |
+| **Piezas jugador** | Trofeo Ruta más larga (`TrophyRoad`) | Blender | 220 | `assets/models/pieces/trophy_road.glb` | Exportado |
+| **Piezas jugador** | Trofeo Mayor ejército (`TrophyArmy`) | Blender | 404 | `assets/models/pieces/trophy_army.glb` | Exportado |
 | **Unidades** | Barco mercante (`Ship`) | Blender | 224 | `assets/models/units/ship.glb` | Exportado |
+| **Unidades** | Bote pesquero (`FishingBoat`) | Blender | 179 | `assets/models/units/fishing_boat.glb` | Exportado |
 | **Unidades** | Caravana comercial (`Cart`) | Blender | 664 | `assets/models/units/cart.glb` | Exportado |
 | **Unidades** | Ladrón (`Robber`) | Blender | 1040 | `assets/models/units/robber.glb` | Exportado |
 
