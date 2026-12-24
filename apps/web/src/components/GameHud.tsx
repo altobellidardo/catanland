@@ -190,7 +190,10 @@ export function GameHud({
         {game.players.map((p) => {
           const meta = PLAYER_COLORS[p.id];
           const isTurn = p.id === game.currentPlayer;
-          const isLeader = p.victoryPoints > 0 && p.victoryPoints === maxVp;
+          const isLeader =
+            p.victoryPoints > 0 &&
+            p.victoryPoints === maxVp &&
+            game.players.filter((q) => q.victoryPoints === maxVp).length === 1;
           return (
             <div
               key={p.id}
@@ -202,11 +205,11 @@ export function GameHud({
                 <span className="hud-name truncate text-sm">
                   {isLeader ? "★ " : ""}
                   {meta.name}
-                  {isTurn && <span className="ml-1 text-[10px] font-normal opacity-70">(turno)</span>}
+                  {isTurn && <span className="ml-1 text-[#eab952]">●</span>}
                 </span>
-                <span className="font-mono text-xs font-bold tabular-nums">{p.victoryPoints} PV</span>
+                <span className="font-mono text-xs font-bold whitespace-nowrap tabular-nums">{p.victoryPoints} PV</span>
               </div>
-              <div className="mt-0.5 flex items-center justify-between font-mono text-[11px] text-[#6b4b32] tabular-nums">
+              <div className="mt-0.5 flex items-center justify-between font-mono text-[11px] text-[#d8c4a0] tabular-nums">
                 <span>🂠 {totalCards(p.resources)} cartas</span>
                 <span>▣ {p.devCards.length} des.</span>
               </div>
@@ -522,7 +525,7 @@ export function GameHud({
                       : ""
                   }`}
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
                   {buildMode !== "none" ? buildMode.toUpperCase() : "CONSTR."}
                 </span>
               </button>
@@ -542,7 +545,7 @@ export function GameHud({
                     showTrade ? "ring-2 ring-[#eab952] rounded-xl" : ""
                   }`}
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
                   COMERCIO
                 </span>
               </button>
@@ -559,7 +562,7 @@ export function GameHud({
                   alt="Carta de Desarrollo"
                   className="h-[68px] w-[68px] object-contain drop-shadow-lg"
                 />
-                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[10px] font-bold tracking-wider text-[#f3dfb0] drop-shadow">
+                <span className="absolute right-0 bottom-0 left-0 text-center font-display text-[9px] font-bold tracking-normal whitespace-nowrap text-[#f3dfb0] drop-shadow">
                   CARTA
                 </span>
               </button>
