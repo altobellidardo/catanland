@@ -55,12 +55,12 @@ export const PLAYER_COLORS: Record<PlayerId, { name: string; hex: string }> = {
 };
 
 export const BIOME_COLORS: Record<Biome, { top: string; rim: string; label: string }> = {
-  forest: { top: "#385630", rim: "#b7a584", label: "Bosque" },
-  wheat: { top: "#c69e3d", rim: "#b7a584", label: "Trigo" },
-  pasture: { top: "#698944", rim: "#b7a584", label: "Pastos" },
-  clay: { top: "#9e5034", rim: "#b7a584", label: "Arcilla" },
-  mountain: { top: "#5c6066", rim: "#b0a695", label: "Montaña" },
-  desert: { top: "#c3ae7d", rim: "#ab9669", label: "Desierto" },
+  forest: { top: "#4c7a3d", rim: "#d9c292", label: "Bosque" },
+  wheat: { top: "#dfb94e", rim: "#d9c292", label: "Trigo" },
+  pasture: { top: "#8bc14b", rim: "#d9c292", label: "Pastos" },
+  clay: { top: "#c86d44", rim: "#d9c292", label: "Arcilla" },
+  mountain: { top: "#868582", rim: "#d9c292", label: "Montaña" },
+  desert: { top: "#e5cb8d", rim: "#d4b472", label: "Desierto" },
 };
 
 export const PORT_COLORS: Record<PortKind, string> = {

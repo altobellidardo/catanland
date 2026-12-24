@@ -42,16 +42,16 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
         receiveShadow
       >
         <meshStandardMaterial
-          color="#244254"
-          roughness={0.38}
-          metalness={0.12}
+          color="#1f9eb5"
+          roughness={0.32}
+          metalness={0.08}
           flatShading
           side={THREE.FrontSide}
         />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.19, 0]}>
-        <ringGeometry args={[6.6, 9.6, 18]} />
-        <meshBasicMaterial color="#4f7e8e" transparent opacity={0.26} depthWrite={false} />
+        <ringGeometry args={[6.6, 9.5, 18]} />
+        <meshBasicMaterial color="#67d5e8" transparent opacity={0.28} depthWrite={false} />
       </mesh>
     </group>
   );

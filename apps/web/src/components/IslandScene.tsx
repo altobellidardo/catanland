@@ -131,25 +131,24 @@ export function IslandScene({
 
   return (
     <>
-      <color attach="background" args={["#223b4c"]} />
-      <fog attach="fog" args={["#223b4c", 22, 46]} />
+      <color attach="background" args={["#9bd4ea"]} />
+      <fog attach="fog" args={["#9bd4ea", 26, 52]} />
 
-      {/* Nordic warm-vs-cool lighting with clean non-clipping shadow frustum */}
-      <hemisphereLight args={["#9ab8d3", "#1c2d3b", 0.56]} />
+      <hemisphereLight args={["#fff4d6", "#2a7da0", 0.72]} />
       <directionalLight
-        position={[11, 18, 9]}
-        intensity={2.65}
-        color="#ffd591"
+        position={[13, 16, 11]}
+        intensity={2.6}
+        color="#ffe8bd"
         castShadow={shadows}
         shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.03}
+        shadow-camera-left={-13}
+        shadow-camera-right={13}
+        shadow-camera-top={13}
+        shadow-camera-bottom={-13}
         shadow-camera-near={2}
-        shadow-camera-far={44}
+        shadow-camera-far={40}
       />
 
       <OrbitControls

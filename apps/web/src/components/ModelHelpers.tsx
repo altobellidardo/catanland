@@ -56,15 +56,6 @@ export function useMergedModel(
         if (playerHex && cloned.name === "PlayerColor" && cloned.color) {
           cloned.color.set(playerHex);
         }
-        // Boost warm glowing cabin windows & forge fire for Nordic dusk contrast
-        if (cloned.name === "Window_Glow") {
-          cloned.emissive = new THREE.Color("#ffb84d");
-          cloned.emissiveIntensity = 1.65;
-        }
-        if (cloned.name === "Forge_Fire" || cloned.name === "Forge_Ember") {
-          cloned.emissive = new THREE.Color("#ff6a1a");
-          cloned.emissiveIntensity = 2.0;
-        }
         buckets.set(matKey, { mat: cloned, geos: [] });
       }
       buckets.get(matKey)!.geos.push(g);
