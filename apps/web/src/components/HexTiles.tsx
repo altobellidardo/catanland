@@ -257,7 +257,7 @@ function getPortBadgeTexture(kind: HarborPort["kind"], ratio: 2 | 3): THREE.Canv
   // Draw the illustrated resource icon right underneath 2:1 for specialized ports
   if (kind !== "generic") {
     const img = new Image();
-    img.src = `/ui/icons/${kind}.png`;
+    img.src = `/ui/icons/${kind}.webp`;
     img.onload = () => {
       ctx.drawImage(img, size / 2 - 26, size / 2 + 2, 52, 52);
       tex.needsUpdate = true;

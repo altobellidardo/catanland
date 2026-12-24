@@ -271,7 +271,7 @@ export function GameHud({
                       className="inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-[#140d08]/70 px-1 py-0.5 font-mono text-[11px] tabular-nums"
                     >
                       <img
-                        src={`/ui/icons/${it.r}.png`}
+                        src={`/ui/icons/${it.r}.webp`}
                         alt={it.r}
                         className="h-4 w-4 object-contain"
                       />
@@ -466,7 +466,7 @@ export function GameHud({
                 title={meta.label}
               >
                 <img
-                  src={`/ui/cards/${r}.png`}
+                  src={`/ui/cards/${r}.webp`}
                   alt={meta.label}
                   className="h-full w-full object-cover"
                   draggable={false}
@@ -542,7 +542,7 @@ export function GameHud({
                 title="Construir (Camino / Poblado / Ciudad)"
               >
                 <img
-                  src="/ui/buttons/build.png"
+                  src="/ui/buttons/build.webp"
                   alt="Construir"
                   className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
                     showBuildMenu || buildMode !== "none"
@@ -564,7 +564,7 @@ export function GameHud({
                 title="Comerciar (con jugador o banco)"
               >
                 <img
-                  src="/ui/buttons/trade.png"
+                  src="/ui/buttons/trade.webp"
                   alt="Comerciar"
                   className={`h-[68px] w-[68px] object-contain drop-shadow-lg ${
                     showTrade ? "ring-2 ring-[#eab952] rounded-xl" : ""
@@ -583,7 +583,7 @@ export function GameHud({
                 title={`Comprar Carta de Desarrollo (${COSTS.devCard.sheep} Oveja, ${COSTS.devCard.wheat} Trigo, ${COSTS.devCard.ore} Mineral)`}
               >
                 <img
-                  src="/ui/buttons/dev.png"
+                  src="/ui/buttons/dev.webp"
                   alt="Carta de Desarrollo"
                   className="h-[68px] w-[68px] object-contain drop-shadow-lg"
                 />
@@ -603,7 +603,7 @@ export function GameHud({
                 title="Terminar turno"
               >
                 <img
-                  src="/ui/buttons/end_turn.png"
+                  src="/ui/buttons/end_turn.webp"
                   alt="Fin turno"
                   className="h-[76px] w-[76px] object-contain drop-shadow-xl"
                 />
