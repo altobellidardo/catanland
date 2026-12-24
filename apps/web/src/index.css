@@ -26,7 +26,7 @@ body,
   overflow: hidden;
   background: #142a38;
   color: var(--hud-ivory);
-  font-family: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Roboto", system-ui, -apple-system, sans-serif;
 }
 
 .font-display {

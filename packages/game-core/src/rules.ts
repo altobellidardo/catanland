@@ -1,13 +1,22 @@
 import type { Biome, BoardData, PlayerId } from "@catan/shared";
+import { shuffle } from "./board";
 import { rollDice, type RngState } from "./rng";
 import { buildBoardTopology, type BoardTopology } from "./topology";
 
 export type Resource = "wood" | "wheat" | "sheep" | "clay" | "ore";
 
+export type DevCardKind =
+  | "knight"
+  | "victory_point"
+  | "road_building"
+  | "year_of_plenty"
+  | "monopoly";
+
 export type GamePhase =
   | "setup_settlement"
   | "setup_road"
   | "roll_dice"
+  | "discard_resources"
   | "move_robber"
   | "main"
   | "finished";
@@ -23,6 +32,9 @@ export interface ResourceHand {
 export interface PlayerState {
   id: PlayerId;
   resources: ResourceHand;
+  devCards: DevCardKind[];
+  devCardsBoughtThisTurn: DevCardKind[];
+  knightsPlayed: number;
   victoryPoints: number;
   settlementsBuilt: number;
   citiesBuilt: number;
@@ -45,6 +57,14 @@ export interface GameState {
   buildings: Record<string, { owner: PlayerId; type: "settlement" | "city" }>;
   /** edgeId -> owner */
   roads: Record<string, PlayerId>;
+  devDeck: DevCardKind[];
+  playedDevCardThisTurn: boolean;
+  /** playerId -> exact count of cards that must be discarded on a roll of 7 */
+  pendingDiscards: Record<number, number>;
+  longestRoadOwner: PlayerId | null;
+  longestRoadLength: number;
+  largestArmyOwner: PlayerId | null;
+  largestArmySize: number;
   winner: PlayerId | null;
   rng: RngState;
 }
@@ -53,10 +73,21 @@ export type GameCommand =
   | { type: "PLACE_SETTLEMENT"; player: PlayerId; vertexId: string }
   | { type: "PLACE_ROAD"; player: PlayerId; edgeId: string }
   | { type: "ROLL_DICE"; player: PlayerId }
+  | { type: "DISCARD_RESOURCES"; player: PlayerId; cards: Partial<ResourceHand> }
   | { type: "MOVE_ROBBER"; player: PlayerId; hexId: string }
   | { type: "BUILD_ROAD"; player: PlayerId; edgeId: string }
   | { type: "BUILD_SETTLEMENT"; player: PlayerId; vertexId: string }
   | { type: "BUILD_CITY"; player: PlayerId; vertexId: string }
+  | { type: "BUY_DEV_CARD"; player: PlayerId }
+  | {
+      type: "PLAY_DEV_CARD";
+      player: PlayerId;
+      card: Exclude<DevCardKind, "victory_point">;
+      /** Used by year_of_plenty (2 picks) or monopoly (1 resource) */
+      resources?: Resource[];
+      /** Used by road_building (up to 2 edges) */
+      edges?: string[];
+    }
   | {
       type: "BANK_TRADE";
       player: PlayerId;
@@ -71,8 +102,13 @@ export type GameEvent =
   | { type: "CITY_BUILT"; player: PlayerId; vertexId: string }
   | { type: "ROAD_BUILT"; player: PlayerId; edgeId: string; setup: boolean }
   | { type: "DICE_ROLLED"; player: PlayerId; die1: number; die2: number; total: number }
+  | { type: "RESOURCES_DISCARDED"; player: PlayerId; amount: number }
   | { type: "RESOURCE_PRODUCED"; player: PlayerId; resource: Resource; amount: number; hexId: string }
   | { type: "ROBBER_MOVED"; player: PlayerId; hexId: string }
+  | { type: "DEV_CARD_BOUGHT"; player: PlayerId; card: DevCardKind }
+  | { type: "DEV_CARD_PLAYED"; player: PlayerId; card: DevCardKind }
+  | { type: "LONGEST_ROAD_CHANGED"; owner: PlayerId; length: number }
+  | { type: "LARGEST_ARMY_CHANGED"; owner: PlayerId; size: number }
   | { type: "BANK_TRADED"; player: PlayerId; give: Resource; receive: Resource; ratio: number }
   | { type: "TURN_ENDED"; nextPlayer: PlayerId; turnNumber: number }
   | { type: "GAME_WON"; winner: PlayerId }
@@ -91,10 +127,23 @@ export const COSTS = {
   road: { wood: 1, clay: 1 },
   settlement: { wood: 1, clay: 1, wheat: 1, sheep: 1 },
   city: { wheat: 2, ore: 3 },
+  devCard: { sheep: 1, wheat: 1, ore: 1 },
 } as const;
+
+const DEV_DECK_TEMPLATE: DevCardKind[] = [
+  ...Array<DevCardKind>(14).fill("knight"),
+  ...Array<DevCardKind>(5).fill("victory_point"),
+  ...Array<DevCardKind>(2).fill("road_building"),
+  ...Array<DevCardKind>(2).fill("year_of_plenty"),
+  ...Array<DevCardKind>(2).fill("monopoly"),
+];
 
 function emptyHand(): ResourceHand {
   return { wood: 0, wheat: 0, sheep: 0, clay: 0, ore: 0 };
+}
+
+export function totalCards(hand: ResourceHand): number {
+  return hand.wood + hand.wheat + hand.sheep + hand.clay + hand.ore;
 }
 
 function canAfford(hand: ResourceHand, cost: Partial<ResourceHand>): boolean {
@@ -111,6 +160,105 @@ function payCost(hand: ResourceHand, cost: Partial<ResourceHand>): ResourceHand 
   return next;
 }
 
+/** Computes the longest simple road path for a player, broken by opponent buildings. */
+export function computeLongestRoad(state: GameState, player: PlayerId): number {
+  const ownedEdges = Object.entries(state.roads)
+    .filter(([, owner]) => owner === player)
+    .map(([eid]) => eid);
+  if (ownedEdges.length === 0) return 0;
+
+  let best = 0;
+  const visited = new Set<string>();
+
+  const dfs = (vertexId: string, length: number) => {
+    if (length > best) best = length;
+    const building = state.buildings[vertexId];
+    // Opponent settlement/city splits continuity through this vertex
+    if (length > 0 && building && building.owner !== player) return;
+
+    const v = state.topology.vertices[vertexId];
+    if (!v) return;
+    for (const eid of v.edgeIds) {
+      if (state.roads[eid] !== player || visited.has(eid)) continue;
+      const edge = state.topology.edges[eid];
+      const nextV = edge.vertices[0] === vertexId ? edge.vertices[1] : edge.vertices[0];
+      visited.add(eid);
+      dfs(nextV, length + 1);
+      visited.delete(eid);
+    }
+  };
+
+  const startVertices = new Set<string>();
+  for (const eid of ownedEdges) {
+    const [a, b] = state.topology.edges[eid].vertices;
+    startVertices.add(a);
+    startVertices.add(b);
+  }
+  for (const vid of startVertices) dfs(vid, 0);
+  return best;
+}
+
+function recalculateVictoryPoints(state: GameState): GameState {
+  const nextPlayers = state.players.map((p) => {
+    const vpCards = p.devCards.filter((c) => c === "victory_point").length;
+    const bonusRoad = state.longestRoadOwner === p.id ? 2 : 0;
+    const bonusArmy = state.largestArmyOwner === p.id ? 2 : 0;
+    return {
+      ...p,
+      victoryPoints: p.settlementsBuilt + p.citiesBuilt * 2 + vpCards + bonusRoad + bonusArmy,
+    };
+  });
+  return { ...state, players: nextPlayers };
+}
+
+function updateLongestRoad(state: GameState, events: GameEvent[]): GameState {
+  let owner = state.longestRoadOwner;
+  let bestLen = state.longestRoadLength;
+  for (const p of state.players) {
+    const len = computeLongestRoad(state, p.id);
+    if (len >= 5 && len > bestLen) {
+      bestLen = len;
+      owner = p.id;
+    }
+  }
+  if (owner !== null && owner !== state.longestRoadOwner) {
+    events.push({ type: "LONGEST_ROAD_CHANGED", owner, length: bestLen });
+  }
+  return recalculateVictoryPoints({
+    ...state,
+    longestRoadOwner: owner,
+    longestRoadLength: bestLen,
+  });
+}
+
+function updateLargestArmy(state: GameState, events: GameEvent[]): GameState {
+  let owner = state.largestArmyOwner;
+  let bestSize = state.largestArmySize;
+  for (const p of state.players) {
+    if (p.knightsPlayed >= 3 && p.knightsPlayed > bestSize) {
+      bestSize = p.knightsPlayed;
+      owner = p.id;
+    }
+  }
+  if (owner !== null && owner !== state.largestArmyOwner) {
+    events.push({ type: "LARGEST_ARMY_CHANGED", owner, size: bestSize });
+  }
+  return recalculateVictoryPoints({
+    ...state,
+    largestArmyOwner: owner,
+    largestArmySize: bestSize,
+  });
+}
+
+function finalizeWinCheck(state: GameState, events: GameEvent[]) {
+  const winner = state.players.find((p) => p.victoryPoints >= 10)?.id ?? null;
+  if (winner !== null) {
+    events.push({ type: "GAME_WON", winner });
+    return { state: { ...state, winner, phase: "finished" as const }, events };
+  }
+  return { state, events };
+}
+
 export function createGameState(
   board: BoardData,
   playerCount: 3 | 4 = 4,
@@ -118,9 +266,13 @@ export function createGameState(
 ): GameState {
   const topology = buildBoardTopology(board);
   const desert = board.hexes.find((h) => h.biome === "desert") ?? board.hexes[0];
+  const shuffledDeck = shuffle(DEV_DECK_TEMPLATE, { seed: seed + 991 });
   const players: PlayerState[] = Array.from({ length: playerCount }, (_, idx) => ({
     id: idx as PlayerId,
     resources: emptyHand(),
+    devCards: [],
+    devCardsBoughtThisTurn: [],
+    knightsPlayed: 0,
     victoryPoints: 0,
     settlementsBuilt: 0,
     citiesBuilt: 0,
@@ -141,8 +293,15 @@ export function createGameState(
     robberHexId: desert.id,
     buildings: {},
     roads: {},
+    devDeck: shuffledDeck.items,
+    playedDevCardThisTurn: false,
+    pendingDiscards: {},
+    longestRoadOwner: null,
+    longestRoadLength: 0,
+    largestArmyOwner: null,
+    largestArmySize: 0,
     winner: null,
-    rng: { seed },
+    rng: shuffledDeck.rng,
   };
 }
 
@@ -172,11 +331,6 @@ function canPlaceRoadAt(state: GameState, player: PlayerId, edgeId: string): boo
   });
 }
 
-function checkWinner(state: GameState): PlayerId | null {
-  const w = state.players.find((p) => p.victoryPoints >= 10);
-  return w ? w.id : null;
-}
-
 export function dispatch(
   state: GameState,
   cmd: GameCommand
@@ -184,7 +338,9 @@ export function dispatch(
   if (state.phase === "finished") {
     return reject(state, "La partida ya terminó");
   }
-  if (cmd.player !== state.currentPlayer) {
+
+  // DISCARD_RESOURCES may be sent by any player listed in pendingDiscards
+  if (cmd.type !== "DISCARD_RESOURCES" && cmd.player !== state.currentPlayer) {
     return reject(state, "No es el turno de este jugador");
   }
 
@@ -192,6 +348,8 @@ export function dispatch(
   const nextPlayers = state.players.map((p) => ({
     ...p,
     resources: { ...p.resources },
+    devCards: [...p.devCards],
+    devCardsBoughtThisTurn: [...p.devCardsBoughtThisTurn],
   }));
   const player = nextPlayers[cmd.player];
 
@@ -204,11 +362,6 @@ export function dispatch(
         return reject(state, "Vértice inválido o demasiado cerca de otro poblado");
       }
       player.settlementsBuilt += 1;
-      player.victoryPoints += 1;
-      const nextBuildings = {
-        ...state.buildings,
-        [cmd.vertexId]: { owner: cmd.player, type: "settlement" as const },
-      };
       events.push({
         type: "SETTLEMENT_PLACED",
         player: cmd.player,
@@ -216,7 +369,6 @@ export function dispatch(
         setup: true,
       });
 
-      // On setup round 2, grant 1 starting resource per adjacent non-desert hex
       if (state.setupRound === 2) {
         const v = state.topology.vertices[cmd.vertexId];
         for (const hId of v.hexIds) {
@@ -235,16 +387,17 @@ export function dispatch(
         }
       }
 
-      return {
-        state: {
-          ...state,
-          players: nextPlayers,
-          buildings: nextBuildings,
-          lastPlacedSettlement: cmd.vertexId,
-          phase: "setup_road",
+      const nextState = recalculateVictoryPoints({
+        ...state,
+        players: nextPlayers,
+        buildings: {
+          ...state.buildings,
+          [cmd.vertexId]: { owner: cmd.player, type: "settlement" },
         },
-        events,
-      };
+        lastPlacedSettlement: cmd.vertexId,
+        phase: "setup_road",
+      });
+      return { state: nextState, events };
     }
 
     case "PLACE_ROAD": {
@@ -260,7 +413,6 @@ export function dispatch(
         return reject(state, "El camino debe conectarse al último poblado colocado");
       }
       player.roadsBuilt += 1;
-      const nextRoads = { ...state.roads, [cmd.edgeId]: cmd.player };
       events.push({
         type: "ROAD_BUILT",
         player: cmd.player,
@@ -268,7 +420,6 @@ export function dispatch(
         setup: true,
       });
 
-      // Snake turn order: 0->1->...->N-1 then N-1->...->1->0
       const count = state.players.length;
       let nextRound: 1 | 2 = state.setupRound;
       let nextIdx = state.setupIndex;
@@ -298,7 +449,7 @@ export function dispatch(
         state: {
           ...state,
           players: nextPlayers,
-          roads: nextRoads,
+          roads: { ...state.roads, [cmd.edgeId]: cmd.player },
           lastPlacedSettlement: null,
           setupRound: nextRound,
           setupIndex: nextIdx,
@@ -323,18 +474,26 @@ export function dispatch(
       });
 
       if (roll.total === 7) {
+        const pendingDiscards: Record<number, number> = {};
+        for (const p of nextPlayers) {
+          const cnt = totalCards(p.resources);
+          if (cnt > 7) {
+            pendingDiscards[p.id] = Math.floor(cnt / 2);
+          }
+        }
+        const hasDiscards = Object.keys(pendingDiscards).length > 0;
         return {
           state: {
             ...state,
             rng: roll.rng,
             lastRoll: { die1: roll.die1, die2: roll.die2, total: roll.total },
-            phase: "move_robber",
+            pendingDiscards,
+            phase: hasDiscards ? "discard_resources" : "move_robber",
           },
           events,
         };
       }
 
-      // Produce resources on matching hexes not blocked by the robber
       for (const hex of state.board.hexes) {
         if (hex.token !== roll.total || hex.id === state.robberHexId) continue;
         const res = BIOME_TO_RESOURCE[hex.biome];
@@ -367,6 +526,36 @@ export function dispatch(
       };
     }
 
+    case "DISCARD_RESOURCES": {
+      if (state.phase !== "discard_resources") {
+        return reject(state, "No corresponde descartar cartas");
+      }
+      const required = state.pendingDiscards[cmd.player];
+      if (!required) {
+        return reject(state, "Este jugador no debe descartar");
+      }
+      const sum = Object.values(cmd.cards).reduce((a, b) => a + (b ?? 0), 0);
+      if (sum !== required) {
+        return reject(state, `Debés descartar exactamente ${required} cartas`);
+      }
+      if (!canAfford(player.resources, cmd.cards)) {
+        return reject(state, "No tenés esas cartas para descartar");
+      }
+      player.resources = payCost(player.resources, cmd.cards);
+      const nextPending = { ...state.pendingDiscards };
+      delete nextPending[cmd.player];
+      events.push({ type: "RESOURCES_DISCARDED", player: cmd.player, amount: required });
+      return {
+        state: {
+          ...state,
+          players: nextPlayers,
+          pendingDiscards: nextPending,
+          phase: Object.keys(nextPending).length === 0 ? "move_robber" : "discard_resources",
+        },
+        events,
+      };
+    }
+
     case "MOVE_ROBBER": {
       if (state.phase !== "move_robber") {
         return reject(state, "No corresponde mover el ladrón");
@@ -379,11 +568,7 @@ export function dispatch(
       }
       events.push({ type: "ROBBER_MOVED", player: cmd.player, hexId: cmd.hexId });
       return {
-        state: {
-          ...state,
-          robberHexId: cmd.hexId,
-          phase: "main",
-        },
+        state: { ...state, robberHexId: cmd.hexId, phase: "main" },
         events,
       };
     }
@@ -395,14 +580,15 @@ export function dispatch(
       player.resources = payCost(player.resources, COSTS.road);
       player.roadsBuilt += 1;
       events.push({ type: "ROAD_BUILT", player: cmd.player, edgeId: cmd.edgeId, setup: false });
-      return {
-        state: {
+      const nextState = updateLongestRoad(
+        {
           ...state,
           players: nextPlayers,
           roads: { ...state.roads, [cmd.edgeId]: cmd.player },
         },
-        events,
-      };
+        events
+      );
+      return finalizeWinCheck(nextState, events);
     }
 
     case "BUILD_SETTLEMENT": {
@@ -414,27 +600,21 @@ export function dispatch(
       }
       player.resources = payCost(player.resources, COSTS.settlement);
       player.settlementsBuilt += 1;
-      player.victoryPoints += 1;
-      const nextState: GameState = {
-        ...state,
-        players: nextPlayers,
-        buildings: {
-          ...state.buildings,
-          [cmd.vertexId]: { owner: cmd.player, type: "settlement" },
-        },
-      };
       events.push({
         type: "SETTLEMENT_PLACED",
         player: cmd.player,
         vertexId: cmd.vertexId,
         setup: false,
       });
-      const winner = checkWinner(nextState);
-      if (winner !== null) {
-        events.push({ type: "GAME_WON", winner });
-        return { state: { ...nextState, winner, phase: "finished" }, events };
-      }
-      return { state: nextState, events };
+      const nextState = recalculateVictoryPoints({
+        ...state,
+        players: nextPlayers,
+        buildings: {
+          ...state.buildings,
+          [cmd.vertexId]: { owner: cmd.player, type: "settlement" },
+        },
+      });
+      return finalizeWinCheck(nextState, events);
     }
 
     case "BUILD_CITY": {
@@ -445,23 +625,89 @@ export function dispatch(
         return reject(state, "Necesitás un poblado propio para mejorar a ciudad");
       }
       player.resources = payCost(player.resources, COSTS.city);
+      player.settlementsBuilt -= 1;
       player.citiesBuilt += 1;
-      player.victoryPoints += 1;
-      const nextState: GameState = {
+      events.push({ type: "CITY_BUILT", player: cmd.player, vertexId: cmd.vertexId });
+      const nextState = recalculateVictoryPoints({
         ...state,
         players: nextPlayers,
         buildings: {
           ...state.buildings,
           [cmd.vertexId]: { owner: cmd.player, type: "city" },
         },
-      };
-      events.push({ type: "CITY_BUILT", player: cmd.player, vertexId: cmd.vertexId });
-      const winner = checkWinner(nextState);
-      if (winner !== null) {
-        events.push({ type: "GAME_WON", winner });
-        return { state: { ...nextState, winner, phase: "finished" }, events };
+      });
+      return finalizeWinCheck(nextState, events);
+    }
+
+    case "BUY_DEV_CARD": {
+      if (state.phase !== "main") return reject(state, "No podés comprar cartas ahora");
+      if (state.devDeck.length === 0) return reject(state, "No quedan cartas de desarrollo");
+      if (!canAfford(player.resources, COSTS.devCard)) return reject(state, "Recursos insuficientes");
+      player.resources = payCost(player.resources, COSTS.devCard);
+      const [card, ...restDeck] = state.devDeck;
+      player.devCards.push(card);
+      player.devCardsBoughtThisTurn.push(card);
+      events.push({ type: "DEV_CARD_BOUGHT", player: cmd.player, card });
+      const nextState = recalculateVictoryPoints({
+        ...state,
+        players: nextPlayers,
+        devDeck: restDeck,
+      });
+      return finalizeWinCheck(nextState, events);
+    }
+
+    case "PLAY_DEV_CARD": {
+      if (state.phase !== "main" && state.phase !== "roll_dice") {
+        return reject(state, "No podés jugar cartas de desarrollo ahora");
       }
-      return { state: nextState, events };
+      if (state.playedDevCardThisTurn) {
+        return reject(state, "Ya jugaste una carta de desarrollo este turno");
+      }
+      const totalOwned = player.devCards.filter((c) => c === cmd.card).length;
+      const boughtNow = player.devCardsBoughtThisTurn.filter((c) => c === cmd.card).length;
+      if (totalOwned - boughtNow <= 0) {
+        return reject(state, "No tenés esa carta disponible para jugar este turno");
+      }
+      const removeIdx = player.devCards.indexOf(cmd.card);
+      player.devCards.splice(removeIdx, 1);
+      events.push({ type: "DEV_CARD_PLAYED", player: cmd.player, card: cmd.card });
+
+      let nextState: GameState = {
+        ...state,
+        players: nextPlayers,
+        playedDevCardThisTurn: true,
+      };
+
+      if (cmd.card === "knight") {
+        player.knightsPlayed += 1;
+        nextState = updateLargestArmy({ ...nextState, phase: "move_robber" }, events);
+        return finalizeWinCheck(nextState, events);
+      }
+      if (cmd.card === "year_of_plenty") {
+        const picks = (cmd.resources ?? []).slice(0, 2);
+        for (const r of picks) player.resources[r] += 1;
+      } else if (cmd.card === "monopoly") {
+        const target = cmd.resources?.[0];
+        if (target) {
+          for (const other of nextPlayers) {
+            if (other.id === cmd.player) continue;
+            player.resources[target] += other.resources[target];
+            other.resources[target] = 0;
+          }
+        }
+      } else if (cmd.card === "road_building") {
+        const nextRoads = { ...nextState.roads };
+        for (const eId of (cmd.edges ?? []).slice(0, 2)) {
+          if (canPlaceRoadAt({ ...nextState, roads: nextRoads }, cmd.player, eId)) {
+            nextRoads[eId] = cmd.player;
+            player.roadsBuilt += 1;
+            events.push({ type: "ROAD_BUILT", player: cmd.player, edgeId: eId, setup: false });
+          }
+        }
+        nextState = updateLongestRoad({ ...nextState, roads: nextRoads }, events);
+      }
+
+      return finalizeWinCheck(nextState, events);
     }
 
     case "BANK_TRADE": {
@@ -485,14 +731,18 @@ export function dispatch(
 
     case "END_TURN": {
       if (state.phase !== "main") return reject(state, "No podés terminar el turno todavía");
+      // Clear bought-this-turn locks for next turns
+      player.devCardsBoughtThisTurn = [];
       const nextPlayer = ((state.currentPlayer + 1) % state.players.length) as PlayerId;
       const nextTurn = nextPlayer === 0 ? state.turnNumber + 1 : state.turnNumber;
       events.push({ type: "TURN_ENDED", nextPlayer, turnNumber: nextTurn });
       return {
         state: {
           ...state,
+          players: nextPlayers,
           currentPlayer: nextPlayer,
           turnNumber: nextTurn,
+          playedDevCardThisTurn: false,
           phase: "roll_dice",
         },
         events,

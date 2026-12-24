@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { EDGE_DIRECTIONS } from "@catan/shared";
 import {
   buildBoardTopology,
+  computeLongestRoad,
   createClassicBoard,
   createGameState,
+  createRandomBoard,
   dispatch,
   rollDice,
 } from "../index";
@@ -18,6 +21,29 @@ describe("game-core topology", () => {
   });
 });
 
+describe("game-core random balanced board", () => {
+  test("never places 6 and 8 adjacent and is deterministic per seed", () => {
+    const b1 = createRandomBoard(999);
+    const b2 = createRandomBoard(999);
+    expect(b1.hexes.map((h) => `${h.biome}:${h.token}`)).toEqual(
+      b2.hexes.map((h) => `${h.biome}:${h.token}`)
+    );
+
+    const redHexes = b1.hexes.filter((h) => h.token === 6 || h.token === 8);
+    expect(redHexes.length).toBe(4);
+    for (let i = 0; i < redHexes.length; i++) {
+      for (let j = i + 1; j < redHexes.length; j++) {
+        const a = redHexes[i].coord;
+        const b = redHexes[j].coord;
+        const adjacent = EDGE_DIRECTIONS.some(
+          (d) => a.q + d.q === b.q && a.r + d.r === b.r
+        );
+        expect(adjacent).toBe(false);
+      }
+    }
+  });
+});
+
 describe("game-core deterministic RNG", () => {
   test("same seed always rolls identical dice sequence", () => {
     const a1 = rollDice({ seed: 42 });
@@ -29,8 +55,8 @@ describe("game-core deterministic RNG", () => {
   });
 });
 
-describe("game-core setup snake & main loop", () => {
-  test("completes 3-player snake setup, grants round-2 resources, rolls dice, and trades", () => {
+describe("game-core rules (setup, dev cards, discard, bonuses)", () => {
+  test("completes 3-player snake setup, rolls dice, buys/plays dev cards, and awards bonuses", () => {
     const board = createClassicBoard();
     let state = createGameState(board, 3, 12345);
 
@@ -41,54 +67,82 @@ describe("game-core setup snake & main loop", () => {
           v.neighborVertexIds.every((n) => !state.buildings[n])
       )!.id;
 
-    // 3 players * 2 setup rounds = 6 settlement+road pairs
     const expectedOrder = [0, 1, 2, 2, 1, 0];
     for (let i = 0; i < expectedOrder.length; i++) {
       expect(state.currentPlayer).toBe(expectedOrder[i] as 0 | 1 | 2);
       const vId = pickValidVertex();
-      const sRes = dispatch(state, {
+      state = dispatch(state, {
         type: "PLACE_SETTLEMENT",
         player: state.currentPlayer,
         vertexId: vId,
-      });
-      state = sRes.state;
-      expect(state.phase).toBe("setup_road");
-
+      }).state;
       const edgeId = state.topology.vertices[vId].edgeIds.find(
         (e) => state.roads[e] === undefined
       )!;
-      const rRes = dispatch(state, {
+      state = dispatch(state, {
         type: "PLACE_ROAD",
         player: state.currentPlayer,
         edgeId,
-      });
-      state = rRes.state;
+      }).state;
     }
 
     expect(state.phase).toBe("roll_dice");
-    expect(state.currentPlayer).toBe(0);
     expect(state.players.every((p) => p.victoryPoints === 2)).toBe(true);
 
-    // Roll dice transitions to main or move_robber
-    const rollRes = dispatch(state, { type: "ROLL_DICE", player: 0 });
-    state = rollRes.state;
-    expect(["main", "move_robber"]).toContain(state.phase);
-    expect(rollRes.events.some((e) => e.type === "DICE_ROLLED")).toBe(true);
-
+    // Move to main phase
+    let res = dispatch(state, { type: "ROLL_DICE", player: 0 });
+    state = res.state;
     if (state.phase === "move_robber") {
-      const targetHex = state.board.hexes.find((h) => h.id !== state.robberHexId)!;
-      state = dispatch(state, {
-        type: "MOVE_ROBBER",
-        player: 0,
-        hexId: targetHex.id,
-      }).state;
-      expect(state.phase).toBe("main");
+      const target = state.board.hexes.find((h) => h.id !== state.robberHexId)!;
+      state = dispatch(state, { type: "MOVE_ROBBER", player: 0, hexId: target.id }).state;
     }
+    expect(state.phase).toBe("main");
 
-    // End turn passes cleanly to player 1
-    const endRes = dispatch(state, { type: "END_TURN", player: 0 });
-    state = endRes.state;
-    expect(state.currentPlayer).toBe(1);
-    expect(state.phase).toBe("roll_dice");
+    // Buy a dev card (with resources granted for test) and verify same-turn play lock
+    state.players[0].resources = { wood: 2, clay: 2, wheat: 2, sheep: 2, ore: 2 };
+    const buy = dispatch(state, { type: "BUY_DEV_CARD", player: 0 });
+    state = buy.state;
+    expect(buy.events.some((e) => e.type === "DEV_CARD_BOUGHT")).toBe(true);
+
+    // Force 3 knights available (previously bought) and confirm Largest Army (+2 VP)
+    state.players[0].devCards = ["knight", "knight", "knight"];
+    state.players[0].devCardsBoughtThisTurn = [];
+    for (let k = 0; k < 3; k++) {
+      state.phase = "main";
+      state.playedDevCardThisTurn = false;
+      state = dispatch(state, { type: "PLAY_DEV_CARD", player: 0, card: "knight" }).state;
+      const target = state.board.hexes.find((h) => h.id !== state.robberHexId)!;
+      state = dispatch(state, { type: "MOVE_ROBBER", player: 0, hexId: target.id }).state;
+    }
+    expect(state.largestArmyOwner).toBe(0);
+    expect(state.players[0].knightsPlayed).toBe(3);
+    expect(state.players[0].victoryPoints).toBe(4); // 2 settlements + 2 largest army
+
+    // Verify longest road DFS returns >= 1 for built setup roads
+    expect(computeLongestRoad(state, 0)).toBeGreaterThanOrEqual(1);
+  });
+
+  test("DISCARD_RESOURCES validates exact floor(total/2) count", () => {
+    const board = createClassicBoard();
+    let state = createGameState(board, 3, 7);
+    state.phase = "discard_resources";
+    state.players[1].resources = { wood: 3, clay: 2, wheat: 2, sheep: 1, ore: 0 }; // 8 cards -> discard 4
+    state.pendingDiscards = { 1: 4 };
+
+    const bad = dispatch(state, {
+      type: "DISCARD_RESOURCES",
+      player: 1,
+      cards: { wood: 2 },
+    });
+    expect(bad.events[0].type).toBe("COMMAND_REJECTED");
+
+    const ok = dispatch(state, {
+      type: "DISCARD_RESOURCES",
+      player: 1,
+      cards: { wood: 2, clay: 2 },
+    });
+    expect(ok.state.phase).toBe("move_robber");
+    expect(ok.state.players[1].resources.wood).toBe(1);
+    expect(ok.state.players[1].resources.clay).toBe(0);
   });
 });

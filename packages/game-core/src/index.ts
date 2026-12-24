@@ -1,6 +1,7 @@
 import type { Biome, BoardData, HarborPort, HexTile } from "@catan/shared";
 
 export * from "./rng";
+export * from "./board";
 export * from "./topology";
 export * from "./rules";
 
