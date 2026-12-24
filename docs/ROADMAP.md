@@ -9,8 +9,8 @@
 | **M0** | Pipeline 3D & Assets base | Blender MCP optimizado, 14 modelos `.glb` *low-poly*, referencias organizadas y visor local inicial. | Completado |
 | **M1** | Fundación monorepo + Isla viva + Dev Hub | Bun workspaces, escena 3D viva con los 14 `.glb` integrados y **Dev Studio** (modelos, referencias, upload y métricas de rendimiento). | Siguiente |
 | **M2** | Núcleo de reglas (`game-core`) | Máquina de estados pura y determinista: tablero clásico/aleatorio balanceado, vértices/aristas, colocación inicial, dados, producción, construcción, puertos, ladrón, cartas de desarrollo, mayor ruta y mayor ejército + tests. | Completado |
-| **M3** | Juego local (Hot-seat) | Conectar `apps/web` al `game-core`, HUD con Tailwind, privacidad opcional al pasar turno, dados 3D animados y feedback reactivo por evento. | Siguiente |
-| **M4** | Comercio activo y pulido sensorial | Ofertas/contraofertas en tiempo real, animación 3D de caravana/barco mercante entre jugadores, SFX sutiles y pulido visual/optimización final. | Pendiente |
+| **M3** | Juego local (Hot-seat) | Conectar `apps/web` al `game-core`, HUD con Tailwind, privacidad opcional al pasar turno, dados 3D animados y feedback reactivo por evento. | Completado (núcleo jugable listo) |
+| **M4** | Comercio activo y pulido sensorial | Ofertas/contraofertas en tiempo real, animación 3D de caravana/barco mercante entre jugadores, SFX sutiles y pulido visual/optimización final. | Siguiente |
 | **M5** | Multijugador online (Fase 2) | `apps/server` con Bun + WebSockets, salas por código/link, reconexión y bots opcionales. | En progreso (servidor base listo) |
 
 ---

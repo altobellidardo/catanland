@@ -188,15 +188,6 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
     <group>
       <PlacedModel url={MODEL_PATHS.rockC} position={[-0.74, 0, -0.50]} scale={0.52} />
       <PlacedModel url={MODEL_PATHS.rockC} position={[0.76, 0, 0.48]} scale={0.42} rotation={[0, 1.4, 0]} />
-      {tile.hasRobber && (
-        <PlacedModel
-          url={MODEL_PATHS.robber}
-          position={[0, 0, 0]}
-          scale={0.44}
-          rotation={[0, 0.25, 0]}
-          doubleSidedMats={["Robber_Cloak"]}
-        />
-      )}
     </group>
   );
 }

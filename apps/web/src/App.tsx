@@ -1,8 +1,17 @@
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useGLTF, useProgress } from "@react-three/drei";
-import { MODEL_PATHS } from "@catan/shared";
+import {
+  createClassicBoard,
+  createGameState,
+  createRandomBoard,
+  dispatch,
+  type GameCommand,
+  type GameState,
+} from "@catan/game-core";
+import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
 import { IslandScene, type PerfSnapshot } from "./components/IslandScene";
+import { GameHud, type BuildMode } from "./components/GameHud";
 
 for (const url of Object.values(MODEL_PATHS)) {
   useGLTF.preload(url);
@@ -37,10 +46,48 @@ function LoadingOverlay() {
 }
 
 export function App() {
+  const [game, setGame] = useState<GameState>(() =>
+    createGameState(createClassicBoard(), 4, 2026)
+  );
+  const [buildMode, setBuildMode] = useState<BuildMode>("none");
   const [animate, setAnimate] = useState(true);
   const [topDown, setTopDown] = useState(false);
   const [shadows, setShadows] = useState(true);
   const [perf, setPerf] = useState<PerfSnapshot | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2400);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const handleCommand = useCallback(
+    (cmd: GameCommand) => {
+      setGame((prev) => {
+        const res = dispatch(prev, cmd);
+        const rej = res.events.find((e) => e.type === "COMMAND_REJECTED");
+        if (rej && rej.type === "COMMAND_REJECTED") {
+          setToast(rej.reason);
+          return prev;
+        }
+        const won = res.events.find((e) => e.type === "GAME_WON");
+        if (won && won.type === "GAME_WON") {
+          setToast(`¡Ganó ${PLAYER_COLORS[won.winner].name}!`);
+        }
+        return res.state;
+      });
+    },
+    []
+  );
+
+  const handleNewGame = useCallback((randomBoard: boolean) => {
+    const seed = Math.floor(Math.random() * 1_000_000);
+    const board = randomBoard ? createRandomBoard(seed) : createClassicBoard();
+    setGame(createGameState(board, 4, seed));
+    setBuildMode("none");
+    setToast(randomBoard ? "Nuevo mapa aleatorio balanceado" : "Mapa clásico");
+  }, []);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
@@ -52,6 +99,10 @@ export function App() {
       >
         <Suspense fallback={null}>
           <IslandScene
+            game={game}
+            buildMode={buildMode}
+            onCommand={handleCommand}
+            onClearMode={() => setBuildMode("none")}
             animate={animate}
             topDown={topDown}
             shadows={shadows}
@@ -62,55 +113,21 @@ export function App() {
 
       <LoadingOverlay />
 
-      <div className="hud-panel fixed top-4 left-4 flex flex-col gap-2.5 rounded-2xl px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#8ab65b]" />
-          <span className="font-display text-xs font-bold tracking-wider text-[#e8c675] uppercase">
-            Catan 3D · Isla Viva
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setAnimate((v) => !v)}
-            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
-              animate ? "hud-btn-active-amber" : ""
-            }`}
-          >
-            {animate ? "Animación: ON" : "Animación: OFF"}
-          </button>
-          <button
-            onClick={() => setTopDown((v) => !v)}
-            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
-              topDown ? "hud-btn-active-teal" : ""
-            }`}
-          >
-            {topDown ? "Vista cenital" : "Vista orbital"}
-          </button>
-          <button
-            onClick={() => setShadows((v) => !v)}
-            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
-              shadows ? "hud-btn-active-leaf" : ""
-            }`}
-          >
-            {shadows ? "Sombras: ON" : "Sombras: OFF"}
-          </button>
-        </div>
-      </div>
-
-      {perf && (
-        <div className="hud-panel fixed top-4 right-4 rounded-2xl px-3.5 py-2 font-mono text-xs tabular-nums">
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-[#eab952]">{perf.fps} FPS</span>
-            <span className="text-[#cbb89d]">{perf.frameMs} ms</span>
-            <span className="text-[#cbb89d]">{perf.drawCalls} calls</span>
-            <span className="text-[#cbb89d]">{perf.triangles.toLocaleString()} tris</span>
-          </div>
-        </div>
-      )}
-
-      <div className="hud-panel fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-[#d8c8ae]">
-        Arrastrá para rotar · Rueda para zoom · Click derecho para mover
-      </div>
+      <GameHud
+        game={game}
+        buildMode={buildMode}
+        setBuildMode={setBuildMode}
+        onCommand={handleCommand}
+        onNewGame={handleNewGame}
+        animate={animate}
+        setAnimate={setAnimate}
+        topDown={topDown}
+        setTopDown={setTopDown}
+        shadows={shadows}
+        setShadows={setShadows}
+        fpsText={perf ? `${perf.fps} FPS` : null}
+        toast={toast}
+      />
     </div>
   );
 }

@@ -1,18 +1,14 @@
-import { type ComponentRef, useMemo, useRef } from "react";
+import { type ComponentRef, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { createClassicBoard } from "@catan/game-core";
-import {
-  HEX_HEIGHT,
-  MODEL_PATHS,
-  PLAYER_COLORS,
-  getHexEdgeTransform,
-  getHexVertexWorld,
-} from "@catan/shared";
+import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
+import type { GameCommand, GameState } from "@catan/game-core";
 import { Ocean } from "./Ocean";
 import { HarborDock, HexTileMesh } from "./HexTiles";
-import { PlacedModel, useMergedModel } from "./ModelHelpers";
+import { useMergedModel } from "./ModelHelpers";
+import { InteractiveBoardOverlay } from "./InteractiveBoard";
+import type { BuildMode } from "./GameHud";
 
 const _topDownPos = new THREE.Vector3(0, 19.5, 0.01);
 const _origin = new THREE.Vector3(0, 0, 0);
@@ -50,7 +46,6 @@ function SailingShip({
     if (!ref.current) return;
     const rawTime = animate ? clock.getElapsedTime() : 0;
     const t = rawTime * speed + phase;
-    // Gentle lateral wave sway perpendicular to orbit path
     const surge = animate ? Math.sin(rawTime * 1.15 + phase) * 0.14 : 0;
     const r = radius + surge;
     const x = Math.cos(t) * r;
@@ -58,11 +53,8 @@ function SailingShip({
     const vx = -Math.sin(t) * speed;
     const vz = Math.cos(t) * speed;
     const bob = animate ? Math.sin(rawTime * 1.9 + phase) * 0.022 : 0;
-    // Keel stays submerged below ocean (-0.20) while deck stays above max wave crest (-0.138)
     ref.current.position.set(x, -0.22 + bob, z);
-    // Bow exports along -Z in glTF, +Math.PI aligns bow forward with velocity
     ref.current.rotation.y = Math.atan2(vx, vz) + Math.PI;
-    // Roll & pitch rocking from ocean waves
     ref.current.rotation.z = animate ? Math.sin(rawTime * 1.6 + phase) * 0.055 : 0;
     ref.current.rotation.x = animate ? Math.cos(rawTime * 1.3 + phase) * 0.03 : 0;
   });
@@ -102,24 +94,25 @@ function PerfReporter({ onPerf }: { onPerf?: (snap: PerfSnapshot) => void }) {
 }
 
 export function IslandScene({
+  game,
+  buildMode,
+  onCommand,
+  onClearMode,
   animate,
   topDown,
   shadows,
   onPerf,
 }: {
+  game: GameState;
+  buildMode: BuildMode;
+  onCommand: (cmd: GameCommand) => void;
+  onClearMode: () => void;
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
   onPerf?: (snap: PerfSnapshot) => void;
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const board = useMemo(() => createClassicBoard(), []);
-
-  const surfaceY = HEX_HEIGHT * 0.84;
-  const redRoadEdge = useMemo(() => getHexEdgeTransform({ q: 0, r: 0 }, 5), []);
-  const blueRoadEdge = useMemo(() => getHexEdgeTransform({ q: 0, r: 0 }, 2), []);
-  const redSettlementPos = useMemo(() => getHexVertexWorld({ q: 0, r: 0 }, 1), []);
-  const blueCityPos = useMemo(() => getHexVertexWorld({ q: 0, r: 0 }, 4), []);
 
   useFrame(({ camera }) => {
     if (topDown && controlsRef.current) {
@@ -162,53 +155,24 @@ export function IslandScene({
 
       <Ocean animate={animate} />
 
-      {board.hexes.map((tile) => (
+      {game.board.hexes.map((tile) => (
         <HexTileMesh key={tile.id} tile={tile} animate={animate} />
       ))}
 
-      {board.ports.map((port) => (
+      {game.board.ports.map((port) => (
         <HarborDock key={port.id} port={port} />
       ))}
+
+      <InteractiveBoardOverlay
+        game={game}
+        buildMode={buildMode}
+        onCommand={onCommand}
+        onClearMode={onClearMode}
+      />
 
       <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
       <SailingShip radius={11.4} speed={0.040} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
       <SailingShip radius={12.6} speed={0.034} phase={4.2} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
-
-      <PlacedModel
-        url={MODEL_PATHS.road}
-        position={[redRoadEdge.position[0], surfaceY, redRoadEdge.position[1]]}
-        scale={[0.42, 0.42, 0.85]}
-        rotation={[0, redRoadEdge.rotationY, 0]}
-        playerHex={PLAYER_COLORS[0].hex}
-      />
-      <PlacedModel
-        url={MODEL_PATHS.road}
-        position={[blueRoadEdge.position[0], surfaceY, blueRoadEdge.position[1]]}
-        scale={[0.42, 0.42, 0.85]}
-        rotation={[0, blueRoadEdge.rotationY, 0]}
-        playerHex={PLAYER_COLORS[1].hex}
-      />
-
-      <PlacedModel
-        url={MODEL_PATHS.settlement}
-        position={[redSettlementPos[0], surfaceY, redSettlementPos[1]]}
-        scale={0.44}
-        rotation={[0, 0.4, 0]}
-        playerHex={PLAYER_COLORS[0].hex}
-      />
-      <PlacedModel
-        url={MODEL_PATHS.city}
-        position={[blueCityPos[0], surfaceY, blueCityPos[1]]}
-        scale={0.44}
-        rotation={[0, -0.5, 0]}
-        playerHex={PLAYER_COLORS[1].hex}
-      />
-      <PlacedModel
-        url={MODEL_PATHS.cart}
-        position={[redRoadEdge.position[0], surfaceY + 0.10, redRoadEdge.position[1]]}
-        scale={0.30}
-        rotation={[0, redRoadEdge.rotationY, 0]}
-      />
 
       <PerfReporter onPerf={onPerf} />
     </>
