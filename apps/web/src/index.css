@@ -139,3 +139,31 @@ body,
   border-color: #36521b;
   color: #f8ffef;
 }
+
+/* --- Pulido UI: accesibilidad y rendimiento --- */
+.hud-btn:focus-visible,
+.hud-icon-btn:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--hud-brass);
+  outline-offset: 2px;
+}
+
+.hud-btn:disabled,
+.hud-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 2px 0 #140d08;
+}
+
+/* El blur sobre un canvas WebGL en vivo es caro en iGPU: menor radio */
+.hud-panel {
+  backdrop-filter: blur(4px);
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-panel { animation: none; }
+  .hud-btn, .hud-icon-btn { transition: none; }
+}
