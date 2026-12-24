@@ -208,12 +208,7 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
   if (tile.biome === "clay") {
     return (
       <group>
-        <mesh position={[-0.20, 0.16, -0.18]} castShadow receiveShadow>
-          <coneGeometry args={[0.80, 0.44, 6]} />
-          <meshStandardMaterial color="#b45934" roughness={0.92} flatShading />
-        </mesh>
-        <PlacedModel url={MODEL_PATHS.rock} position={[0.52, 0, 0.42]} scale={0.38} rotation={[0, seed, 0]} />
-        <PlacedModel url={MODEL_PATHS.fence} position={[-0.50, 0, 0.64]} scale={0.32} rotation={[0, 0.2, 0]} />
+        <PlacedModel url={MODEL_PATHS.clayQuarry} position={[0, 0, 0]} scale={0.96} rotation={[0, seed * 0.4, 0]} />
       </group>
     );
   }

@@ -79,6 +79,7 @@ export const MODEL_PATHS = {
   rock: "/models/nature/rock.glb",
   rockB: "/models/nature/rock_b.glb",
   rockC: "/models/nature/rock_c.glb",
+  clayQuarry: "/models/nature/clay_quarry.glb",
   fence: "/models/nature/fence.glb",
   road: "/models/pieces/road.glb",
   settlement: "/models/pieces/settlement.glb",
