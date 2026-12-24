@@ -109,9 +109,13 @@ export function NumberToken({
       )}
 
       {token !== null && !isRobber && tex && (
-        <mesh position={[0, 0.04, 1.18]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.40, 20]} />
-          <meshBasicMaterial map={tex} />
+        <mesh
+          position={[0, 0.08, 0.58]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          renderOrder={10}
+        >
+          <circleGeometry args={[0.42, 20]} />
+          <meshBasicMaterial map={tex} depthTest={false} depthWrite={false} />
         </mesh>
       )}
     </group>
