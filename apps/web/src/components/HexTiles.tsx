@@ -249,7 +249,7 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
         <PlacedModel
           url={MODEL_PATHS.robber}
           position={[0, 0, 0]}
-          scale={0.68}
+          scale={0.44}
           rotation={[0, 0.25, 0]}
           doubleSidedMats={["Robber_Cloak"]}
         />

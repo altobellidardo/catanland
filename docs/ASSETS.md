@@ -12,7 +12,7 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Naturaleza** | Roca / peñasco (`Rock`) | Blender | 200 | `assets/models/nature/rock.glb` | Exportado |
 | **Naturaleza** | Roca montaña / veta (`RockB`) | Blender | 100 | `assets/models/nature/rock_b.glb` | Exportado |
 | **Naturaleza** | Roca desierto / arenisca (`RockC`) | Blender | 100 | `assets/models/nature/rock_c.glb` | Exportado |
-| **Naturaleza** | Cantera de arcilla (`ClayQuarry`) | Blender | 468 | `assets/models/nature/clay_quarry.glb` | Exportado |
+| **Naturaleza** | Cantera de arcilla (`ClayQuarry`) | Blender | 448 | `assets/models/nature/clay_quarry.glb` | Exportado |
 | **Naturaleza** | Cerco de madera (`Fence`) | Blender | 84 | `assets/models/nature/fence.glb` | Exportado |
 | **Estructuras** | Molino de viento (`Windmill`) | Blender | 272 | `assets/models/structures/windmill.glb` | Exportado |
 | **Estructuras** | Forja de montaña (`Forge`) | Blender | 400 | `assets/models/structures/forge.glb` | Exportado |

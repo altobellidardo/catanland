@@ -84,10 +84,14 @@ catan/
 
 ## 6. Pendientes menores / futuros
 
-- [ ] Definir nombre propio / identidad de marca (si se decide publicar abiertamente, evitar la marca registrada *Catan*).
+- [ ] Definir nombre propio / identidad de marca (si se decide publicar abiertamente, evitar la marca registrada *Catan* o variantes confundibles).
 - [ ] Paleta exacta de colores por jugador y por bioma.
 - [ ] Diseño de pantalla de privacidad ("Pasar dispositivo al Jugador X") para hot-seat.
 - [ ] Persistencia local (`localStorage`) para reanudar partidas hot-seat interrumpidas.
+
+### Referencias técnicas para `game-core`
+- **Red Blob Games — Hexagonal Grids:** https://www.redblobgames.com/grids/hexagons/
+  - Referencia principal para coordenadas axiales/cúbicas `(q, r, s)` con `q + r + s = 0`, conversión hex ↔ mundo (*pointy-top*), vecinos, distancias, redondeo fraccional (*cube rounding*), y topología de vértices y aristas compartidas para el grafo de **M2** (`19` hexágonos, `54` vértices, `72` aristas).
 
 ---
 
