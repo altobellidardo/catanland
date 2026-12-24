@@ -17,9 +17,9 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Piezas jugador** | Camino (`Road`) | Blender | 216 | `assets/models/pieces/road.glb` | Exportado |
 | **Piezas jugador** | Poblado (`Settlement`) | Blender | 188 | `assets/models/pieces/settlement.glb` | Exportado |
 | **Piezas jugador** | Ciudad / castillo (`City`) | Blender | 508 | `assets/models/pieces/city.glb` | Exportado |
-| **Unidades** | Barco mercante (`Ship`) | Blender | — | `assets/models/units/ship.glb` | Pendiente |
-| **Unidades** | Caravana comercial (`Cart`) | Blender | — | `assets/models/units/cart.glb` | Pendiente |
-| **Unidades** | Ladrón (`Robber`) | Blender / Tripo 3D | — | `assets/models/units/robber.glb` | Pendiente |
+| **Unidades** | Barco mercante (`Ship`) | Blender | 224 | `assets/models/units/ship.glb` | Exportado |
+| **Unidades** | Caravana comercial (`Cart`) | Blender | 664 | `assets/models/units/cart.glb` | Exportado |
+| **Unidades** | Ladrón (`Robber`) | Tripo 3D / Blender | — | `assets/models/units/robber.glb` | Pendiente (saldo Tripo: 0) |
 
 ## Notas de integración
 - Todos los `.glb` usan *flat shading*, pivote en la base (`Z = 0` en Blender → `Y = 0` en Three.js) y materiales sólidos.
