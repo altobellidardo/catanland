@@ -19,7 +19,7 @@ Registro de modelos básicos *low-poly* exportados en `.glb` (ver reglas de expo
 | **Piezas jugador** | Ciudad / castillo (`City`) | Blender | 508 | `assets/models/pieces/city.glb` | Exportado |
 | **Unidades** | Barco mercante (`Ship`) | Blender | 224 | `assets/models/units/ship.glb` | Exportado |
 | **Unidades** | Caravana comercial (`Cart`) | Blender | 664 | `assets/models/units/cart.glb` | Exportado |
-| **Unidades** | Ladrón (`Robber`) | Blender | 392 | `assets/models/units/robber.glb` | Exportado |
+| **Unidades** | Ladrón (`Robber`) | Blender | 862 | `assets/models/units/robber.glb` | Exportado |
 
 ## Notas de integración
 - Todos los `.glb` usan *flat shading*, pivote en la base (`Z = 0` en Blender → `Y = 0` en Three.js) y materiales sólidos.
