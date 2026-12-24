@@ -100,7 +100,7 @@ export function GameHud({
     <>
       {/* TOP BAR: marco de madera con tres zonas (turno | dados | utilidades) */}
       <div className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-3">
-        <div className="hud-topbar pointer-events-auto grid w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pt-2 pb-3">
+        <div className="hud-topbar pointer-events-auto">
           {/* Turno */}
           <div className="flex min-w-0 items-center gap-2.5">
             <span
@@ -108,7 +108,7 @@ export function GameHud({
               style={{ background: activeColor.hex }}
             />
             <div className="flex min-w-0 flex-col leading-tight">
-              <span className="font-display truncate text-base font-bold tracking-wide text-[#faf6ee]">
+              <span className="font-display truncate text-sm font-bold tracking-wide text-[#faf6ee]">
                 Turno {game.turnNumber} · {activeColor.name}
               </span>
               <span className="truncate text-xs text-[#cbb89d]">{PHASE_LABEL[game.phase]}</span>
@@ -141,41 +141,41 @@ export function GameHud({
           </div>
 
           {/* Utilidades */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <div className="flex flex-nowrap items-center justify-end gap-1">
             <button
               onClick={() => setShowCosts((v) => !v)}
-              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${showCosts ? "hud-btn-active-amber" : ""}`}
+              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${showCosts ? "hud-btn-active-amber" : ""}`}
             >
               Costos
             </button>
             <button
               onClick={() => onNewGame(true)}
-              className="hud-btn cursor-pointer px-2.5 py-1 text-xs"
+              className="hud-btn cursor-pointer px-2 py-0.5 text-[11px]"
               title="Nuevo tablero aleatorio balanceado"
             >
               Nuevo mapa
             </button>
             <button
               onClick={() => setAnimate((v) => !v)}
-              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${animate ? "hud-btn-active-amber" : ""}`}
+              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${animate ? "hud-btn-active-amber" : ""}`}
             >
               Anim
             </button>
             <button
               onClick={() => setTopDown((v) => !v)}
-              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${topDown ? "hud-btn-active-teal" : ""}`}
+              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${topDown ? "hud-btn-active-teal" : ""}`}
             >
               {topDown ? "Cenital" : "Orbital"}
             </button>
             <button
               onClick={() => setShadows((v) => !v)}
-              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${shadows ? "hud-btn-active-leaf" : ""}`}
+              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${shadows ? "hud-btn-active-leaf" : ""}`}
             >
               Sombras
             </button>
             <button
               onClick={() => setMuted((v) => !v)}
-              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${!muted ? "hud-btn-active-amber" : ""}`}
+              className={`hud-btn cursor-pointer px-2 py-0.5 text-[11px] ${!muted ? "hud-btn-active-amber" : ""}`}
             >
               {muted ? "SFX OFF" : "SFX ON"}
             </button>
@@ -186,7 +186,7 @@ export function GameHud({
         </div>
       </div>
       {/* LEFT PLAYER STANDINGS RAIL (hidden on ultra-narrow viewports to prevent overlap) */}
-      <div className="fixed top-24 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
+      <div className="fixed top-36 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
         {game.players.map((p) => {
           const meta = PLAYER_COLORS[p.id];
           const isTurn = p.id === game.currentPlayer;
@@ -223,7 +223,7 @@ export function GameHud({
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel hud-scroll fixed top-24 right-3 z-30 w-64 p-3.5 text-xs">
+        <div className="hud-panel hud-scroll fixed top-36 right-3 z-30 w-64 p-3.5 text-xs">
           <div className="mb-2.5 font-display font-bold tracking-wider text-[#e8c675] uppercase">
             Costos de construcción
           </div>

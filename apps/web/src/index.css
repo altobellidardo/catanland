@@ -281,3 +281,68 @@ button:focus-visible {
   line-height: 1.3;
   clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
 }
+
+/* --- Texturas ilustradas (docs/references) --- */
+.hud-panel {
+  background:
+    linear-gradient(180deg, rgba(35, 25, 18, 0.55), rgba(20, 13, 8, 0.7)),
+    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+}
+.hud-parchment {
+  background:
+    linear-gradient(180deg, rgba(58, 42, 30, 0.35), rgba(20, 12, 6, 0.6)),
+    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+}
+.hud-parchment[data-active="true"] {
+  background:
+    linear-gradient(180deg, rgba(120, 85, 30, 0.5), rgba(59, 42, 20, 0.45)),
+    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+}
+.hud-panel.hud-scroll {
+  background:
+    linear-gradient(180deg, rgba(44, 32, 22, 0.5), rgba(28, 19, 12, 0.7)),
+    url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+}
+.hud-btn {
+  background:
+    linear-gradient(180deg, rgba(58, 42, 30, 0.45), rgba(20, 12, 6, 0.55)),
+    url("/ui/tex/wood.webp") 0 0 / 192px 192px;
+}
+.hud-btn-active-amber { background: linear-gradient(180deg, #eab952, #c98a22); }
+.hud-btn-active-teal { background: linear-gradient(180deg, #4db7cb, #2b8ea3); }
+.hud-btn-active-leaf { background: linear-gradient(180deg, #91bc61, #618d36); }
+
+/* Barra superior con marco ilustrado (8:1) */
+.hud-topbar {
+  width: min(100%, 1120px);
+  aspect-ratio: 8 / 1;
+  display: grid;
+  grid-template-columns: 1fr 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 3.4% 8.4% 4% 8.4%;
+  border: 0;
+  border-radius: 0;
+  background: url("/ui/tex/topbar.webp") center / 100% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+}
+.hud-topbar .hud-dice {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 4px;
+  margin: 0;
+}
+.hud-topbar .hud-die { height: 22px; width: 22px; font-size: 13px; }
+.hud-topbar .hud-dice-banner {
+  margin: 0 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  clip-path: none;
+  font-size: 17px;
+  order: -1;
+  text-shadow: 0 1px 2px #000;
+}
