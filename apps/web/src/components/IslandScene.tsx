@@ -170,9 +170,9 @@ export function IslandScene({
         <HarborDock key={port.id} port={port} />
       ))}
 
-      <SailingShip radius={9.9} speed={0.055} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
-      <SailingShip radius={10.7} speed={-0.042} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
-      <SailingShip radius={10.3} speed={0.048} phase={4.3} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
+      <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
+      <SailingShip radius={11.4} speed={0.040} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
+      <SailingShip radius={12.6} speed={0.034} phase={4.2} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
 
       <PlacedModel
         url={MODEL_PATHS.road}

@@ -49,9 +49,9 @@ export function Ocean({ animate = true }: { animate?: boolean }) {
           side={THREE.FrontSide}
         />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]}>
-        <ringGeometry args={[6.8, 9.8, 12]} />
-        <meshBasicMaterial color="#67d5e8" transparent opacity={0.35} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.19, 0]}>
+        <ringGeometry args={[6.6, 9.5, 18]} />
+        <meshBasicMaterial color="#67d5e8" transparent opacity={0.28} depthWrite={false} />
       </mesh>
     </group>
   );
