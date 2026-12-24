@@ -27,6 +27,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 | **Alcance de reglas** | Catan base completo (3–4 jugadores) | Incluye cartas de desarrollo, ladrón, puertos 3:1 y 2:1, mayor ruta, mayor ejército y tablero clásico o aleatorio balanceado. |
 | **Pipeline de assets 3D** | Híbrido (procedural + GLTF) | Terreno hexagonal, agua y efectos procedurales en Three.js; ovejas, barcos y edificios arrancan como placeholders procedurales y luego se reemplazan por `.glb` low-poly propios o licenciados. |
 | **Comercio activo** | Panel compacto + contraofertas + caravana/barco 3D | Ofertas y contraofertas claras en HUD; al concretarse el intercambio, una caravana o barco mercante cruza visualmente entre los jugadores. En hot-seat se muestra con privacidad opcional de cartas ("pasar turno"). |
+| **Iluminación y cámara** | Luz dorada fija + cámara orbital suave | Golden hour cálida para máxima legibilidad; órbita con zoom/inclinación limitados y atajo a vista cenital para evaluar rutas y vértices. |
 
 ---
 
@@ -38,7 +39,7 @@ Versión web en 3D de **Catan** concebida como un **diorama vivo**: una isla *lo
 - [x] Alcance de reglas (Catan base completo 3–4 jugadores).
 - [x] Sistema de comercio activo (panel compacto, contraofertas y caravana/barco 3D).
 - [x] Pipeline de assets 3D (híbrido procedural + GLTF).
-- [ ] Dirección de arte detallada (paleta, iluminación, agua, cámara, audio).
+- [x] Dirección de arte detallada (luz dorada fija + cámara orbital suave con vista cenital; audio pendiente).
 - [ ] Catálogo de vida ambiental y reactiva (barcos, ovejas, clima/ciclo, ladrón, dados 3D).
 - [ ] Persistencia, salas y reconexión.
 - [ ] Nombre provisorio / identidad de marca propia (opcional).
