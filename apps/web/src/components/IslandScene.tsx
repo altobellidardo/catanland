@@ -40,7 +40,11 @@ function SailingShip({
   animate: boolean;
 }) {
   const ref = useRef<THREE.Group>(null);
-  const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex, ["Sail_Cream", "PlayerColor"]);
+  const shipObj = useMergedModel(MODEL_PATHS.ship, playerHex, [
+    "Sail_Cream",
+    "PlayerColor",
+    "Wood_Hull",
+  ]);
 
   useFrame(({ clock }) => {
     if (!ref.current) return;

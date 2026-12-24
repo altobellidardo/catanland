@@ -4,7 +4,6 @@ import { useGLTF, useProgress } from "@react-three/drei";
 import { MODEL_PATHS } from "@catan/shared";
 import { IslandScene, type PerfSnapshot } from "./components/IslandScene";
 
-// Preload all GLB models in parallel so the island opens smoothly
 for (const url of Object.values(MODEL_PATHS)) {
   useGLTF.preload(url);
 }
@@ -17,21 +16,21 @@ function LoadingOverlay() {
   const label = item ? item.split("/").pop() : "Preparando isla...";
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#163d54]/95 text-slate-100 backdrop-blur-sm transition-opacity">
-      <div className="flex w-72 flex-col gap-3 rounded-2xl border border-white/15 bg-slate-900/80 p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#1c546e]/92 backdrop-blur-sm">
+      <div className="hud-panel flex w-80 flex-col gap-3 rounded-2xl p-5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
-            Catan 3D · Cargando
+          <span className="text-xs font-bold tracking-wider text-[#7a4b1f] uppercase">
+            Catan 3D · Cargando isla
           </span>
-          <span className="font-mono text-xs text-amber-200">{pct}%</span>
+          <span className="font-mono text-xs font-bold text-[#7a4b1f]">{pct}%</span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#b38859]/60 bg-[#fff9ec]/80">
           <div
-            className="h-full rounded-full bg-amber-300 transition-all duration-150"
+            className="h-full rounded-full bg-gradient-to-r from-[#dfa038] to-[#f3c15b] transition-all duration-150"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="truncate text-xs text-slate-300">{label}</span>
+        <span className="truncate text-xs text-[#6e4c2a]">{label}</span>
       </div>
     </div>
   );
@@ -63,39 +62,34 @@ export function App() {
 
       <LoadingOverlay />
 
-      <div className="fixed top-4 left-4 flex flex-col gap-2 rounded-xl border border-white/15 bg-slate-900/75 px-4 py-3 text-slate-100 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-xs font-semibold tracking-wider text-amber-300 uppercase">
-            Catan 3D · Isla Viva (M1)
+      <div className="hud-panel fixed top-4 left-4 flex flex-col gap-2.5 rounded-2xl px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#69a336] shadow-inner" />
+          <span className="text-xs font-bold tracking-wider text-[#6e451d] uppercase">
+            Catan 3D · Isla Viva
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button
             onClick={() => setAnimate((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-              animate
-                ? "border-amber-300/60 bg-amber-300/20 text-amber-100"
-                : "border-white/15 bg-white/5 text-slate-300"
+            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
+              animate ? "hud-btn-active-amber" : ""
             }`}
           >
             {animate ? "Animación: ON" : "Animación: OFF"}
           </button>
           <button
             onClick={() => setTopDown((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-              topDown
-                ? "border-sky-300/60 bg-sky-300/20 text-sky-100"
-                : "border-white/15 bg-white/5 text-slate-300"
+            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
+              topDown ? "hud-btn-active-teal" : ""
             }`}
           >
             {topDown ? "Vista cenital" : "Vista orbital"}
           </button>
           <button
             onClick={() => setShadows((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-              shadows
-                ? "border-emerald-300/60 bg-emerald-300/20 text-emerald-100"
-                : "border-white/15 bg-white/5 text-slate-300"
+            className={`hud-btn cursor-pointer px-3 py-1 text-xs ${
+              shadows ? "hud-btn-active-leaf" : ""
             }`}
           >
             {shadows ? "Sombras: ON" : "Sombras: OFF"}
@@ -104,17 +98,17 @@ export function App() {
       </div>
 
       {perf && (
-        <div className="fixed top-4 right-4 rounded-xl border border-white/15 bg-slate-900/75 px-3.5 py-2.5 font-mono text-xs text-slate-200 backdrop-blur-md">
+        <div className="hud-panel fixed top-4 right-4 rounded-2xl px-3.5 py-2 font-mono text-xs">
           <div className="flex items-center gap-3">
-            <span className="font-semibold text-amber-300">{perf.fps} FPS</span>
-            <span>{perf.frameMs} ms</span>
-            <span>{perf.drawCalls} calls</span>
-            <span>{perf.triangles.toLocaleString()} tris</span>
+            <span className="font-bold text-[#9e6a1d]">{perf.fps} FPS</span>
+            <span className="text-[#5e4124]">{perf.frameMs} ms</span>
+            <span className="text-[#5e4124]">{perf.drawCalls} calls</span>
+            <span className="text-[#5e4124]">{perf.triangles.toLocaleString()} tris</span>
           </div>
         </div>
       )}
 
-      <div className="fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/60 px-4 py-1.5 text-xs text-slate-200 backdrop-blur-sm">
+      <div className="hud-panel fixed bottom-3 left-1/2 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium text-[#5a3b1f]">
         Arrastrá para rotar · Rueda para zoom · Click derecho para mover
       </div>
     </div>
