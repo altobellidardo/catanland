@@ -98,105 +98,95 @@ export function GameHud({
 
   return (
     <>
-      {/* TOP BAR */}
-      <div className="fixed top-3 right-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="hud-panel hud-corners pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl px-4 py-2">
-          <span
-            className="h-3.5 w-3.5 rounded-full ring-2 ring-[#e8c675]/60"
-            style={{ background: activeColor.hex }}
-          />
-          <div className="flex flex-col leading-tight">
-            <span className="font-display text-xs font-bold tracking-wider text-[#e8c675] uppercase">
-              Turno {game.turnNumber} · {activeColor.name}
-            </span>
-            <span className="text-xs text-[#e5d5bc]">
-              {PHASE_LABEL[game.phase]}
-            </span>
+      {/* TOP BAR: marco de madera con tres zonas (turno | dados | utilidades) */}
+      <div className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-3">
+        <div className="hud-topbar pointer-events-auto grid w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pt-2 pb-3">
+          {/* Turno */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-[#e8c675]/60"
+              style={{ background: activeColor.hex }}
+            />
+            <div className="flex min-w-0 flex-col leading-tight">
+              <span className="font-display truncate text-base font-bold tracking-wide text-[#faf6ee]">
+                Turno {game.turnNumber} · {activeColor.name}
+              </span>
+              <span className="truncate text-xs text-[#cbb89d]">{PHASE_LABEL[game.phase]}</span>
+            </div>
           </div>
 
-          {game.lastRoll && (
-            <div className="hud-dice tabular-nums">
-              <span className="hud-die">
-                {game.lastRoll.die1}
-              </span>
-              <span className="hud-die">
-                {game.lastRoll.die2}
-              </span>
-              <span
-                className={`hud-dice-total ml-0.5 ${
-                  game.lastRoll.total === 6 || game.lastRoll.total === 8
-                    ? "text-[#ef6a58]"
-                    : game.lastRoll.total === 7
-                      ? "text-[#eab952]"
-                      : "text-[#faf6ee]"
-                }`}
-              >
-                = {game.lastRoll.total}
-              </span>
-            </div>
-          )}
+          {/* Dados */}
+          <div className="flex flex-col items-center">
+            {game.lastRoll ? (
+              <>
+                <div className="hud-dice tabular-nums">
+                  <span className="hud-die">{game.lastRoll.die1}</span>
+                  <span className="hud-die">{game.lastRoll.die2}</span>
+                </div>
+                <span
+                  className={`hud-dice-banner ${
+                    game.lastRoll.total === 6 || game.lastRoll.total === 8
+                      ? "text-[#ef6a58]"
+                      : game.lastRoll.total === 7
+                        ? "text-[#eab952]"
+                        : "text-[#faf6ee]"
+                  }`}
+                >
+                  {game.lastRoll.total}
+                </span>
+              </>
+            ) : (
+              <span className="text-xs text-[#cbb89d]">Sin tirada</span>
+            )}
+          </div>
 
-          <button
-            onClick={() => setShowCosts((v) => !v)}
-            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
-              showCosts ? "hud-btn-active-amber" : ""
-            }`}
-          >
-            Costos
-          </button>
-          <button
-            onClick={() => onNewGame(true)}
-            className="hud-btn cursor-pointer px-2.5 py-1 text-xs"
-            title="Nuevo tablero aleatorio balanceado"
-          >
-            Nuevo mapa
-          </button>
-        </div>
-
-        {/* Right utility controls + FPS */}
-        <div className="hud-panel pointer-events-auto flex items-center gap-1.5 rounded-2xl px-3 py-1.5">
-          <button
-            onClick={() => setAnimate((v) => !v)}
-            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
-              animate ? "hud-btn-active-amber" : ""
-            }`}
-          >
-            Anim
-          </button>
-          <button
-            onClick={() => setTopDown((v) => !v)}
-            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
-              topDown ? "hud-btn-active-teal" : ""
-            }`}
-          >
-            {topDown ? "Cenital" : "Orbital"}
-          </button>
-          <button
-            onClick={() => setShadows((v) => !v)}
-            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
-              shadows ? "hud-btn-active-leaf" : ""
-            }`}
-          >
-            Sombras
-          </button>
-          <button
-            onClick={() => setMuted((v) => !v)}
-            className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
-              !muted ? "hud-btn-active-amber" : ""
-            }`}
-          >
-            {muted ? "SFX OFF" : "SFX ON"}
-          </button>
-          {fpsText && (
-            <span className="ml-1 font-mono text-xs font-semibold text-[#e8c675] tabular-nums">
-              {fpsText}
-            </span>
-          )}
+          {/* Utilidades */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <button
+              onClick={() => setShowCosts((v) => !v)}
+              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${showCosts ? "hud-btn-active-amber" : ""}`}
+            >
+              Costos
+            </button>
+            <button
+              onClick={() => onNewGame(true)}
+              className="hud-btn cursor-pointer px-2.5 py-1 text-xs"
+              title="Nuevo tablero aleatorio balanceado"
+            >
+              Nuevo mapa
+            </button>
+            <button
+              onClick={() => setAnimate((v) => !v)}
+              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${animate ? "hud-btn-active-amber" : ""}`}
+            >
+              Anim
+            </button>
+            <button
+              onClick={() => setTopDown((v) => !v)}
+              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${topDown ? "hud-btn-active-teal" : ""}`}
+            >
+              {topDown ? "Cenital" : "Orbital"}
+            </button>
+            <button
+              onClick={() => setShadows((v) => !v)}
+              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${shadows ? "hud-btn-active-leaf" : ""}`}
+            >
+              Sombras
+            </button>
+            <button
+              onClick={() => setMuted((v) => !v)}
+              className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${!muted ? "hud-btn-active-amber" : ""}`}
+            >
+              {muted ? "SFX OFF" : "SFX ON"}
+            </button>
+            {fpsText && (
+              <span className="ml-1 font-mono text-xs font-semibold text-[#e8c675] tabular-nums">{fpsText}</span>
+            )}
+          </div>
         </div>
       </div>
-
       {/* LEFT PLAYER STANDINGS RAIL (hidden on ultra-narrow viewports to prevent overlap) */}
-      <div className="fixed top-20 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
+      <div className="fixed top-24 left-3 z-20 hidden w-48 flex-col gap-2 sm:flex pointer-events-none">
         {game.players.map((p) => {
           const meta = PLAYER_COLORS[p.id];
           const isTurn = p.id === game.currentPlayer;
@@ -233,7 +223,7 @@ export function GameHud({
 
       {/* BUILDING COSTS POPOVER */}
       {showCosts && (
-        <div className="hud-panel hud-scroll fixed top-20 right-3 z-30 w-64 p-3.5 text-xs">
+        <div className="hud-panel hud-scroll fixed top-24 right-3 z-30 w-64 p-3.5 text-xs">
           <div className="mb-2.5 font-display font-bold tracking-wider text-[#e8c675] uppercase">
             Costos de construcción
           </div>
