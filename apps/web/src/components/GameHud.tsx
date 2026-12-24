@@ -115,15 +115,15 @@ export function GameHud({
           </div>
 
           {game.lastRoll && (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#c59b47]/60 bg-[#140d08]/90 px-2.5 py-1 font-mono text-xs tabular-nums">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#f7efdc] font-bold text-[#2b2118]">
+            <div className="hud-dice tabular-nums">
+              <span className="hud-die">
                 {game.lastRoll.die1}
               </span>
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#f7efdc] font-bold text-[#2b2118]">
+              <span className="hud-die">
                 {game.lastRoll.die2}
               </span>
               <span
-                className={`ml-0.5 font-bold ${
+                className={`hud-dice-total ml-0.5 ${
                   game.lastRoll.total === 6 || game.lastRoll.total === 8
                     ? "text-[#ef6a58]"
                     : game.lastRoll.total === 7

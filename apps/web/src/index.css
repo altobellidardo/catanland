@@ -168,28 +168,28 @@ button:focus-visible {
   .hud-btn, .hud-icon-btn { transition: none; }
 }
 
-/* --- Tarjetas de jugador estilo pergamino (referencia: Designing_a_Catan_styled_HUD) --- */
+/* --- Tarjetas de jugador (dark only, madera oscura + latón) --- */
 .hud-parchment {
   position: relative;
   background:
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
-    linear-gradient(180deg, #f6ebcf, #e7d5a8);
-  border: 2px solid #b9923f;
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 232, 184, 0.08), transparent 60%),
+    linear-gradient(180deg, #3a2a1e, #26190f);
+  border: 2px solid #6b4b32;
   border-radius: 6px;
   box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.4),
-    inset 0 0 0 2px rgba(255, 244, 210, 0.7),
-    inset 0 -3px 8px rgba(120, 80, 20, 0.22);
-  color: #3a2616;
+    0 6px 14px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(197, 155, 71, 0.45),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+  color: var(--hud-ivory);
   transition: transform 160ms ease-out, box-shadow 160ms ease-out;
 }
 .hud-parchment[data-active="true"] {
-  background: linear-gradient(180deg, #fbe7a8, #efc86a);
-  border-color: #e0a526;
+  background: linear-gradient(180deg, #5a4021, #3b2a14);
+  border-color: var(--hud-brass);
   box-shadow:
-    0 0 0 2px rgba(234, 185, 82, 0.8),
-    0 8px 18px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 2px rgba(255, 244, 210, 0.8);
+    0 0 0 2px rgba(234, 185, 82, 0.65),
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 232, 184, 0.3);
   transform: translateX(6px);
 }
 .hud-ribbon {
@@ -199,13 +199,13 @@ button:focus-visible {
   width: 16px;
   height: 34px;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5));
 }
 .hud-parchment .hud-name {
   font-family: "Cinzel", "Alegreya", Georgia, serif;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #2d1c0f;
+  color: #f3d182;
 }
 .hud-chip-road,
 .hud-chip-army {
@@ -214,23 +214,42 @@ button:focus-visible {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.hud-chip-road { color: #a3221a; }
-.hud-chip-army { color: #1d4f86; }
+.hud-chip-road { color: #ef8a78; }
+.hud-chip-army { color: #8fd9e6; }
 
-/* Popups de costos / comercio como pergamino */
+/* Popups de costos / comercio: mismo panel oscuro, esquinas más marcadas */
 .hud-panel.hud-scroll {
-  background:
-    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
-    linear-gradient(180deg, #f6ebcf, #e7d5a8);
-  border: 2px solid #b9923f;
   border-radius: 8px;
-  color: #3a2616;
   backdrop-filter: none;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 244, 210, 0.7);
+  background: linear-gradient(180deg, #2c2016, #1c130c);
 }
-.hud-scroll .font-display,
-.hud-scroll [class*="text-[#e8c675]"] { color: #2d1c0f !important; }
-.hud-scroll [class*="text-[#e5d5bc]"],
-.hud-scroll [class*="text-[#cbb89d]"] { color: #5a3d24 !important; }
-.hud-scroll [class*="bg-[#140d08]"] { background: rgba(110, 75, 35, 0.14) !important; border-color: rgba(110, 75, 35, 0.35) !important; }
-.hud-scroll select { background: #fff6dc; color: #2d1c0f; border-color: #b9923f; }
+
+/* Barra superior: medallón de dados */
+.hud-dice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--hud-brass);
+  background: radial-gradient(circle at 30% 30%, #5c402b, #1a120d);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 232, 184, 0.2);
+}
+.hud-die {
+  display: inline-flex;
+  height: 24px;
+  width: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #faf6ee, #e2d6bd);
+  color: #2b2118;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #8a7650;
+}
+.hud-dice-total {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
