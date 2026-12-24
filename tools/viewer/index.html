@@ -36,7 +36,43 @@
       #models {
         display: flex;
         flex-direction: column;
+        gap: 6px;
+        max-height: 70vh;
+        overflow-y: auto;
+      }
+      .folder {
+        display: flex;
+        flex-direction: column;
         gap: 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 6px;
+      }
+      .folder-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #cbd5e1;
+        cursor: pointer;
+        padding: 2px 4px;
+        user-select: none;
+        list-style: none;
+      }
+      .folder-summary::-webkit-details-marker { display: none; }
+      .folder-summary:hover { color: #fde68a; }
+      .folder-items {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding-left: 8px;
+      }
+      .folder-count {
+        font-size: 12px;
+        font-weight: 500;
+        color: #94a3b8;
       }
       button {
         background: rgba(255, 255, 255, 0.06);
@@ -198,26 +234,41 @@
 
       async function loadAll(files) {
         clearStage();
-        const spacing = 2.4;
-        const offset = ((files.length - 1) * spacing) / 2;
+        const cols = files.length <= 4 ? files.length : Math.ceil(Math.sqrt(files.length));
+        const rows = Math.ceil(files.length / cols);
+        const spacingX = 2.8;
+        const spacingZ = 2.8;
+        const offsetX = ((cols - 1) * spacingX) / 2;
+        const offsetZ = ((rows - 1) * spacingZ) / 2;
         let totalTris = 0;
         await Promise.all(
           files.map(async (file, idx) => {
             const gltf = await loader.loadAsync(`/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`);
             prepMesh(gltf.scene);
-            gltf.scene.position.x = idx * spacing - offset;
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            gltf.scene.position.x = col * spacingX - offsetX;
+            gltf.scene.position.z = row * spacingZ - offsetZ;
             stage.add(gltf.scene);
             totalTris += computeTriangles(gltf.scene);
           })
         );
         fitCameraToStage();
-        statsEl.textContent = `Todos (${files.length}) · ${totalTris} triángulos totales`;
+        statsEl.textContent = `Vista (${files.length}) · ${totalTris} triángulos totales`;
       }
 
       function setActive(btn) {
         for (const b of modelsEl.querySelectorAll("button")) b.classList.remove("active");
         btn.classList.add("active");
       }
+
+      const FOLDER_LABELS = {
+        animals: "Animales",
+        nature: "Naturaleza",
+        pieces: "Piezas jugador",
+        structures: "Estructuras",
+        units: "Unidades",
+      };
 
       const res = await fetch("/api/models");
       const files = await res.json();
@@ -228,11 +279,48 @@
       allBtn.onclick = () => { setActive(allBtn); loadAll(files); };
       modelsEl.appendChild(allBtn);
 
+      const groups = new Map();
       for (const file of files) {
-        const btn = document.createElement("button");
-        btn.textContent = file;
-        btn.onclick = () => { setActive(btn); loadOne(file); };
-        modelsEl.appendChild(btn);
+        const slash = file.indexOf("/");
+        const folder = slash >= 0 ? file.slice(0, slash) : "otros";
+        if (!groups.has(folder)) groups.set(folder, []);
+        groups.get(folder).push(file);
+      }
+
+      for (const [folder, groupFiles] of groups) {
+        const details = document.createElement("details");
+        details.className = "folder";
+        details.open = true;
+
+        const summary = document.createElement("summary");
+        summary.className = "folder-summary";
+        const label = FOLDER_LABELS[folder] ?? folder;
+        summary.innerHTML = `<span>▾ ${label}</span><span class="folder-count">${groupFiles.length}</span>`;
+        details.addEventListener("toggle", () => {
+          summary.firstChild.textContent = `${details.open ? "▾" : "▸"} ${label}`;
+        });
+        details.appendChild(summary);
+
+        const items = document.createElement("div");
+        items.className = "folder-items";
+
+        if (groupFiles.length > 1) {
+          const groupBtn = document.createElement("button");
+          groupBtn.textContent = `Ver carpeta (${groupFiles.length})`;
+          groupBtn.onclick = () => { setActive(groupBtn); loadAll(groupFiles); };
+          items.appendChild(groupBtn);
+        }
+
+        for (const file of groupFiles) {
+          const btn = document.createElement("button");
+          const name = file.includes("/") ? file.slice(file.indexOf("/") + 1) : file;
+          btn.textContent = name.replace(/\.glb$/i, "");
+          btn.onclick = () => { setActive(btn); loadOne(file); };
+          items.appendChild(btn);
+        }
+
+        details.appendChild(items);
+        modelsEl.appendChild(details);
       }
 
       if (files.length) loadAll(files);
