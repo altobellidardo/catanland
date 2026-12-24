@@ -57,6 +57,19 @@
   }
 }
 
+@keyframes dice-roll-shake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-16deg) scale(1.12); }
+  45% { transform: rotate(14deg) scale(0.95); }
+  70% { transform: rotate(-10deg) scale(1.08); }
+}
+
+@keyframes dice-total-pop {
+  0% { transform: scale(0.6); opacity: 0.4; }
+  60% { transform: scale(1.22); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 @keyframes hud-pop {
   from {
     opacity: 0;
@@ -303,6 +316,10 @@
     box-shadow: 0 2px 0 #8a7650;
   }
 
+  .hud-die-rolling {
+    animation: dice-roll-shake 240ms ease-in-out infinite;
+  }
+
   .hud-dice-banner {
     margin: 0 0 2px;
     font-family: "Alegreya", Georgia, serif;
@@ -311,6 +328,7 @@
     line-height: 1.1;
     order: -1;
     text-shadow: 0 1px 2px #000;
+    animation: dice-total-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @media (max-width: 899px) {
@@ -366,13 +384,13 @@
   /* Cinta/banderín horizontal que envuelve el borde izquierdo como en la referencia */
   .hud-ribbon-h {
     position: relative;
-    margin-left: -6px;
+    margin-left: -2px;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    min-width: 112px;
-    max-width: calc(100% - 44px);
-    padding: 3px 18px 3px 12px;
+    min-width: 96px;
+    max-width: calc(100% - 50px);
+    padding: 2px 16px 2px 10px;
     font-family: "Alegreya", Georgia, serif;
     font-size: 13px;
     font-weight: 800;

@@ -27,6 +27,12 @@ export interface CardGainPulse {
   gains: Partial<Record<Resource, number>>;
 }
 
+export interface CaravanTrip {
+  id: number;
+  from: [number, number];
+  to: [number, number];
+}
+
 export interface DebugActions {
   skipSetup: () => void;
   grantResources: () => void;

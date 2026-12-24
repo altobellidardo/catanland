@@ -11,11 +11,12 @@ import {
   type GameState,
   type Resource,
 } from "@catan/game-core";
-import { HEX_HEIGHT, MODEL_PATHS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
+import { axialToWorld, EDGE_DIRECTIONS, HEX_HEIGHT, HEX_RADIUS, MODEL_PATHS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { IslandScene } from "./components/IslandScene";
+import { type LightingPreset } from "./components/Ocean";
 import { GameHud, type BuildMode } from "./components/GameHud";
-import type { BannerEvent, BuildFxEvent, CardGainPulse, CollectBurst, DebugActions } from "./fx";
-import { sfx } from "./sound";
+import type { BannerEvent, BuildFxEvent, CaravanTrip, CardGainPulse, CollectBurst, DebugActions } from "./fx";
+import { ambientOcean, sfx } from "./sound";
 
 for (const url of Object.values(MODEL_PATHS)) {
   useGLTF.preload(url);
@@ -28,6 +29,50 @@ const BIOME_TO_RES: Partial<Record<string, Resource>> = {
   wheat: "wheat",
   mountain: "ore",
 };
+
+function computeCaravanRoute(
+  state: GameState,
+  fromPlayer: PlayerId,
+  toPlayer?: PlayerId
+): { from: [number, number]; to: [number, number] } {
+  const playerVertex = (pid: PlayerId): [number, number] | null => {
+    for (const [vId, b] of Object.entries(state.buildings)) {
+      if (b.owner === pid) {
+        const v = state.topology.vertices[vId];
+        if (v) return [v.x, v.z];
+      }
+    }
+    return null;
+  };
+
+  const portWorld = (port: GameState["board"]["ports"][number]): [number, number] => {
+    const [lx, lz] = axialToWorld(port.landCoord);
+    const [dx, dz] = axialToWorld(EDGE_DIRECTIONS[port.edgeIndex], 1.0);
+    const len = Math.hypot(dx, dz) || 1;
+    const dist = HEX_RADIUS * 1.02;
+    return [lx + (dx / len) * dist, lz + (dz / len) * dist];
+  };
+
+  const from = playerVertex(fromPlayer) ?? (state.board.ports[0] ? portWorld(state.board.ports[0]) : [-4.2, 0]);
+
+  if (toPlayer !== undefined) {
+    const partnerPos = playerVertex(toPlayer);
+    if (partnerPos) return { from, to: partnerPos };
+  }
+
+  // Bank trade (or fallback): travel to the nearest harbor dock
+  let bestPort: [number, number] = [4.2, 0];
+  let bestDist = Infinity;
+  for (const port of state.board.ports) {
+    const p = portWorld(port);
+    const d = Math.hypot(p[0] - from[0], p[1] - from[1]);
+    if (d > 1.0 && d < bestDist) {
+      bestDist = d;
+      bestPort = p;
+    }
+  }
+  return { from, to: bestPort };
+}
 
 function LoadingOverlay() {
   const { active, progress, item } = useProgress();
@@ -62,9 +107,11 @@ export function App() {
     createGameState(createClassicBoard(), 4, 2026)
   );
   const [buildMode, setBuildMode] = useState<BuildMode>("none");
-  const [tradePulse, setTradePulse] = useState(0);
+  const [caravanTrip, setCaravanTrip] = useState<CaravanTrip | null>(null);
   const [rollPulse, setRollPulse] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [ambientOn, setAmbientOn] = useState(false);
+  const [lighting, setLighting] = useState<LightingPreset>("day");
   const [animate, setAnimate] = useState(true);
   const [topDown, setTopDown] = useState(false);
   const [shadows, setShadows] = useState(true);
@@ -76,6 +123,12 @@ export function App() {
   const [collectBursts, setCollectBursts] = useState<CollectBurst[]>([]);
   const [buildFxList, setBuildFxList] = useState<BuildFxEvent[]>([]);
   const [cardGains, setCardGains] = useState<CardGainPulse | null>(null);
+
+  useEffect(() => {
+    if (ambientOn && !muted) ambientOcean.start();
+    else ambientOcean.stop();
+    return () => ambientOcean.stop();
+  }, [ambientOn, muted]);
 
   useEffect(() => {
     if (!toast) return;
@@ -124,10 +177,16 @@ export function App() {
 
         if (!muted) {
           if (res.events.some((e) => e.type === "GAME_WON")) sfx.win();
+          else if (res.events.some((e) => e.type === "LONGEST_ROAD_CHANGED" || e.type === "LARGEST_ARMY_CHANGED")) sfx.achievement();
           else if (res.events.some((e) => e.type === "DICE_ROLLED")) sfx.dice();
           else if (res.events.some((e) => e.type === "ROBBER_MOVED")) sfx.robber();
           else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) sfx.trade();
           else if (res.events.some((e) => e.type === "ROAD_BUILT" || e.type === "SETTLEMENT_PLACED" || e.type === "CITY_BUILT")) sfx.build();
+
+          const firstProd = res.events.find((e) => e.type === "RESOURCE_PRODUCED");
+          if (firstProd && firstProd.type === "RESOURCE_PRODUCED") {
+            setTimeout(() => sfx.collect(firstProd.resource), 260);
+          }
         }
 
         const surfaceY = HEX_HEIGHT * 0.84;
@@ -172,7 +231,12 @@ export function App() {
               });
             }
           } else if (ev.type === "BANK_TRADED" || ev.type === "PLAYER_TRADED") {
-            setTradePulse((k) => k + 1);
+            const route = computeCaravanRoute(
+              res.state,
+              ev.player,
+              ev.type === "PLAYER_TRADED" ? ev.partner : undefined
+            );
+            setCaravanTrip({ id: fxSeq.current++, ...route });
             setToast("¡Intercambio realizado!");
           } else if (ev.type === "LONGEST_ROAD_CHANGED") {
             showBanner(
@@ -382,7 +446,12 @@ export function App() {
 
       testCaravan: () => {
         if (!muted) sfx.trade();
-        setTradePulse((k) => k + 1);
+        setGame((prev) => {
+          const other = ((prev.currentPlayer + 1) % prev.players.length) as PlayerId;
+          const route = computeCaravanRoute(prev, prev.currentPlayer, other);
+          setCaravanTrip({ id: fxSeq.current++, ...route });
+          return prev;
+        });
       },
 
       forceWin: () => {
@@ -418,11 +487,12 @@ export function App() {
             buildMode={buildMode}
             onCommand={handleCommand}
             onClearMode={handleClearMode}
-            tradePulse={tradePulse}
+            caravanTrip={caravanTrip}
             rollPulse={rollPulse}
             animate={animate}
             topDown={topDown}
             shadows={shadows}
+            lighting={lighting}
             fpsRef={fpsRef}
             collectBursts={collectBursts}
             buildFxList={buildFxList}
@@ -446,7 +516,12 @@ export function App() {
         setShadows={setShadows}
         muted={muted}
         setMuted={setMuted}
+        ambientOn={ambientOn}
+        setAmbientOn={setAmbientOn}
+        lighting={lighting}
+        setLighting={setLighting}
         fpsRef={fpsRef}
+        rollPulse={rollPulse}
         toast={toast}
         banner={banner}
         cardGains={cardGains}

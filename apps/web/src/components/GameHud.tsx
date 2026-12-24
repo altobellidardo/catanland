@@ -8,6 +8,7 @@ import {
 } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import type { BannerEvent, CardGainPulse, DebugActions } from "../fx";
+import type { LightingPreset } from "./Ocean";
 
 export type BuildMode = "none" | "road" | "settlement" | "city";
 
@@ -163,7 +164,12 @@ export interface GameHudProps {
   setShadows: (fn: (v: boolean) => boolean) => void;
   muted: boolean;
   setMuted: (fn: (v: boolean) => boolean) => void;
+  ambientOn: boolean;
+  setAmbientOn: (fn: (v: boolean) => boolean) => void;
+  lighting: LightingPreset;
+  setLighting: (preset: LightingPreset) => void;
   fpsRef: RefObject<HTMLSpanElement | null>;
+  rollPulse: number;
   toast: string | null;
   banner: BannerEvent | null;
   cardGains: CardGainPulse | null;
@@ -184,7 +190,12 @@ export function GameHud({
   setShadows,
   muted,
   setMuted,
+  ambientOn,
+  setAmbientOn,
+  lighting,
+  setLighting,
   fpsRef,
+  rollPulse,
   toast,
   banner,
   cardGains,
@@ -194,7 +205,9 @@ export function GameHud({
   const [showSettings, setShowSettings] = useState(false);
   const [showMobilePlayers, setShowMobilePlayers] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
-  const [showFps, setShowFps] = useState(true);
+  const [showFps, setShowFps] = useState(false);
+  const [isRollingDice, setIsRollingDice] = useState(false);
+  const [rollingFaces, setRollingFaces] = useState<[number, number]>([1, 6]);
   const [showBuildMenu, setShowBuildMenu] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
@@ -225,6 +238,26 @@ export function GameHud({
 
   useFocusTrap(discardModalRef, game.phase === "discard_resources" && pendingPlayerEntry !== undefined);
   useFocusTrap(victoryModalRef, game.phase === "finished" && game.winner !== null);
+
+  /* Top-bar dice rolling animation synchronized with 3D dice tumble */
+  useEffect(() => {
+    if (rollPulse === 0) return;
+    setIsRollingDice(true);
+    const interval = setInterval(() => {
+      setRollingFaces([
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1,
+      ]);
+    }, 85);
+    const done = setTimeout(() => {
+      clearInterval(interval);
+      setIsRollingDice(false);
+    }, 680);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(done);
+    };
+  }, [rollPulse]);
 
   /* Close popovers on Escape or click-outside */
   useEffect(() => {
@@ -337,7 +370,7 @@ export function GameHud({
       <div
         key={p.id}
         data-active={isTurn}
-        className="hud-player-card pointer-events-auto px-4 py-3"
+        className="hud-player-card pointer-events-auto py-3 pr-6 pl-4"
       >
         <div className="flex items-center justify-between gap-2">
           <span
@@ -413,16 +446,25 @@ export function GameHud({
             </div>
           </div>
 
-          {/* Medallón central de dados */}
+          {/* Medallón central de dados (ancho/alto reservados para evitar CLS) */}
           <div className="flex justify-center">
-            <div className="hud-medallion">
-              {game.lastRoll ? (
+            <div className="hud-medallion min-h-[44px] min-w-[54px]">
+              {isRollingDice ? (
+                <>
+                  <div className="hud-dice tabular-nums">
+                    <span className="hud-die hud-die-rolling">{rollingFaces[0]}</span>
+                    <span className="hud-die hud-die-rolling">{rollingFaces[1]}</span>
+                  </div>
+                  <span className="hud-dice-banner text-hud-amber">…</span>
+                </>
+              ) : game.lastRoll ? (
                 <>
                   <div className="hud-dice tabular-nums">
                     <span className="hud-die">{game.lastRoll.die1}</span>
                     <span className="hud-die">{game.lastRoll.die2}</span>
                   </div>
                   <span
+                    key={rollPulse}
                     className={`hud-dice-banner ${
                       game.lastRoll.total === 6 || game.lastRoll.total === 8
                         ? "text-hud-coral"
@@ -435,8 +477,8 @@ export function GameHud({
                   </span>
                 </>
               ) : (
-                <span className="font-display whitespace-nowrap text-xs font-semibold text-hud-muted">
-                  Sin tirada
+                <span className="font-display text-lg font-extrabold text-hud-muted/75" aria-label="Sin tirada">
+                  X
                 </span>
               )}
             </div>
@@ -555,7 +597,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Configuraciones"
-          className="hud-panel hud-scroll fixed top-16 right-3 z-30 flex w-72 flex-col gap-2.5 px-6 py-5 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll fixed top-16 right-3 z-30 flex w-80 flex-col gap-2.5 px-8 py-6 text-xs min-[900px]:top-24"
         >
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
@@ -578,7 +620,7 @@ export function GameHud({
                 type="button"
                 aria-pressed={animate}
                 onClick={() => setAnimate((v) => !v)}
-                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                   animate ? "hud-btn-active-amber" : ""
                 }`}
               >
@@ -592,11 +634,32 @@ export function GameHud({
                 type="button"
                 aria-pressed={topDown}
                 onClick={() => setTopDown((v) => !v)}
-                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                   topDown ? "hud-btn-active-teal" : ""
                 }`}
               >
                 {topDown ? "Cenital" : "Orbital"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Iluminación</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setLighting(
+                    lighting === "day" ? "sunset" : lighting === "sunset" ? "night" : "day"
+                  )
+                }
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
+                  lighting === "sunset"
+                    ? "hud-btn-active-amber"
+                    : lighting === "night"
+                      ? "hud-btn-active-teal"
+                      : ""
+                }`}
+              >
+                {lighting === "day" ? "Mediodía" : lighting === "sunset" ? "Atardecer" : "Noche"}
               </button>
             </div>
 
@@ -606,7 +669,7 @@ export function GameHud({
                 type="button"
                 aria-pressed={shadows}
                 onClick={() => setShadows((v) => !v)}
-                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                   shadows ? "hud-btn-active-leaf" : ""
                 }`}
               >
@@ -620,11 +683,25 @@ export function GameHud({
                 type="button"
                 aria-pressed={!muted}
                 onClick={() => setMuted((v) => !v)}
-                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                   !muted ? "hud-btn-active-amber" : ""
                 }`}
               >
                 {muted ? "Silenciado" : "ON"}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Ambiente mar</span>
+              <button
+                type="button"
+                aria-pressed={ambientOn}
+                onClick={() => setAmbientOn((v) => !v)}
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
+                  ambientOn ? "hud-btn-active-teal" : ""
+                }`}
+              >
+                {ambientOn ? "ON" : "OFF"}
               </button>
             </div>
 
@@ -634,7 +711,7 @@ export function GameHud({
                 type="button"
                 aria-pressed={showFps}
                 onClick={() => setShowFps((v) => !v)}
-                className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                   showFps ? "hud-btn-active-amber" : ""
                 }`}
               >
@@ -652,7 +729,7 @@ export function GameHud({
                     setShowDebug((v) => !v);
                     setShowSettings(false);
                   }}
-                  className={`hud-btn cursor-pointer px-2.5 py-1 text-xs ${
+                  className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
                     showDebug ? "hud-btn-active-teal" : ""
                   }`}
                 >
@@ -683,7 +760,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Panel de debuggeo"
-          className="hud-panel hud-scroll fixed right-3 bottom-32 z-30 flex w-80 flex-col gap-2 px-6 py-5 text-xs"
+          className="hud-panel hud-scroll fixed right-3 bottom-32 z-30 flex w-84 flex-col gap-2 px-8 py-6 text-xs"
         >
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-sky uppercase">
@@ -787,9 +864,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Costos de construcción"
-          className="hud-panel hud-scroll fixed top-16 right-3 z-30 w-72 px-6 py-5 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll fixed top-16 right-3 z-30 w-88 px-8 py-6 text-xs min-[900px]:top-24"
         >
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
               Costos de construcción
             </span>
@@ -802,7 +879,7 @@ export function GameHud({
               <IconClose />
             </button>
           </div>
-          <div className="flex flex-col gap-2 text-hud-warm">
+          <div className="flex flex-col gap-2.5 text-hud-warm">
             {[
               { name: "Camino", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }] },
               {
@@ -825,17 +902,20 @@ export function GameHud({
               },
             ].map((row) => (
               <div key={row.name} className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{row.name}</span>
+                <span className="text-sm font-bold">{row.name}</span>
                 <div className="flex items-center gap-1.5">
                   {row.items.map((it) => (
                     <span
                       key={it.r}
-                      className="font-num inline-flex items-center gap-0.5 rounded-md border border-white/10 bg-hud-deep/75 px-1.5 py-0.5 text-xs font-bold"
+                      title={RESOURCE_META[it.r as Resource].label}
+                      className="font-num inline-flex items-center gap-1 rounded-lg border border-hud-brass/45 bg-hud-deep/85 px-2 py-1 text-sm font-extrabold text-hud-cream"
                     >
                       <img
                         src={`/ui/icons/${it.r}.webp`}
                         alt={RESOURCE_META[it.r as Resource].label}
-                        className="h-4 w-4 object-contain"
+                        width={24}
+                        height={24}
+                        className="h-6 w-6 object-contain drop-shadow"
                       />
                       {it.n}
                     </span>
@@ -853,7 +933,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Comercio activo"
-          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-80 flex-col gap-2.5 px-6 py-5 text-xs"
+          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-84 flex-col gap-2.5 px-8 py-6 text-xs"
         >
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold text-hud-gold uppercase">
@@ -1311,7 +1391,9 @@ export function GameHud({
             game.phase === "setup_road" ||
             game.phase === "move_robber") && (
             <div className="hud-panel hud-corners rounded-2xl px-4 py-2.5 text-xs font-bold text-hud-amber">
-              Hacé click en el tablero
+              {game.phase === "move_robber"
+                ? "Elegí dónde mover el ladrón"
+                : "Hacé click en el tablero"}
             </div>
           )}
         </div>

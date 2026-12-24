@@ -10,7 +10,8 @@ import {
 } from "@catan/shared";
 import type { GameCommand, GameState, Resource } from "@catan/game-core";
 import type { BuildMode } from "./GameHud";
-import type { BuildFxEvent, CollectBurst } from "../fx";
+import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
+import { ChimneySmoke } from "./HexTiles";
 import { PlacedModel, useMergedModel } from "./ModelHelpers";
 
 /* Geometrías y materiales compartidos para targets, tokens y efectos */
@@ -21,6 +22,7 @@ const _vertexTargetGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.2, 8);
 const _edgeTargetGeo = new THREE.BoxGeometry(0.26, 0.14, 1.25);
 const _hoverTargetMat = new THREE.MeshBasicMaterial({ color: "#f5d896", transparent: true, opacity: 0.92 });
 const _dustPuffGeo = new THREE.IcosahedronGeometry(0.11, 0);
+const _hexFlashGeo = new THREE.RingGeometry(1.12, 1.44, 6);
 
 const _playerTargetMats = new Map<number, { vertex: THREE.MeshBasicMaterial; edge: THREE.MeshBasicMaterial }>();
 function getPlayerTargetMats(playerId: number) {
@@ -332,6 +334,116 @@ function DustPuffRing({ pos }: { pos: [number, number, number] }) {
   );
 }
 
+/** Golden pulsing hex-rim flash when a hex produces resources. */
+function HexProduceFlash({ position }: { position: [number, number, number] }) {
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+  const elapsed = useRef(0);
+  const done = useRef(false);
+
+  useFrame((_, rawDelta) => {
+    if (done.current || !matRef.current || !meshRef.current) return;
+    elapsed.current += Math.min(rawDelta, 0.05);
+    const t = elapsed.current / 1.15;
+    if (t >= 1) {
+      done.current = true;
+      meshRef.current.visible = false;
+      return;
+    }
+    const pulse = Math.sin(t * Math.PI);
+    matRef.current.opacity = pulse * 0.72;
+    meshRef.current.scale.setScalar(0.95 + t * 0.12);
+  });
+
+  return (
+    <mesh
+      ref={meshRef}
+      position={[position[0], position[1] + 0.06, position[2]]}
+      rotation={[-Math.PI / 2, 0, Math.PI / 6]}
+      geometry={_hexFlashGeo}
+      renderOrder={9}
+    >
+      <meshBasicMaterial
+        ref={matRef}
+        color="#ffe27a"
+        transparent
+        opacity={0}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+/** Robber that leaps in a smooth parabolic arc when moved, and gently looks around while idle. */
+function AnimatedRobber({
+  targetPos,
+  animate,
+}: {
+  targetPos: [number, number, number];
+  animate: boolean;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const fromPos = useRef<[number, number, number]>(targetPos);
+  const currTarget = useRef<[number, number, number]>(targetPos);
+  const progress = useRef(1);
+
+  if (
+    targetPos[0] !== currTarget.current[0] ||
+    targetPos[1] !== currTarget.current[1] ||
+    targetPos[2] !== currTarget.current[2]
+  ) {
+    fromPos.current = groupRef.current
+      ? [groupRef.current.position.x, groupRef.current.position.y, groupRef.current.position.z]
+      : currTarget.current;
+    currTarget.current = targetPos;
+    progress.current = 0;
+  }
+
+  useFrame(({ clock }, rawDelta) => {
+    if (!groupRef.current) return;
+
+    if (progress.current < 1) {
+      progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 1.9);
+      const t = progress.current;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const [fx, fy, fz] = fromPos.current;
+      const [tx, ty, tz] = currTarget.current;
+      const arcY = Math.sin(t * Math.PI) * 1.75;
+      groupRef.current.position.set(
+        THREE.MathUtils.lerp(fx, tx, ease),
+        THREE.MathUtils.lerp(fy, ty, ease) + arcY,
+        THREE.MathUtils.lerp(fz, tz, ease)
+      );
+      groupRef.current.rotation.set(0, 0.25 + (1 - ease) * Math.PI * 1.5, 0);
+      groupRef.current.scale.set(1, 1, 1);
+      return;
+    }
+
+    if (!animate) return;
+
+    // Subtle bandit idle: breathing + glancing side-to-side + slight cloak sway
+    const t = clock.getElapsedTime();
+    const [tx, ty, tz] = currTarget.current;
+    const breathe = 1 + Math.sin(t * 2.2) * 0.028;
+    const lookAround = Math.sin(t * 0.75) * 0.38 + Math.sin(t * 1.9) * 0.06;
+    const sway = Math.sin(t * 1.15) * 0.032;
+
+    groupRef.current.position.set(tx, ty, tz);
+    groupRef.current.rotation.set(0, 0.25 + lookAround, sway);
+    groupRef.current.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
+  });
+
+  return (
+    <group ref={groupRef} position={targetPos} rotation={[0, 0.25, 0]}>
+      <PlacedModel
+        url={MODEL_PATHS.robber}
+        scale={0.44}
+        doubleSidedMats={["Robber_Cloak"]}
+      />
+    </group>
+  );
+}
+
 /** Floating +1/+2 resource sprite rising above a producing hex. */
 function FloatingResourceSprite({
   position,
@@ -374,36 +486,74 @@ function FloatingResourceSprite({
   );
 }
 
-/** Animated merchant caravan gliding across the island whenever a trade executes. */
-export function TradeCaravan({ pulseKey }: { pulseKey: number }) {
+/** Animated merchant caravan travelling from settlement to partner/harbor with smooth pop-in/out + dust. */
+export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
   const ref = useRef<THREE.Group>(null);
   const cartObj = useMergedModel(MODEL_PATHS.cart);
   const progress = useRef(1);
-  const lastKey = useRef(pulseKey);
+  const lastId = useRef<number>(0);
+
+  const curve = useMemo(() => {
+    if (!trip) return null;
+    const [fx, fz] = trip.from;
+    const [tx, tz] = trip.to;
+    const mx = (fx + tx) * 0.5;
+    const mz = (fz + tz) * 0.5;
+    const dx = tx - fx;
+    const dz = tz - fz;
+    const len = Math.hypot(dx, dz) || 1;
+    // Gentle lateral bow so the cart curves naturally across the island
+    const bow = Math.min(1.6, len * 0.22);
+    const cx = mx - (dz / len) * bow;
+    const cz = mz + (dx / len) * bow;
+    return { fx, fz, cx, cz, tx, tz };
+  }, [trip]);
 
   useFrame((_, rawDelta) => {
-    if (pulseKey !== lastKey.current && pulseKey > 0) {
-      lastKey.current = pulseKey;
+    if (trip && trip.id !== lastId.current) {
+      lastId.current = trip.id;
       progress.current = 0;
     }
-    if (!ref.current) return;
+    if (!ref.current || !curve) return;
     if (progress.current >= 1) {
       ref.current.visible = false;
       return;
     }
-    progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 0.65);
+    progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 0.52);
     const p = progress.current;
+    const inv = 1 - p;
+
+    // Quadratic Bezier position & tangent
+    const x = inv * inv * curve.fx + 2 * inv * p * curve.cx + p * p * curve.tx;
+    const z = inv * inv * curve.fz + 2 * inv * p * curve.cz + p * p * curve.tz;
+    const dx = 2 * inv * (curve.cx - curve.fx) + 2 * p * (curve.tx - curve.cx);
+    const dz = 2 * inv * (curve.cz - curve.fz) + 2 * p * (curve.tz - curve.cz);
+
+    // Smooth pop-in (0..0.15) and shrink-out (0.85..1.0)
+    let scaleFactor = 1;
+    if (p < 0.15) {
+      const t = p / 0.15;
+      scaleFactor = 1 - Math.pow(1 - t, 3);
+    } else if (p > 0.85) {
+      const t = (1 - p) / 0.15;
+      scaleFactor = t * t;
+    }
+
+    const y = HEX_HEIGHT * 0.9 + Math.abs(Math.sin(p * Math.PI * 10)) * 0.04 * scaleFactor;
     ref.current.visible = true;
-    const x = THREE.MathUtils.lerp(-4.2, 4.2, p);
-    const z = Math.sin(p * Math.PI) * 1.6;
-    const y = HEX_HEIGHT * 0.92 + Math.abs(Math.sin(p * Math.PI * 10)) * 0.05;
     ref.current.position.set(x, y, z);
-    ref.current.rotation.y = Math.PI / 2 - Math.cos(p * Math.PI) * 0.35;
+    ref.current.scale.setScalar(Math.max(0.001, 0.44 * scaleFactor));
+    ref.current.rotation.y = Math.atan2(dx, dz);
   });
 
+  const surfaceY = HEX_HEIGHT * 0.84;
+
   return (
-    <group ref={ref} scale={0.44} visible={false}>
-      <primitive object={cartObj} />
+    <group>
+      <group ref={ref} scale={0.44} visible={false}>
+        <primitive object={cartObj} />
+      </group>
+      {trip && <DustPuffRing key={`caravan-start-${trip.id}`} pos={[trip.from[0], surfaceY, trip.from[1]]} />}
     </group>
   );
 }
@@ -413,17 +563,19 @@ export function InteractiveBoardOverlay({
   buildMode,
   onCommand,
   onClearMode,
-  tradePulse,
+  caravanTrip,
   collectBursts,
   buildFxList,
+  animate,
 }: {
   game: GameState;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
-  tradePulse: number;
+  caravanTrip: CaravanTrip | null;
   collectBursts: CollectBurst[];
   buildFxList: BuildFxEvent[];
+  animate: boolean;
 }) {
   const [hoverVertex, setHoverVertex] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
@@ -463,38 +615,38 @@ export function InteractiveBoardOverlay({
         />
       ))}
 
-      <TradeCaravan pulseKey={tradePulse} />
+      <TradeCaravan trip={caravanTrip} />
 
-      {/* Robber positioned on clear ground per biome (never clips inside mountain peaks) */}
+      {/* Robber positioned on clear ground per biome, leaping in an arc when moved */}
       {(() => {
         const hex = game.board.hexes.find((h) => h.id === game.robberHexId);
         if (!hex) return null;
         const [rx, rz] = axialToWorld(hex.coord);
         const [ox, oz] = ROBBER_BIOME_OFFSET[hex.biome];
-        return (
-          <PlacedModel
-            url={MODEL_PATHS.robber}
-            position={[rx + ox, surfaceY, rz + oz]}
-            scale={0.44}
-            rotation={[0, 0.25, 0]}
-            doubleSidedMats={["Robber_Cloak"]}
-          />
-        );
+        return <AnimatedRobber targetPos={[rx + ox, surfaceY, rz + oz]} animate={animate} />;
       })()}
 
-      {/* Buildings with drop-in animation */}
+      {/* Buildings with drop-in animation + gentle smoke on cities */}
       {Object.entries(game.buildings).map(([vId, b]) => {
         const v = game.topology.vertices[vId];
         if (!v) return null;
         return (
-          <DropInPiece
-            key={`${vId}-${b.type}`}
-            url={b.type === "city" ? MODEL_PATHS.city : MODEL_PATHS.settlement}
-            position={[v.x, surfaceY, v.z]}
-            scale={0.42}
-            playerHex={PLAYER_COLORS[b.owner].hex}
-            animateDrop={recentFxTargets.has(vId)}
-          />
+          <group key={`${vId}-${b.type}`}>
+            <DropInPiece
+              url={b.type === "city" ? MODEL_PATHS.city : MODEL_PATHS.settlement}
+              position={[v.x, surfaceY, v.z]}
+              scale={0.42}
+              playerHex={PLAYER_COLORS[b.owner].hex}
+              animateDrop={recentFxTargets.has(vId)}
+            />
+            {b.type === "city" && (
+              <ChimneySmoke
+                position={[v.x, surfaceY + 0.72, v.z]}
+                animate={animate}
+                phaseOffset={v.x * 0.37}
+              />
+            )}
+          </group>
         );
       })}
 
@@ -523,18 +675,20 @@ export function InteractiveBoardOverlay({
         <DustPuffRing key={fx.id} pos={fx.pos} />
       ))}
 
-      {/* Floating +1/+2 resource sprites on producing hexes */}
+      {/* Floating +1/+2 resource sprites + golden hex flash on producing hexes */}
       {collectBursts.map((burst) => {
         const hex = game.board.hexes.find((h) => h.id === burst.hexId);
         if (!hex) return null;
         const [hx, hz] = axialToWorld(hex.coord);
         return (
-          <FloatingResourceSprite
-            key={burst.id}
-            position={[hx, surfaceY, hz]}
-            resource={burst.resource}
-            amount={burst.amount}
-          />
+          <group key={burst.id}>
+            <HexProduceFlash position={[hx, surfaceY, hz]} />
+            <FloatingResourceSprite
+              position={[hx, surfaceY, hz]}
+              resource={burst.resource}
+              amount={burst.amount}
+            />
+          </group>
         );
       })}
 

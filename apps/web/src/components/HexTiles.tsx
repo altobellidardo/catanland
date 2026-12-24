@@ -21,10 +21,57 @@ const _mountainConeGeo = new THREE.ConeGeometry(0.94, 1.5, 6);
 const _mountainSnowGeo = new THREE.ConeGeometry(0.34, 0.5, 6);
 const _dockPostGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.56, 6);
 const _portBadgeGeo = new THREE.CircleGeometry(0.42, 20);
+const _smokeGeo = new THREE.IcosahedronGeometry(0.08, 0);
 
 const _mountainMat = new THREE.MeshStandardMaterial({ color: "#737270", roughness: 0.94, flatShading: true });
 const _snowMat = new THREE.MeshStandardMaterial({ color: "#f2efe8", roughness: 0.85, flatShading: true });
 const _dockPostMat = new THREE.MeshStandardMaterial({ color: "#5c402b", roughness: 0.9, flatShading: true });
+const _smokeMat = new THREE.MeshStandardMaterial({ color: "#d8d4cc", roughness: 1, transparent: true, opacity: 0.52, depthWrite: false });
+
+/** Subtle looping chimney smoke puffs (used on mountain forges and cities). */
+export const ChimneySmoke = memo(function ChimneySmoke({
+  position,
+  animate = true,
+  phaseOffset = 0,
+}: {
+  position: [number, number, number];
+  animate?: boolean;
+  phaseOffset?: number;
+}) {
+  const puffs = useRef<Array<THREE.Mesh | null>>([]);
+
+  useFrame(({ clock }) => {
+    if (!animate) return;
+    const t = clock.getElapsedTime() * 0.42 + phaseOffset;
+    for (let i = 0; i < 3; i++) {
+      const m = puffs.current[i];
+      if (!m) continue;
+      const p = (t + i / 3) % 1;
+      m.position.set(
+        Math.sin(p * Math.PI * 2 + i) * 0.06,
+        p * 0.72,
+        Math.cos(p * Math.PI * 2 + i) * 0.05
+      );
+      const s = 0.45 + Math.sin(p * Math.PI) * 0.95;
+      m.scale.setScalar(s);
+    }
+  });
+
+  return (
+    <group position={position}>
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            puffs.current[i] = el;
+          }}
+          geometry={_smokeGeo}
+          material={_smokeMat}
+        />
+      ))}
+    </group>
+  );
+});
 
 const _biomeMats = new Map<HexTile["biome"], { rim: THREE.MeshStandardMaterial; top: THREE.MeshStandardMaterial }>();
 function getBiomeMaterials(biome: HexTile["biome"]) {
@@ -192,6 +239,7 @@ function HexDecor({ tile, animate }: { tile: HexTile; animate: boolean }) {
         <mesh position={[-0.14, 1.26, -0.32]} geometry={_mountainSnowGeo} material={_snowMat} castShadow />
         <PlacedModel url={MODEL_PATHS.rockB} position={[-0.66, 0, 0.58]} scale={0.44} />
         <PlacedModel url={MODEL_PATHS.forge} position={[0.58, 0, 0.48]} scale={0.34} rotation={[0, -0.5, 0]} />
+        <ChimneySmoke position={[0.58, 0.58, 0.48]} animate={animate} phaseOffset={seed * 0.13} />
       </group>
     );
   }
