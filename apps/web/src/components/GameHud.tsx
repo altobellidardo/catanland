@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   COSTS,
   totalCards,
+  type DevCardKind,
   type GameCommand,
   type GameState,
   type Resource,
@@ -27,6 +28,43 @@ const RESOURCE_META: Record<Resource, { label: string; short: string }> = {
 };
 
 const RESOURCE_LIST: Resource[] = ["wood", "clay", "sheep", "wheat", "ore"];
+
+const DEV_CARD_META: Record<DevCardKind, { name: string; desc: string; playable: boolean }> = {
+  knight: { name: "Caballero", desc: "Mové el ladrón y suma para Mayor ejército", playable: true },
+  year_of_plenty: { name: "Año de abundancia", desc: "Elegí 2 recursos gratis del banco", playable: true },
+  monopoly: { name: "Monopolio", desc: "Llevate todo de 1 recurso de los rivales", playable: true },
+  road_building: { name: "2 Caminos", desc: "Construí 2 caminos gratis en tu red", playable: true },
+  victory_point: { name: "Punto de Victoria", desc: "+1 PV permanente (pasiva)", playable: false },
+};
+
+const DEV_CARD_ORDER: DevCardKind[] = [
+  "knight",
+  "year_of_plenty",
+  "monopoly",
+  "road_building",
+  "victory_point",
+];
+
+function findTwoLegalRoadEdges(state: GameState, player: PlayerId): string[] {
+  const picked: string[] = [];
+  const tempRoads = { ...state.roads };
+  for (let step = 0; step < 2; step++) {
+    const candidate = Object.values(state.topology.edges).find((edge) => {
+      if (tempRoads[edge.id] !== undefined) return false;
+      return edge.vertices.some((vId) => {
+        const b = state.buildings[vId];
+        if (b?.owner === player) return true;
+        if (b && b.owner !== player) return false;
+        const v = state.topology.vertices[vId];
+        return v?.edgeIds.some((eid) => tempRoads[eid] === player) ?? false;
+      });
+    });
+    if (!candidate) break;
+    picked.push(candidate.id);
+    tempRoads[candidate.id] = player;
+  }
+  return picked;
+}
 
 const PHASE_LABEL: Record<GameState["phase"], string> = {
   setup_settlement: "Colocá un poblado inicial",
@@ -134,6 +172,15 @@ function IconCrown({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
+function IconCameraReset({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v5h5" />
+    </svg>
+  );
+}
+
 function IconRoad({ className = "h-3 w-3" }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" className={className} aria-hidden="true">
@@ -162,6 +209,7 @@ export interface GameHudProps {
   setAnimate: (fn: (v: boolean) => boolean) => void;
   topDown: boolean;
   setTopDown: (fn: (v: boolean) => boolean) => void;
+  onResetCamera: () => void;
   shadows: boolean;
   setShadows: (fn: (v: boolean) => boolean) => void;
   muted: boolean;
@@ -175,6 +223,7 @@ export interface GameHudProps {
   toast: string | null;
   banner: BannerEvent | null;
   cardGains: CardGainPulse | null;
+  devReveal: { id: number; card: DevCardKind } | null;
   debugActions: DebugActions;
 }
 
@@ -190,6 +239,7 @@ export function GameHud({
   setAnimate,
   topDown,
   setTopDown,
+  onResetCamera,
   shadows,
   setShadows,
   muted,
@@ -203,6 +253,7 @@ export function GameHud({
   toast,
   banner,
   cardGains,
+  devReveal,
   debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
@@ -213,11 +264,54 @@ export function GameHud({
   const [isRollingDice, setIsRollingDice] = useState(false);
   const [rollingFaces, setRollingFaces] = useState<[number, number]>([1, 6]);
   const [showBuildMenu, setShowBuildMenu] = useState(false);
+  const [showDevMenu, setShowDevMenu] = useState(false);
+  const [yopRes1, setYopRes1] = useState<Resource>("wheat");
+  const [yopRes2, setYopRes2] = useState<Resource>("ore");
+  const [monoRes, setMonoRes] = useState<Resource>("wood");
   const [showTrade, setShowTrade] = useState(false);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
   const [partnerId, setPartnerId] = useState<PlayerId>(1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
+  const [giveOffer, setGiveOffer] = useState<Record<Resource, number>>({
+    wood: 0,
+    clay: 0,
+    sheep: 0,
+    wheat: 0,
+    ore: 0,
+  });
+  const [receiveOffer, setReceiveOffer] = useState<Record<Resource, number>>({
+    wood: 0,
+    clay: 0,
+    sheep: 0,
+    wheat: 0,
+    ore: 0,
+  });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const canFullscreen =
+    typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!canFullscreen) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    if (!showTrade) {
+      setGiveOffer({ wood: 0, clay: 0, sheep: 0, wheat: 0, ore: 0 });
+      setReceiveOffer({ wood: 0, clay: 0, sheep: 0, wheat: 0, ore: 0 });
+    }
+  }, [showTrade]);
 
   const [discardPick, setDiscardPick] = useState<Record<Resource, number>>({
     wood: 0,
@@ -278,6 +372,7 @@ export function GameHud({
         showMobilePlayers ||
         showTrade ||
         showBuildMenu ||
+        showDevMenu ||
         buildMode !== "none"
       ) {
         setShowCosts(false);
@@ -285,6 +380,7 @@ export function GameHud({
         setShowMobilePlayers(false);
         setShowTrade(false);
         setShowBuildMenu(false);
+        setShowDevMenu(false);
         setBuildMode("none");
       }
     };
@@ -300,6 +396,7 @@ export function GameHud({
       if (showMobilePlayers) setShowMobilePlayers(false);
       if (showTrade) setShowTrade(false);
       if (showBuildMenu) setShowBuildMenu(false);
+      if (showDevMenu) setShowDevMenu(false);
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -308,7 +405,7 @@ export function GameHud({
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [showCosts, showSettings, showMobilePlayers, showTrade, showBuildMenu, buildMode, setBuildMode]);
+  }, [showCosts, showSettings, showMobilePlayers, showTrade, showBuildMenu, showDevMenu, buildMode, setBuildMode]);
 
   const active = game.players[game.currentPlayer];
   const activeColor = PLAYER_COLORS[game.currentPlayer];
@@ -323,6 +420,8 @@ export function GameHud({
   const canAnyBuild = canRoad || canSettlement || canCity;
 
   const totalPicked = RESOURCE_LIST.reduce((acc, r) => acc + discardPick[r], 0);
+  const totalGiveOffer = RESOURCE_LIST.reduce((acc, r) => acc + giveOffer[r], 0);
+  const totalReceiveOffer = RESOURCE_LIST.reduce((acc, r) => acc + receiveOffer[r], 0);
 
   const handleDiscardAuto = (playerId: PlayerId, required: number) => {
     const hand = { ...game.players[playerId].resources };
@@ -375,7 +474,7 @@ export function GameHud({
       <div
         key={p.id}
         data-active={isTurn}
-        className="hud-player-card pointer-events-auto py-3 pr-6 pl-4"
+        className="hud-player-card pointer-events-auto py-3 pr-8 pl-4 sm:pr-6"
       >
         <div className="flex items-center justify-between gap-2">
           <span
@@ -435,7 +534,7 @@ export function GameHud({
   return (
     <>
       {/* TOP BAR ILUSTRADA */}
-      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-2 sm:px-3">
+      <header className="pointer-events-none fixed top-0 right-0 left-0 z-20 flex justify-center px-[max(0.5rem,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] pl-[max(0.5rem,env(safe-area-inset-left))] sm:px-3">
         <div className="hud-topbar pointer-events-auto">
           {/* Turno */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
@@ -501,7 +600,7 @@ export function GameHud({
               onClick={toggleMobilePlayers}
               aria-expanded={showMobilePlayers}
               aria-label="Puntaje de jugadores"
-              className={`hud-btn inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs sm:hidden ${
+              className={`hud-btn hud-landscape-show inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs sm:hidden ${
                 showMobilePlayers ? "hud-btn-active-amber" : ""
               }`}
             >
@@ -568,36 +667,44 @@ export function GameHud({
         </div>
       )}
 
+      {/* DEV CARD REVEAL POPUP (cuando comprás una carta de desarrollo) */}
+      {devReveal && (
+        <div
+          key={devReveal.id}
+          className="pointer-events-none fixed top-1/2 left-1/2 z-35 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
+        >
+          <div className="hud-card-collected overflow-hidden rounded-xl border-2 border-hud-amber bg-hud-card shadow-2xl">
+            <img
+              src={`/ui/dev/${devReveal.card}.webp`}
+              alt={DEV_CARD_META[devReveal.card].name}
+              width={128}
+              height={196}
+              className="h-[196px] w-[128px] object-cover"
+            />
+          </div>
+          <span className="hud-panel rounded-full px-3.5 py-1 font-display text-xs font-extrabold tracking-wide text-hud-cream uppercase">
+            {DEV_CARD_META[devReveal.card].name}
+          </span>
+        </div>
+      )}
+
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
         aria-label="Puntaje de jugadores"
-        className="pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-2.5 sm:flex min-[900px]:top-24"
+        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-2.5 sm:flex min-[900px]:top-24"
       >
         {game.players.map(renderPlayerCard)}
       </aside>
 
-      {/* MOBILE PLAYERS POPOVER (<640px) */}
+      {/* MOBILE / LANDSCAPE PLAYERS FLOATING PLAQUES (sin pergamino ni botón X) */}
       {showMobilePlayers && (
         <div
           data-hud-popover="true"
           role="region"
           aria-label="Puntaje de jugadores"
-          className="hud-panel hud-scroll fixed top-16 right-2 left-2 z-30 flex flex-col gap-2 px-5 py-4 sm:hidden"
+          className="fixed top-[calc(env(safe-area-inset-top)+3.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-30 flex w-44 max-w-[74vw] flex-col gap-2"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
-              Jugadores
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowMobilePlayers(false)}
-              aria-label="Cerrar jugadores"
-              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
-            >
-              <IconClose />
-            </button>
-          </div>
-          <div className="flex flex-col gap-2">{game.players.map(renderPlayerCard)}</div>
+          {game.players.map(renderPlayerCard)}
         </div>
       )}
 
@@ -607,7 +714,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Configuraciones"
-          className="hud-panel hud-scroll fixed top-16 right-3 z-30 flex w-80 flex-col gap-2.5 px-8 py-6 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 flex max-h-[calc(100dvh-5.5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 overflow-y-auto px-10 py-8 text-xs min-[900px]:top-24"
         >
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
@@ -714,6 +821,22 @@ export function GameHud({
                 {ambientOn ? "ON" : "OFF"}
               </button>
             </div>
+
+            {canFullscreen && (
+              <div className="flex items-center justify-between gap-2">
+                <span>Pantalla completa</span>
+                <button
+                  type="button"
+                  aria-pressed={isFullscreen}
+                  onClick={toggleFullscreen}
+                  className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
+                    isFullscreen ? "hud-btn-active-teal" : ""
+                  }`}
+                >
+                  {isFullscreen ? "Activa" : "Activar"}
+                </button>
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-2">
               <span>Contador FPS</span>
@@ -874,7 +997,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Costos de construcción"
-          className="hud-panel hud-scroll fixed top-16 right-3 z-30 w-88 px-8 py-6 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 max-h-[calc(100dvh-5.5rem)] w-[min(23rem,calc(100vw-1.5rem))] overflow-y-auto px-10 py-8 text-xs min-[900px]:top-24"
         >
           <div className="mb-3 flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
@@ -937,13 +1060,185 @@ export function GameHud({
         </div>
       )}
 
+      {/* DEV CARDS POPOVER (comprar + ver y jugar cartas de desarrollo) */}
+      {showDevMenu && (game.phase === "main" || game.phase === "roll_dice") && !isBotTurn && (
+        <div
+          data-hud-popover="true"
+          role="region"
+          aria-label="Cartas de desarrollo"
+          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-88 flex-col gap-3 px-8 py-6 text-xs"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
+              Cartas de desarrollo
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDevMenu(false)}
+              aria-label="Cerrar cartas de desarrollo"
+              className="cursor-pointer rounded p-1 text-hud-muted hover:text-white"
+            >
+              <IconClose />
+            </button>
+          </div>
+
+          {/* Comprar nueva carta */}
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-hud-oak-border/70 bg-hud-deep/70 px-3 py-2">
+            <div className="flex flex-col">
+              <span className="font-bold text-hud-ivory">Comprar del mazo</span>
+              <span className="text-[11px] text-hud-muted">
+                Quedan {game.devDeck.length} · 1 Oveja, 1 Trigo, 1 Mineral
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={game.phase !== "main" || !canDevCard || game.devDeck.length === 0}
+              onClick={() => onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })}
+              className="hud-btn hud-btn-active-amber cursor-pointer px-3 py-1.5 text-xs"
+            >
+              Comprar
+            </button>
+          </div>
+
+          {/* Mano actual del jugador */}
+          <div className="flex flex-col gap-2">
+            {active.devCards.length === 0 ? (
+              <p className="py-1 text-center text-xs text-hud-muted">
+                Todavía no tenés cartas de desarrollo.
+              </p>
+            ) : (
+              DEV_CARD_ORDER.map((kind) => {
+                const owned = active.devCards.filter((c) => c === kind).length;
+                if (owned === 0) return null;
+                const boughtNow = active.devCardsBoughtThisTurn.filter((c) => c === kind).length;
+                const playableCount = owned - boughtNow;
+                const meta = DEV_CARD_META[kind];
+                const canPlay = meta.playable && playableCount > 0 && !game.playedDevCardThisTurn;
+
+                return (
+                  <div
+                    key={kind}
+                    className="flex flex-col gap-1.5 rounded-lg border border-hud-oak-border/60 bg-hud-deep/65 px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2.5">
+                      <img
+                        src={`/ui/dev/${kind}.webp`}
+                        alt={meta.name}
+                        width={44}
+                        height={66}
+                        className="h-16 w-11 shrink-0 rounded-md border border-hud-brass/80 object-cover shadow"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-bold text-hud-cream">
+                          {meta.name} <span className="font-num text-hud-gold">×{owned}</span>
+                        </span>
+                        <span className="text-[11px] leading-snug text-hud-muted">{meta.desc}</span>
+                      </div>
+                      {meta.playable ? (
+                        <button
+                          type="button"
+                          disabled={!canPlay}
+                          onClick={() => {
+                            if (kind === "knight") {
+                              onCommand({ type: "PLAY_DEV_CARD", player: game.currentPlayer, card: "knight" });
+                            } else if (kind === "year_of_plenty") {
+                              onCommand({
+                                type: "PLAY_DEV_CARD",
+                                player: game.currentPlayer,
+                                card: "year_of_plenty",
+                                resources: [yopRes1, yopRes2],
+                              });
+                            } else if (kind === "monopoly") {
+                              onCommand({
+                                type: "PLAY_DEV_CARD",
+                                player: game.currentPlayer,
+                                card: "monopoly",
+                                resources: [monoRes],
+                              });
+                            } else if (kind === "road_building") {
+                              const edges = findTwoLegalRoadEdges(game, game.currentPlayer);
+                              onCommand({
+                                type: "PLAY_DEV_CARD",
+                                player: game.currentPlayer,
+                                card: "road_building",
+                                edges,
+                              });
+                            }
+                            setShowDevMenu(false);
+                          }}
+                          className="hud-btn hud-btn-active-teal cursor-pointer px-2.5 py-1 text-xs"
+                        >
+                          {playableCount <= 0
+                            ? "Próx. turno"
+                            : game.playedDevCardThisTurn
+                              ? "1 por turno"
+                              : "Jugar"}
+                        </button>
+                      ) : (
+                        <span className="font-num rounded bg-hud-amber/20 px-2 py-0.5 text-[11px] font-bold text-hud-amber">
+                          +1 PV
+                        </span>
+                      )}
+                    </div>
+
+                    {kind === "year_of_plenty" && canPlay && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <select
+                          value={yopRes1}
+                          onChange={(e) => setYopRes1(e.target.value as Resource)}
+                          className="flex-1 rounded border border-hud-oak-border bg-hud-deep px-1.5 py-0.5 text-[11px] text-hud-ivory"
+                        >
+                          {RESOURCE_LIST.map((r) => (
+                            <option key={r} value={r}>
+                              {RESOURCE_META[r].label}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={yopRes2}
+                          onChange={(e) => setYopRes2(e.target.value as Resource)}
+                          className="flex-1 rounded border border-hud-oak-border bg-hud-deep px-1.5 py-0.5 text-[11px] text-hud-ivory"
+                        >
+                          {RESOURCE_LIST.map((r) => (
+                            <option key={r} value={r}>
+                              {RESOURCE_META[r].label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {kind === "monopoly" && canPlay && (
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] text-hud-muted">Recurso:</span>
+                        <select
+                          value={monoRes}
+                          onChange={(e) => setMonoRes(e.target.value as Resource)}
+                          className="flex-1 rounded border border-hud-oak-border bg-hud-deep px-1.5 py-0.5 text-[11px] text-hud-ivory"
+                        >
+                          {RESOURCE_LIST.map((r) => (
+                            <option key={r} value={r}>
+                              {RESOURCE_META[r].label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ACTIVE TRADE POPOVER */}
       {showTrade && game.phase === "main" && (
         <div
           data-hud-popover="true"
           role="region"
           aria-label="Comercio activo"
-          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-84 flex-col gap-2.5 px-8 py-6 text-xs"
+          className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-30 flex max-h-[calc(100dvh-8.5rem)] w-[min(23.5rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto px-10 py-8 text-xs"
         >
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold text-hud-gold uppercase">
@@ -962,7 +1257,7 @@ export function GameHud({
             <button
               type="button"
               onClick={() => setTradeTab("player")}
-              className={`hud-btn cursor-pointer py-1 text-xs ${
+              className={`hud-btn cursor-pointer py-1.5 text-xs ${
                 tradeTab === "player" ? "hud-btn-active-teal" : ""
               }`}
             >
@@ -971,7 +1266,7 @@ export function GameHud({
             <button
               type="button"
               onClick={() => setTradeTab("bank")}
-              className={`hud-btn cursor-pointer py-1 text-xs ${
+              className={`hud-btn cursor-pointer py-1.5 text-xs ${
                 tradeTab === "bank" ? "hud-btn-active-amber" : ""
               }`}
             >
@@ -979,83 +1274,209 @@ export function GameHud({
             </button>
           </div>
 
-          {tradeTab === "player" && (
-            <label className="flex items-center justify-between gap-2">
-              <span>Con:</span>
-              <select
-                value={partnerId}
-                onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
+          {tradeTab === "player" ? (
+            <>
+              <label className="flex items-center justify-between gap-2">
+                <span>Con:</span>
+                <select
+                  value={partnerId}
+                  onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
+                  className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
+                >
+                  {game.players
+                    .filter((p) => p.id !== game.currentPlayer)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)} cartas)
+                      </option>
+                    ))}
+                </select>
+              </label>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
+                    Ofrecés ({totalGiveOffer})
+                  </span>
+                </div>
+                {RESOURCE_LIST.map((r) => {
+                  const owned = active.resources[r];
+                  const qty = giveOffer[r];
+                  return (
+                    <div
+                      key={`give-${r}`}
+                      className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
+                        <img
+                          src={`/ui/icons/${r}.webp`}
+                          alt={RESOURCE_META[r].label}
+                          className="h-4 w-4 object-contain"
+                        />
+                        {RESOURCE_META[r].label}
+                        <span className="font-num text-[11px] text-hud-muted">({owned})</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={qty <= 0}
+                          aria-label={`Quitar 1 ${RESOURCE_META[r].label} ofrecido`}
+                          onClick={() =>
+                            setGiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                          }
+                          className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
+                        >
+                          −
+                        </button>
+                        <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={qty >= owned}
+                          aria-label={`Agregar 1 ${RESOURCE_META[r].label} ofrecido`}
+                          onClick={() =>
+                            setGiveOffer((prev) => ({ ...prev, [r]: Math.min(owned, prev[r] + 1) }))
+                          }
+                          className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
+                    Pedís ({totalReceiveOffer})
+                  </span>
+                </div>
+                {RESOURCE_LIST.map((r) => {
+                  const qty = receiveOffer[r];
+                  return (
+                    <div
+                      key={`recv-${r}`}
+                      className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
+                        <img
+                          src={`/ui/icons/${r}.webp`}
+                          alt={RESOURCE_META[r].label}
+                          className="h-4 w-4 object-contain"
+                        />
+                        {RESOURCE_META[r].label}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={qty <= 0}
+                          aria-label={`Quitar 1 ${RESOURCE_META[r].label} pedido`}
+                          onClick={() =>
+                            setReceiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                          }
+                          className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
+                        >
+                          −
+                        </button>
+                        <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Agregar 1 ${RESOURCE_META[r].label} pedido`}
+                          onClick={() =>
+                            setReceiveOffer((prev) => ({ ...prev, [r]: prev[r] + 1 }))
+                          }
+                          className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={totalGiveOffer < 1 || totalReceiveOffer < 1}
+                onClick={() => {
+                  const target =
+                    partnerId === game.currentPlayer
+                      ? (((game.currentPlayer + 1) % game.players.length) as PlayerId)
+                      : partnerId;
+                  const give: Partial<Record<Resource, number>> = {};
+                  const receive: Partial<Record<Resource, number>> = {};
+                  for (const r of RESOURCE_LIST) {
+                    if (giveOffer[r] > 0) give[r] = giveOffer[r];
+                    if (receiveOffer[r] > 0) receive[r] = receiveOffer[r];
+                  }
+                  onCommand({
+                    type: "PLAYER_TRADE",
+                    player: game.currentPlayer,
+                    partner: target,
+                    give,
+                    receive,
+                  });
+                  setShowTrade(false);
+                }}
+                className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
               >
-                {game.players
-                  .filter((p) => p.id !== game.currentPlayer)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)} cartas)
+                Aceptar intercambio ({totalGiveOffer} × {totalReceiveOffer})
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="flex items-center justify-between gap-2">
+                <span>Das 4 de:</span>
+                <select
+                  value={giveRes}
+                  onChange={(e) => setGiveRes(e.target.value as Resource)}
+                  className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
+                >
+                  {RESOURCE_LIST.map((r) => (
+                    <option key={r} value={r}>
+                      {RESOURCE_META[r].label} ({active.resources[r]})
                     </option>
                   ))}
-              </select>
-            </label>
+                </select>
+              </label>
+              <label className="flex items-center justify-between gap-2">
+                <span>Pedís 1 de:</span>
+                <select
+                  value={receiveRes}
+                  onChange={(e) => setReceiveRes(e.target.value as Resource)}
+                  className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
+                >
+                  {RESOURCE_LIST.map((r) => (
+                    <option key={r} value={r}>
+                      {RESOURCE_META[r].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={active.resources[giveRes] < 4 || giveRes === receiveRes}
+                onClick={() => {
+                  onCommand({
+                    type: "BANK_TRADE",
+                    player: game.currentPlayer,
+                    give: giveRes,
+                    receive: receiveRes,
+                    ratio: 4,
+                  });
+                  setShowTrade(false);
+                }}
+                className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
+              >
+                Cambiar con banco
+              </button>
+            </>
           )}
-
-          <label className="flex items-center justify-between gap-2">
-            <span>{tradeTab === "bank" ? "Das 4 de:" : "Ofrecés 1 de:"}</span>
-            <select
-              value={giveRes}
-              onChange={(e) => setGiveRes(e.target.value as Resource)}
-              className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-            >
-              {RESOURCE_LIST.map((r) => (
-                <option key={r} value={r}>
-                  {RESOURCE_META[r].label} ({active.resources[r]})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center justify-between gap-2">
-            <span>Pedís 1 de:</span>
-            <select
-              value={receiveRes}
-              onChange={(e) => setReceiveRes(e.target.value as Resource)}
-              className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-            >
-              {RESOURCE_LIST.map((r) => (
-                <option key={r} value={r}>
-                  {RESOURCE_META[r].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              if (tradeTab === "bank") {
-                onCommand({
-                  type: "BANK_TRADE",
-                  player: game.currentPlayer,
-                  give: giveRes,
-                  receive: receiveRes,
-                  ratio: 4,
-                });
-              } else {
-                const target =
-                  partnerId === game.currentPlayer
-                    ? (((game.currentPlayer + 1) % game.players.length) as PlayerId)
-                    : partnerId;
-                onCommand({
-                  type: "PLAYER_TRADE",
-                  player: game.currentPlayer,
-                  partner: target,
-                  give: { [giveRes]: 1 },
-                  receive: { [receiveRes]: 1 },
-                });
-              }
-              setShowTrade(false);
-            }}
-            className="hud-btn hud-btn-active-amber cursor-pointer py-1.5 text-xs"
-          >
-            {tradeTab === "bank" ? "Cambiar con banco" : "Aceptar intercambio"}
-          </button>
         </div>
       )}
 
@@ -1206,8 +1627,19 @@ export function GameHud({
         </div>
       )}
 
+      {/* MOBILE / LANDSCAPE CAMERA RESET BUTTON (equivalente a tecla R) */}
+      <button
+        type="button"
+        onClick={onResetCamera}
+        aria-label="Acomodar cámara"
+        title="Acomodar cámara (R)"
+        className="hud-btn hud-landscape-show fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+11.5rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
+      >
+        <IconCameraReset className="h-4 w-4 text-hud-gold" />
+      </button>
+
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
-      <div className="pointer-events-none fixed right-2 bottom-2 left-2 z-20 flex flex-wrap items-end justify-between gap-2 sm:right-3 sm:bottom-3 sm:left-3">
+      <div className="pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-20 flex flex-wrap items-end justify-between gap-2 sm:right-3 sm:bottom-3 sm:left-3">
         {/* Illustrated fanned resource cards */}
         <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
@@ -1231,7 +1663,7 @@ export function GameHud({
                 )}
                 <div
                   key={gain > 0 ? `pulse-${cardGains?.id}-${r}` : `idle-${r}`}
-                  className={`relative h-[86px] w-[58px] shrink-0 overflow-hidden rounded-xl border border-hud-brass/80 bg-hud-card shadow-xl transition-transform duration-150 hover:z-10 hover:-translate-y-2.5 sm:h-[106px] sm:w-[72px] ${
+                  className={`hud-landscape-card relative h-[86px] w-[58px] shrink-0 overflow-hidden rounded-xl border border-hud-brass/80 bg-hud-card shadow-xl transition-transform duration-150 hover:z-10 hover:-translate-y-2.5 sm:h-[106px] sm:w-[72px] ${
                     gain > 0 ? "hud-card-collected" : ""
                   }`}
                   title={`${meta.label}: ${count}`}
@@ -1260,15 +1692,41 @@ export function GameHud({
           ) : (
             <>
               {game.phase === "roll_dice" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCommand({ type: "ROLL_DICE", player: game.currentPlayer })
-                  }
-                  className="hud-btn hud-btn-active-amber font-display cursor-pointer px-5 py-3 text-sm font-extrabold tracking-wide uppercase shadow-xl"
-                >
-                  Tirar dados
-                </button>
+                <>
+                  {active.devCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDevMenu((v) => !v)}
+                      aria-expanded={showDevMenu}
+                      className="hud-icon-btn relative cursor-pointer"
+                      title="Ver y jugar tus Cartas de Desarrollo"
+                    >
+                      <img
+                        src="/ui/buttons/dev.webp"
+                        alt="Cartas de Desarrollo"
+                        className={`hud-landscape-icon h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
+                          showDevMenu ? "rounded-xl ring-2 ring-hud-amber" : ""
+                        }`}
+                      />
+                      <span className="font-num absolute top-0 right-0 rounded-full border border-hud-amber bg-hud-card px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-cream shadow">
+                        {active.devCards.length}
+                      </span>
+                      <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
+                        CARTAS
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDevMenu(false);
+                      onCommand({ type: "ROLL_DICE", player: game.currentPlayer });
+                    }}
+                    className="hud-btn hud-btn-active-amber font-display cursor-pointer px-5 py-3 text-sm font-extrabold tracking-wide uppercase shadow-xl"
+                  >
+                    Tirar dados
+                  </button>
+                </>
               )}
 
               {game.phase === "main" && (
@@ -1325,6 +1783,7 @@ export function GameHud({
                     onClick={() => {
                       setShowBuildMenu((v) => !v);
                       setShowTrade(false);
+                      setShowDevMenu(false);
                     }}
                     aria-expanded={showBuildMenu}
                     className={`hud-icon-btn relative cursor-pointer ${!canAnyBuild && buildMode === "none" ? "opacity-65" : ""}`}
@@ -1333,7 +1792,7 @@ export function GameHud({
                     <img
                       src="/ui/buttons/build.webp"
                       alt="Construir"
-                      className={`h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
+                      className={`hud-landscape-icon h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
                         showBuildMenu || buildMode !== "none"
                           ? "rounded-xl ring-2 ring-hud-amber"
                           : ""
@@ -1349,6 +1808,7 @@ export function GameHud({
                     onClick={() => {
                       setShowTrade((v) => !v);
                       setShowBuildMenu(false);
+                      setShowDevMenu(false);
                     }}
                     aria-expanded={showTrade}
                     className="hud-icon-btn relative cursor-pointer"
@@ -1357,7 +1817,7 @@ export function GameHud({
                     <img
                       src="/ui/buttons/trade.webp"
                       alt="Comerciar"
-                      className={`h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
+                      className={`hud-landscape-icon h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
                         showTrade ? "rounded-xl ring-2 ring-hud-amber" : ""
                       }`}
                     />
@@ -1368,20 +1828,29 @@ export function GameHud({
 
                   <button
                     type="button"
-                    disabled={!canDevCard}
-                    onClick={() =>
-                      onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })
-                    }
+                    onClick={() => {
+                      setShowDevMenu((v) => !v);
+                      setShowBuildMenu(false);
+                      setShowTrade(false);
+                    }}
+                    aria-expanded={showDevMenu}
                     className="hud-icon-btn relative cursor-pointer"
-                    title={`Comprar Carta de Desarrollo (${COSTS.devCard.sheep} Oveja, ${COSTS.devCard.wheat} Trigo, ${COSTS.devCard.ore} Mineral)`}
+                    title="Comprar o jugar Cartas de Desarrollo"
                   >
                     <img
                       src="/ui/buttons/dev.webp"
-                      alt="Carta de Desarrollo"
-                      className="h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px]"
+                      alt="Cartas de Desarrollo"
+                      className={`hud-landscape-icon h-[64px] w-[64px] object-contain drop-shadow-lg sm:h-[68px] sm:w-[68px] ${
+                        showDevMenu ? "rounded-xl ring-2 ring-hud-amber" : ""
+                      }`}
                     />
+                    {active.devCards.length > 0 && (
+                      <span className="font-num absolute top-0 right-0 rounded-full border border-hud-amber bg-hud-card px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-cream shadow">
+                        {active.devCards.length}
+                      </span>
+                    )}
                     <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
-                      CARTA
+                      CARTAS
                     </span>
                   </button>
 
@@ -1391,6 +1860,7 @@ export function GameHud({
                       setBuildMode("none");
                       setShowBuildMenu(false);
                       setShowTrade(false);
+                      setShowDevMenu(false);
                       onCommand({ type: "END_TURN", player: game.currentPlayer });
                     }}
                     className="hud-icon-btn relative cursor-pointer"
@@ -1399,7 +1869,7 @@ export function GameHud({
                     <img
                       src="/ui/buttons/end_turn.webp"
                       alt="Fin turno"
-                      className="h-[72px] w-[72px] object-contain drop-shadow-xl sm:h-[76px] sm:w-[76px]"
+                      className="hud-landscape-end h-[72px] w-[72px] object-contain drop-shadow-xl sm:h-[76px] sm:w-[76px]"
                     />
                   </button>
                 </>

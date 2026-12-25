@@ -6,6 +6,7 @@ import {
   createRandomBoard,
   dispatch,
   totalCards,
+  type DevCardKind,
   type GameCommand,
   type GameState,
   type Resource,
@@ -13,11 +14,20 @@ import {
 import { axialToWorld, EDGE_DIRECTIONS, HEX_HEIGHT, HEX_RADIUS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { type LightingPreset } from "./components/Ocean";
 import { GameHud, type BuildMode } from "./components/GameHud";
+import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type { BannerEvent, BuildFxEvent, CaravanTrip, CardGainPulse, CollectBurst, DebugActions } from "./fx";
 import { ambientOcean, sfx } from "./sound";
 
 const BoardCanvas = lazy(() => import("./components/BoardCanvas"));
+
+const DEV_CARD_NAMES: Record<string, string> = {
+  knight: "Caballero",
+  victory_point: "Punto de Victoria (+1 PV)",
+  road_building: "Construcción de caminos",
+  year_of_plenty: "Año de abundancia",
+  monopoly: "Monopolio",
+};
 
 const BIOME_TO_RES: Partial<Record<string, Resource>> = {
   forest: "wood",
@@ -86,8 +96,16 @@ export function App() {
     createGameState(createRandomBoard(initialSeed), 4, initialSeed, 10)
   );
   const [botPlayers, setBotPlayers] = useState<ReadonlySet<PlayerId>>(() => new Set<PlayerId>([1, 2, 3]));
+  const [showIntro, setShowIntro] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return new URLSearchParams(window.location.search).get("intro") !== "0";
+  });
   const [showLobby, setShowLobby] = useState(true);
   const [hasStartedOnce, setHasStartedOnce] = useState(false);
+
+  const handleIntroDone = useCallback(() => {
+    setShowIntro(false);
+  }, []);
   const [buildMode, setBuildMode] = useState<BuildMode>("none");
   const [caravanTrip, setCaravanTrip] = useState<CaravanTrip | null>(null);
   const [rollPulse, setRollPulse] = useState(0);
@@ -96,6 +114,7 @@ export function App() {
   const [lighting, setLighting] = useState<LightingPreset>("day");
   const [animate, setAnimate] = useState(true);
   const [topDown, setTopDown] = useState(false);
+  const [cameraResetPulse, setCameraResetPulse] = useState(0);
   const [shadows, setShadows] = useState(true);
   const fpsRef = useRef<HTMLSpanElement | null>(null);
   const fxSeq = useRef(1);
@@ -105,6 +124,7 @@ export function App() {
   const [collectBursts, setCollectBursts] = useState<CollectBurst[]>([]);
   const [buildFxList, setBuildFxList] = useState<BuildFxEvent[]>([]);
   const [cardGains, setCardGains] = useState<CardGainPulse | null>(null);
+  const [devReveal, setDevReveal] = useState<{ id: number; card: DevCardKind } | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -142,6 +162,12 @@ export function App() {
     return () => clearTimeout(t);
   }, [cardGains]);
 
+  useEffect(() => {
+    if (!devReveal) return;
+    const t = setTimeout(() => setDevReveal(null), 2200);
+    return () => clearTimeout(t);
+  }, [devReveal]);
+
   const showBanner = useCallback((title: string, subtitle?: string, accent?: string) => {
     setBanner({ id: fxSeq.current++, title, subtitle, accent });
   }, []);
@@ -162,7 +188,8 @@ export function App() {
           else if (res.events.some((e) => e.type === "LONGEST_ROAD_CHANGED" || e.type === "LARGEST_ARMY_CHANGED")) sfx.achievement();
           else if (res.events.some((e) => e.type === "DICE_ROLLED")) sfx.dice();
           else if (res.events.some((e) => e.type === "ROBBER_MOVED")) sfx.robber();
-          else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED")) sfx.trade();
+          else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED" || e.type === "DEV_CARD_BOUGHT")) sfx.trade();
+          else if (res.events.some((e) => e.type === "DEV_CARD_PLAYED")) sfx.achievement();
           else if (res.events.some((e) => e.type === "ROAD_BUILT" || e.type === "SETTLEMENT_PLACED" || e.type === "CITY_BUILT")) sfx.build();
 
           const firstProd = res.events.find((e) => e.type === "RESOURCE_PRODUCED");
@@ -220,6 +247,19 @@ export function App() {
             );
             setCaravanTrip({ id: fxSeq.current++, ...route });
             setToast("¡Intercambio realizado!");
+          } else if (ev.type === "DEV_CARD_BOUGHT") {
+            const cardLabel = DEV_CARD_NAMES[ev.card] ?? ev.card;
+            if (!botPlayers.has(ev.player)) {
+              setDevReveal({ id: fxSeq.current++, card: ev.card });
+              setToast(`Compraste: ${cardLabel}`);
+            }
+          } else if (ev.type === "DEV_CARD_PLAYED") {
+            const cardLabel = DEV_CARD_NAMES[ev.card] ?? ev.card;
+            showBanner(
+              `${PLAYER_COLORS[ev.player].name} jugó ${cardLabel}`,
+              ev.card === "knight" ? "Mové el ladrón" : undefined,
+              PLAYER_COLORS[ev.player].hex
+            );
           } else if (ev.type === "LONGEST_ROAD_CHANGED") {
             showBanner(
               "¡Ruta más larga!",
@@ -253,6 +293,15 @@ export function App() {
   );
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
+
+  const handlePreviewBoard = useCallback(
+    (randomBoard: boolean, seed: number) => {
+      if (hasStartedOnce) return;
+      const board = randomBoard ? createRandomBoard(seed) : createClassicBoard();
+      setGame(createGameState(board, 4, seed, 10));
+    },
+    [hasStartedOnce]
+  );
 
   const handleStartFromLobby = useCallback(
     (cfg: NewGameConfig) => {
@@ -513,16 +562,18 @@ export function App() {
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden select-none">
+    <div className="relative h-dvh w-screen overflow-hidden select-none">
       <Suspense fallback={<div className="fixed inset-0 bg-hud-ocean" />}>
         <BoardCanvas
           game={game}
           isBotTurn={botPlayers.has(game.currentPlayer)}
+          lobbyMode={showLobby}
           buildMode={buildMode}
           onCommand={handleCommand}
           onClearMode={handleClearMode}
           caravanTrip={caravanTrip}
           rollPulse={rollPulse}
+          cameraResetPulse={cameraResetPulse}
           animate={animate}
           topDown={topDown}
           shadows={shadows}
@@ -533,42 +584,53 @@ export function App() {
         />
       </Suspense>
 
-      <GameHud
-        game={game}
-        botPlayers={botPlayers}
-        buildMode={buildMode}
-        setBuildMode={setBuildMode}
-        onCommand={handleCommand}
-        onNewGame={handleNewGame}
-        onOpenLobby={() => setShowLobby(true)}
-        animate={animate}
-        setAnimate={setAnimate}
-        topDown={topDown}
-        setTopDown={setTopDown}
-        shadows={shadows}
-        setShadows={setShadows}
-        muted={muted}
-        setMuted={setMuted}
-        ambientOn={ambientOn}
-        setAmbientOn={setAmbientOn}
-        lighting={lighting}
-        setLighting={setLighting}
-        fpsRef={fpsRef}
-        rollPulse={rollPulse}
-        toast={toast}
-        banner={banner}
-        cardGains={cardGains}
-        debugActions={debugActions}
-      />
+      {!showLobby && (
+        <GameHud
+          game={game}
+          botPlayers={botPlayers}
+          buildMode={buildMode}
+          setBuildMode={setBuildMode}
+          onCommand={handleCommand}
+          onNewGame={handleNewGame}
+          onOpenLobby={() => setShowLobby(true)}
+          animate={animate}
+          setAnimate={setAnimate}
+          topDown={topDown}
+          setTopDown={setTopDown}
+          onResetCamera={() => {
+            setTopDown(false);
+            setCameraResetPulse((v) => v + 1);
+          }}
+          shadows={shadows}
+          setShadows={setShadows}
+          muted={muted}
+          setMuted={setMuted}
+          ambientOn={ambientOn}
+          setAmbientOn={setAmbientOn}
+          lighting={lighting}
+          setLighting={setLighting}
+          fpsRef={fpsRef}
+          rollPulse={rollPulse}
+          toast={toast}
+          banner={banner}
+          cardGains={cardGains}
+          devReveal={devReveal}
+          debugActions={debugActions}
+        />
+      )}
 
-      {showLobby && (
+      {showLobby && !showIntro && (
         <LobbyModal
           initialSeed={initialSeed}
           canResume={hasStartedOnce}
           onStart={handleStartFromLobby}
           onResume={() => setShowLobby(false)}
+          onReplayIntro={() => setShowIntro(true)}
+          onPreviewBoard={handlePreviewBoard}
         />
       )}
+
+      {showIntro && <IntroSplash onDone={handleIntroDone} />}
     </div>
   );
 }

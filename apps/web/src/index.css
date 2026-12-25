@@ -43,6 +43,7 @@
   #root {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -54,6 +55,11 @@
   ::selection {
     background: rgba(197, 155, 71, 0.35);
     color: var(--hud-ivory);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(197, 155, 71, 0.38) rgba(20, 13, 8, 0.45);
   }
 }
 
@@ -78,6 +84,28 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lobby-slide-up {
+  from {
+    opacity: 0.7;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lobby-slide-left {
+  from {
+    opacity: 0.7;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -166,6 +194,49 @@
       linear-gradient(180deg, rgba(24, 15, 9, 0.56), rgba(16, 10, 6, 0.72)),
       url("/ui/tex/panel_parchment.webp") center / 100% 100% no-repeat;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Start menu directional scrim & walnut ledger dock */
+  .lobby-scrim {
+    background: linear-gradient(
+      0deg,
+      rgba(15, 10, 6, 0.9) 0%,
+      rgba(15, 10, 6, 0.42) 44%,
+      transparent 68%
+    );
+  }
+
+  .lobby-ledger {
+    background:
+      linear-gradient(180deg, rgba(28, 19, 13, 0.92), rgba(16, 11, 7, 0.96)),
+      url("/ui/tex/leather.webp") 0 0 / 256px 256px;
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(197, 155, 71, 0.38);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.58);
+    color: var(--hud-ivory);
+    animation: lobby-slide-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (min-width: 768px) {
+    .lobby-scrim {
+      background: linear-gradient(
+        90deg,
+        rgba(15, 10, 6, 0.58) 0%,
+        rgba(15, 10, 6, 0.22) 34%,
+        transparent 52%
+      );
+    }
+
+    .lobby-ledger {
+      border-top: 0;
+      border-right: 1px solid rgba(197, 155, 71, 0.34);
+      border-radius: 0;
+      box-shadow:
+        24px 0 64px rgba(0, 0, 0, 0.48),
+        inset -1px 0 0 rgba(255, 232, 184, 0.08);
+      animation: lobby-slide-left 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
   }
 
   /* Esquineros metálicos de latón (compartidos por paneles y tarjetas de jugador) */
@@ -445,8 +516,73 @@
   }
 }
 
+/* Compact landscape mobile HUD (short viewports like phone landscape 844x390) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud-topbar {
+    width: 100%;
+    aspect-ratio: auto;
+    margin-top: 0;
+    min-height: 40px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    padding: 4px 10px;
+    border: 1.5px solid #6b4b32;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background:
+      linear-gradient(180deg, rgba(66, 46, 30, 0.85), rgba(24, 16, 10, 0.94)),
+      url("/ui/tex/wood.webp") 0 0 / 220px 220px;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.5),
+      inset 0 -1px 0 rgba(197, 155, 71, 0.5);
+    filter: none;
+  }
+
+  .hud-medallion {
+    flex-direction: row;
+    min-height: 28px;
+    gap: 4px;
+  }
+
+  .hud-dice-banner {
+    order: 0;
+    margin: 0 0 0 4px;
+    font-size: 13px;
+  }
+
+  .hud-landscape-hide {
+    display: none !important;
+  }
+
+  .hud-landscape-show {
+    display: inline-flex !important;
+  }
+
+  .hud-landscape-card {
+    height: 62px !important;
+    width: 44px !important;
+  }
+
+  .hud-landscape-icon {
+    height: 48px !important;
+    width: 48px !important;
+  }
+
+  .hud-landscape-end {
+    height: 54px !important;
+    width: 54px !important;
+  }
+
+  .hud-landscape-popover {
+    top: 48px !important;
+    bottom: auto !important;
+    max-height: calc(100dvh - 58px) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hud-panel,
+  .lobby-ledger,
   .hud-event-banner,
   .hud-card-collected,
   .hud-card-gain-pop {
