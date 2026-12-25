@@ -1,6 +1,6 @@
 import { type ComponentRef, type RefObject, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { AdaptiveDpr, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
@@ -287,6 +287,40 @@ function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }
   return null;
 }
 
+/**
+ * Disables per-frame shadow-map recalculation and re-bakes shadows only when
+ * lighting, board geometry, robber position, or dice roll actually change.
+ */
+function ShadowBaker({
+  shadows,
+  revision,
+}: {
+  shadows: boolean;
+  revision: string;
+}) {
+  const { gl } = useThree();
+
+  useEffect(() => {
+    const prevAuto = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false;
+    return () => {
+      gl.shadowMap.autoUpdate = prevAuto;
+    };
+  }, [gl]);
+
+  useEffect(() => {
+    if (!shadows) return;
+    gl.shadowMap.needsUpdate = true;
+    // Re-bake once more after drop-in / leap / dice animations settle
+    const timer = setTimeout(() => {
+      gl.shadowMap.needsUpdate = true;
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [gl, shadows, revision]);
+
+  return null;
+}
+
 export function IslandScene({
   game,
   isBotTurn,
@@ -546,6 +580,12 @@ export function IslandScene({
         topDown={topDown}
       />
 
+      <ShadowBaker
+        shadows={shadows}
+        revision={`${lighting}:${Object.keys(game.buildings).length}:${Object.keys(game.roads).length}:${game.robberHexId}:${rollPulse}:${game.board.hexes.length}`}
+      />
+      <PerformanceMonitor />
+      <AdaptiveDpr />
       <PerfReporter fpsRef={fpsRef} />
     </>
   );
