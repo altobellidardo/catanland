@@ -14,6 +14,6 @@
     "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/game-core typecheck && bun run --cwd apps/server typecheck && bun run --cwd apps/web typecheck"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "typescript": "^7.1.2"
   }
 }
