@@ -4,3 +4,7 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+.impeccable/
+docs/references/*.jpg
+docs/references/*.png
+docs/references/*.mp4
