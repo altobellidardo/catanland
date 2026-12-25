@@ -11,8 +11,12 @@
     "build": "bun run --cwd apps/web build",
     "dev:studio": "bun run tools/dev-studio/server.ts",
     "sync:models": "bun run tools/sync-models.ts",
+    "test": "bun test",
+    "lint": "bun lint",
+    "fmt": "bun fmt",
     "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/game-core typecheck && bun run --cwd apps/server typecheck && bun run --cwd apps/web typecheck",
-    "typecheck:dev": "bun --cwd packages/shared check && bun --cwd packages/game-core check && bun --cwd apps/server check && bun --cwd apps/web check"
+    "typecheck:dev": "bun --cwd packages/shared check && bun --cwd packages/game-core check && bun --cwd apps/server check && bun --cwd apps/web check",
+    "verify": "bun run typecheck && bun test && bun run build"
   },
   "devDependencies": {
     "typescript": "^7.1.2"

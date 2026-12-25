@@ -9,6 +9,8 @@ export default defineConfig({
     allowedHosts: [".trycloudflare.com"],
   },
   build: {
+    target: "es2022",
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
         manualChunks: {
