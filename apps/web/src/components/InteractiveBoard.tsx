@@ -18,6 +18,12 @@ import { PlacedModel, useMergedModel } from "./ModelHelpers";
 const _robberTargetGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.45, 6);
 const _robberTargetMat = new THREE.MeshBasicMaterial({ color: "#eab952", transparent: true, opacity: 0.28 });
 const _tokenCircleGeo = new THREE.CircleGeometry(0.42, 20);
+const _robberTokenRingGeo = new THREE.RingGeometry(0.41, 0.51, 28);
+const _robberTokenRingMat = new THREE.MeshBasicMaterial({
+  color: "#d13a2e",
+  depthTest: false,
+  depthWrite: false,
+});
 const _vertexTargetGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.2, 8);
 const _edgeTargetGeo = new THREE.BoxGeometry(0.26, 0.14, 1.25);
 const _hoverTargetMat = new THREE.MeshBasicMaterial({ color: "#f5d896", transparent: true, opacity: 0.92 });
@@ -52,11 +58,11 @@ const RESOURCE_BADGE_COLOR: Record<Resource, string> = {
 
 /** Offset per biome so the robber always stands on open ground and never clips inside mountains or windmills. */
 const ROBBER_BIOME_OFFSET: Record<Biome, [number, number]> = {
-  mountain: [0.02, 0.62],
-  wheat: [0.0, 0.56],
-  forest: [0.0, 0.55],
-  pasture: [0.0, 0.52],
-  clay: [0.0, 0.56],
+  mountain: [-0.62, 0.56],
+  wheat: [-0.62, 0.54],
+  forest: [-0.62, 0.54],
+  pasture: [-0.62, 0.52],
+  clay: [-0.62, 0.54],
   desert: [0.0, 0.0],
 };
 
@@ -188,15 +194,32 @@ export const NumberToken = memo(function NumberToken({
         />
       )}
 
-      {token !== null && !isRobber && tex && (
-        <mesh
-          position={[0, 0.08, 0.58]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          geometry={_tokenCircleGeo}
-          renderOrder={10}
-        >
-          <meshBasicMaterial map={tex} depthTest={false} depthWrite={false} />
-        </mesh>
+      {token !== null && tex && (
+        <group position={[isRobber ? 0.32 : 0, 0.08, 0.58]}>
+          {isRobber && (
+            <mesh
+              position={[0, -0.005, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              geometry={_robberTokenRingGeo}
+              material={_robberTokenRingMat}
+              renderOrder={10}
+            />
+          )}
+          <mesh
+            rotation={[-Math.PI / 2, 0, 0]}
+            geometry={_tokenCircleGeo}
+            renderOrder={11}
+          >
+            <meshBasicMaterial
+              map={tex}
+              color={isRobber ? "#f29b90" : "#ffffff"}
+              transparent={isRobber}
+              opacity={isRobber ? 0.95 : 1}
+              depthTest={false}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
       )}
     </group>
   );
