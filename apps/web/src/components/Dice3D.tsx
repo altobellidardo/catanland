@@ -112,10 +112,30 @@ function SingleDie({
   const lastPulse = useRef(rollPulse);
   const lastAutoHide = useRef(autoHide);
   const settled = useRef(false);
+  const initialized = useRef(false);
 
   useFrame((_, rawDelta) => {
     if (!ref.current) return;
     const dt = Math.min(rawDelta, 0.05);
+
+    if (!initialized.current) {
+      initialized.current = true;
+      const [ix, iy, iz] = FACE_UP_ROTATION[value] ?? [0, 0, 0];
+      ref.current.position.set(basePos[0], basePos[1], basePos[2]);
+      ref.current.rotation.set(ix, iy, iz);
+      if (rollPulse > 0) {
+        lastPulse.current = rollPulse;
+        progress.current = 0;
+        restTime.current = 0;
+        settled.current = false;
+        ref.current.visible = true;
+        ref.current.scale.setScalar(1);
+      } else if (autoHide) {
+        ref.current.visible = false;
+        settled.current = true;
+        return;
+      }
+    }
 
     if (rollPulse !== lastPulse.current && rollPulse > 0) {
       lastPulse.current = rollPulse;
@@ -132,6 +152,10 @@ function SingleDie({
       if (!autoHide) {
         ref.current.visible = true;
         ref.current.scale.setScalar(1);
+      } else if (rollPulse === 0) {
+        ref.current.visible = false;
+        settled.current = true;
+        return;
       }
     }
 
@@ -208,8 +232,6 @@ export function Dice3D({
   rollPulse: number;
   topDown: boolean;
 }) {
-  if (rollPulse === 0) return null;
-
   const materials = getDieMaterials();
   const pos1: [number, number, number] = topDown ? [2.8, 1.35, 3.0] : [6.8, 0.38, 6.2];
   const pos2: [number, number, number] = topDown ? [3.95, 1.35, 2.55] : [7.95, 0.38, 5.75];

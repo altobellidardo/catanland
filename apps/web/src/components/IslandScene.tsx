@@ -18,6 +18,8 @@ const _orbitalPos = new THREE.Vector3(9.5, 9.2, 11.5);
 const _orbitalPortraitPos = new THREE.Vector3(12.8, 13.8, 15.8);
 const _victoryPos = new THREE.Vector3(7.2, 6.8, 8.8);
 const _origin = new THREE.Vector3(0, 0, 0);
+const _lobbyCamPos = new THREE.Vector3();
+const _lobbyTarget = new THREE.Vector3();
 
 const LIGHTING_CONFIG: Record<
   LightingPreset,
@@ -288,11 +290,13 @@ function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }
 export function IslandScene({
   game,
   isBotTurn,
+  lobbyMode,
   buildMode,
   onCommand,
   onClearMode,
   caravanTrip,
   rollPulse,
+  cameraResetPulse,
   animate,
   topDown,
   shadows,
@@ -303,11 +307,13 @@ export function IslandScene({
 }: {
   game: GameState;
   isBotTurn: boolean;
+  lobbyMode: boolean;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
   caravanTrip: CaravanTrip | null;
   rollPulse: number;
+  cameraResetPulse: number;
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
@@ -320,18 +326,35 @@ export function IslandScene({
   const { camera, size } = useThree();
   const isPortrait = size.width < size.height;
   const prevTopDown = useRef(topDown);
+  const prevLobbyMode = useRef(lobbyMode);
+  const prevCameraResetPulse = useRef(cameraResetPulse);
   const returningToOrbital = useRef(false);
+  const lobbyUserInteracted = useRef(false);
+  const lobbySnapped = useRef(false);
   const appliedInitialPortrait = useRef(false);
 
   /* Zoom out initial camera on narrow portrait viewports so outer hexes stay visible */
   useEffect(() => {
-    if (!appliedInitialPortrait.current && isPortrait && !topDown) {
+    if (!appliedInitialPortrait.current && isPortrait && !topDown && !lobbyMode) {
       appliedInitialPortrait.current = true;
       camera.position.copy(_orbitalPortraitPos);
       controlsRef.current?.target.copy(_origin);
       controlsRef.current?.update();
     }
-  }, [isPortrait, topDown, camera]);
+  }, [isPortrait, topDown, lobbyMode, camera]);
+
+  /* Smoothly transition between lobby hero framing and gameplay orbital view */
+  useEffect(() => {
+    if (prevLobbyMode.current && !lobbyMode) {
+      returningToOrbital.current = true;
+      lobbyUserInteracted.current = false;
+      lobbySnapped.current = false;
+    } else if (!prevLobbyMode.current && lobbyMode) {
+      lobbyUserInteracted.current = false;
+      lobbySnapped.current = false;
+    }
+    prevLobbyMode.current = lobbyMode;
+  }, [lobbyMode]);
 
   /* Smoothly return to orbital angle when toggling Cenital -> Orbital */
   useEffect(() => {
@@ -340,6 +363,14 @@ export function IslandScene({
     }
     prevTopDown.current = topDown;
   }, [topDown]);
+
+  /* Trigger smooth camera reset from UI button (same as pressing 'R') */
+  useEffect(() => {
+    if (cameraResetPulse !== prevCameraResetPulse.current) {
+      prevCameraResetPulse.current = cameraResetPulse;
+      if (!topDown) returningToOrbital.current = true;
+    }
+  }, [cameraResetPulse, topDown]);
 
   /* Press 'R' to reset orbital camera framing smoothly */
   useEffect(() => {
@@ -353,8 +384,36 @@ export function IslandScene({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [topDown]);
 
-  useFrame(({ camera: cam }) => {
+  useFrame(({ camera: cam, clock }) => {
     if (!controlsRef.current) return;
+    if (lobbyMode && !lobbyUserInteracted.current) {
+      const elapsed = animate ? clock.getElapsedTime() : 0;
+      const angle = 0.68 + elapsed * 0.04;
+      if (isPortrait) {
+        const radius = 17.5;
+        _lobbyCamPos.set(Math.sin(angle) * radius, 11.4, Math.cos(angle) * radius);
+        _lobbyTarget.set(0, -2.8, 0);
+      } else {
+        const radius = 15.6;
+        const leftShift = 2.6;
+        _lobbyTarget.set(-Math.cos(angle) * leftShift, -0.25, Math.sin(angle) * leftShift);
+        _lobbyCamPos.set(
+          _lobbyTarget.x + Math.sin(angle) * radius,
+          9.2,
+          _lobbyTarget.z + Math.cos(angle) * radius
+        );
+      }
+      if (!lobbySnapped.current) {
+        lobbySnapped.current = true;
+        cam.position.copy(_lobbyCamPos);
+        controlsRef.current.target.copy(_lobbyTarget);
+      } else {
+        cam.position.lerp(_lobbyCamPos, 0.06);
+        controlsRef.current.target.lerp(_lobbyTarget, 0.06);
+      }
+      controlsRef.current.update();
+      return;
+    }
     if (topDown) {
       const targetPos = isPortrait ? _topDownPortraitPos : _topDownPos;
       cam.position.lerp(targetPos, 0.08);
@@ -411,6 +470,7 @@ export function IslandScene({
         maxPolarAngle={Math.PI / 2.15}
         onStart={() => {
           returningToOrbital.current = false;
+          if (lobbyMode) lobbyUserInteracted.current = true;
         }}
       />
 
@@ -428,7 +488,7 @@ export function IslandScene({
 
       <InteractiveBoardOverlay
         game={game}
-        isBotTurn={isBotTurn}
+        isBotTurn={isBotTurn || lobbyMode}
         buildMode={buildMode}
         onCommand={onCommand}
         onClearMode={onClearMode}

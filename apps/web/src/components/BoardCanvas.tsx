@@ -7,6 +7,7 @@ import { IslandScene } from "./IslandScene";
 import type { LightingPreset } from "./Ocean";
 import type { BuildMode } from "./GameHud";
 import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
+import { BrandLogo } from "./BrandLogo";
 
 for (const url of Object.values(MODEL_PATHS)) {
   useGLTF.preload(url);
@@ -22,10 +23,13 @@ function LoadingOverlay() {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-hud-ocean/92 backdrop-blur-sm">
       <div className="hud-panel hud-corners flex w-80 flex-col gap-3 rounded-2xl p-5">
-        <div className="flex items-center justify-between">
-          <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
-            Catan 3D · Cargando isla
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BrandLogo className="h-6 w-6 shrink-0 text-hud-gold" />
+            <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
+              CATANLAND · Cargando isla
+            </span>
+          </div>
           <span className="font-num text-sm font-bold text-hud-gold">{pct}%</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full border border-hud-oak-border bg-hud-deep">
@@ -43,11 +47,13 @@ function LoadingOverlay() {
 export interface BoardCanvasProps {
   game: GameState;
   isBotTurn: boolean;
+  lobbyMode: boolean;
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
   caravanTrip: CaravanTrip | null;
   rollPulse: number;
+  cameraResetPulse: number;
   animate: boolean;
   topDown: boolean;
   shadows: boolean;
@@ -60,11 +66,13 @@ export interface BoardCanvasProps {
 export default function BoardCanvas({
   game,
   isBotTurn,
+  lobbyMode,
   buildMode,
   onCommand,
   onClearMode,
   caravanTrip,
   rollPulse,
+  cameraResetPulse,
   animate,
   topDown,
   shadows,
@@ -85,11 +93,13 @@ export default function BoardCanvas({
           <IslandScene
             game={game}
             isBotTurn={isBotTurn}
+            lobbyMode={lobbyMode}
             buildMode={buildMode}
             onCommand={onCommand}
             onClearMode={onClearMode}
             caravanTrip={caravanTrip}
             rollPulse={rollPulse}
+            cameraResetPulse={cameraResetPulse}
             animate={animate}
             topDown={topDown}
             shadows={shadows}
