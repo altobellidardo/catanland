@@ -1,4 +1,4 @@
-# Catan 3D Diorama
+# CATANLAND
 
 > Juego de mesa estratégico hexagonal en 3D estilo diorama low-poly que corre directo en el navegador sin descargas ni registro.
 
