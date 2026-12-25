@@ -223,7 +223,7 @@
 
   .lobby-ledger {
     background:
-      linear-gradient(180deg, rgba(28, 19, 13, 0.92), rgba(16, 11, 7, 0.96)),
+      linear-gradient(180deg, rgba(28, 19, 13, 0.78), rgba(16, 11, 7, 0.86)),
       url("/ui/tex/leather.webp") 0 0 / 256px 256px;
     backdrop-filter: blur(8px);
     border-top: 1px solid rgba(197, 155, 71, 0.38);

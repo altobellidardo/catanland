@@ -392,7 +392,7 @@ export function LobbyModal({
                   ← Seguir partida actual
                 </button>
               ) : (
-                <span className="text-[11px] text-hud-muted/75">
+                <span className="text-xs text-hud-muted/90">
                   Arrastrá la isla para explorarla
                 </span>
               )}
