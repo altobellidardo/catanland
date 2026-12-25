@@ -7,7 +7,7 @@
 | Hito | Nombre | Objetivo principal | Estado |
 | :--- | :--- | :--- | :--- |
 | **M0** | Pipeline 3D & Assets base | Blender MCP optimizado, 14 modelos `.glb` *low-poly*, referencias organizadas y visor local inicial. | Completado |
-| **M1** | Fundación monorepo + Isla viva + Dev Hub | Bun workspaces, escena 3D viva con los 14 `.glb` integrados y **Dev Studio** (modelos, referencias, upload y métricas de rendimiento). | Siguiente |
+| **M1** | Fundación monorepo + Isla viva + Dev Hub | Bun workspaces, escena 3D viva con los `.glb` integrados y **Dev Studio** (modelos, referencias, upload y métricas de rendimiento). | Completado |
 | **M2** | Núcleo de reglas (`game-core`) | Máquina de estados pura y determinista: tablero clásico/aleatorio balanceado, vértices/aristas, colocación inicial, dados, producción, construcción, puertos, ladrón, cartas de desarrollo, mayor ruta y mayor ejército + tests. | Completado |
 | **M3** | Juego local (Hot-seat) | Conectar `apps/web` al `game-core`, HUD con Tailwind, privacidad opcional al pasar turno, dados 3D animados y feedback reactivo por evento. | Completado (núcleo jugable listo) |
 | **M4** | Comercio activo y pulido sensorial | Ofertas/contraofertas en tiempo real, animación 3D de caravana/barco mercante entre jugadores, SFX sutiles y pulido visual/optimización final. | Completado |
@@ -29,7 +29,7 @@
 
 ---
 
-## M1 — Fundación monorepo + Isla viva + Dev Hub (Siguiente)
+## M1 — Fundación monorepo + Isla viva + Dev Hub (Completado)
 
 Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_PLAN.md).
 
@@ -92,17 +92,26 @@ Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_P
 
 ### A. Quick Wins de UX y rejugabilidad (Cliente)
 - [ ] **Overlay de probabilidades en vértices (pips):** toggle opcional en *Configuraciones* que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
-- [ ] **Compartir Seed del mapa:** soporte de `?seed=123456` en la URL + botón para copiar/pegar seed y reproducir exactamente el mismo tablero balanceado.
-- [ ] **Reglas de casa configurables:** partida rápida (`8 PV` vs `10 PV`), ladrón amigable en los primeros turnos y opciones de comercio antes de iniciar.
+- [x] **Semilla editable del mapa:** selector de tablero clásico vs. balanceado con semilla editable y botón "Otra" en el lobby (pendiente soporte `?seed=123456` / copiar link).
+- [x] **Reglas de casa configurables (base):** partida rápida (`8 PV` vs `10 PV`) en el lobby antes de iniciar.
 - [ ] **Resumen visual de fin de partida:** gráfico con evolución de PV por turno, histograma de tiradas reales vs. campana de Gauss esperada y recursos generados por jugador.
 - [ ] **Confirmación táctil en móvil:** primer toque previsualiza la pieza fantasma 3D sobre el vértice/arista y un botón rápido confirma la colocación.
 
 ### B. Bots heurísticos para jugar solo al instante (`packages/game-core`)
-- [ ] **IA determinística básica pero lógica:** elige vértices por suma de pips + variedad de recursos, prioriza poblado/ciudad/camino, mueve el ladrón al líder y comercia 4:1 con el banco.
-- [ ] Permite que cualquier visitante que abra el link pueda jugar una partida completa en menos de 10 segundos contra 1–3 bots.
+- [x] **IA determinística básica pero lógica:** elige vértices por suma de pips + variedad de recursos, prioriza poblado/ciudad/camino, mueve el ladrón al líder y comercia 4:1 con el banco.
+- [x] Permite que cualquier visitante que abra el link pueda jugar una partida completa en menos de 10 segundos contra 1–3 bots (`bot.test.ts`).
 
 ### C. Multijugador sin fricción (`apps/server` + WebSockets)
 - [ ] **Entrar con un link sin registro:** crear sala, compartir enlace (`?room=XXXX`) y entrar como invitado con nombre rápido.
-- [ ] **Reconexión y estado persistente:** retomar la partida tras recargar pestaña o corte de red mediante `sessionId` en `localStorage`.
+- [ ] **Reconexión y estado persistente:** retomar la partida tras recargar pestaña o corte de red mediante `sessionId` en `localStorage` (servidor ya acepta `token` de reconexión).
 - [ ] **Comercio ágil y ritmo de turno:** botones rápidos de contraoferta, indicador de disponibilidad de recursos y temporizador opcional de turno.
 - [ ] **Capa social ligera:** reacciones rápidas (emoji) y log colapsable de jugadas/chat.
+
+### D. Pulido UI / Mobile y Arquitectura (Completado)
+- [x] Lobby deslizante (izquierda en desktop, abajo en mobile) y logo hexagonal unificado (`BrandLogo`, `favicon.svg`, `IntroSplash`, `LoadingOverlay`).
+- [x] Marcos **9-slice** con `border-image` + scroll interno (`.hud-scroll-body`) en todos los paneles de pergamino.
+- [x] Layout compacto en mobile horizontal (`max-height: 520px`), `viewport-fit=cover`, `safe-area-inset-*`, botón de acomodar cámara y botón opcional de Pantalla completa.
+- [x] Comercio multi-recurso con contadores `− / +` en **Con jugador** (`TradePopover.tsx`).
+- [x] Dados 3D visibles desde el inicio con animación en la primera tirada y número de hexágono visible junto al ladrón con anillo rojo.
+- [x] Arquitectura modular: `GameHud` dividido en `components/hud/*`, `InteractiveBoard` en `components/board/*` y lógica extraída a `hooks/useBotTurn.ts` y `hooks/useDebugActions.ts`.
+- [x] Suite de tests en `packages/game-core` ampliada a 14 tests esenciales (`rules-coverage.test.ts`, `game-core.test.ts`, `bot.test.ts`).
