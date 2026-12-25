@@ -216,7 +216,7 @@ export function App() {
               resource: ev.resource,
               amount: ev.amount,
             });
-            if (ev.player === res.state.currentPlayer) {
+            if (ev.player === res.state.currentPlayer && !botPlayers.has(ev.player)) {
               activeGains[ev.resource] = (activeGains[ev.resource] ?? 0) + ev.amount;
             }
           } else if (ev.type === "SETTLEMENT_PLACED" || ev.type === "CITY_BUILT") {
@@ -289,7 +289,7 @@ export function App() {
         return res.state;
       });
     },
-    [muted, showBanner]
+    [botPlayers, muted, showBanner]
   );
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
@@ -465,7 +465,7 @@ export function App() {
               const amt = b.type === "city" ? 2 : 1;
               nextPlayers[b.owner].resources[res] += amt;
               hexProduced += amt;
-              if (b.owner === prev.currentPlayer) {
+              if (b.owner === prev.currentPlayer && !botPlayers.has(b.owner)) {
                 gains[res] = (gains[res] ?? 0) + amt;
               }
             }
@@ -558,7 +558,7 @@ export function App() {
         });
       },
     }),
-    [muted, showBanner]
+    [botPlayers, muted, showBanner]
   );
 
   return (
