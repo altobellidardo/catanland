@@ -175,8 +175,8 @@ function IconCrown({ className = "h-3.5 w-3.5" }: { className?: string }) {
 function IconCameraReset({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3v5h5" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" />
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -702,7 +702,7 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Puntaje de jugadores"
-          className="fixed top-[calc(env(safe-area-inset-top)+3.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-30 flex w-44 max-w-[74vw] flex-col gap-2"
+          className="hud-landscape-players fixed top-[calc(env(safe-area-inset-top)+3.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-30 flex w-44 max-w-[74vw] flex-col gap-2"
         >
           {game.players.map(renderPlayerCard)}
         </div>
@@ -714,8 +714,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Configuraciones"
-          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 flex max-h-[calc(100dvh-5.5rem)] w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 overflow-y-auto px-10 py-8 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 max-h-[calc(100dvh-5.5rem)] w-80 max-w-[calc(100vw-1.5rem)] text-xs min-[900px]:top-24"
         >
+          <div className="hud-scroll-body flex flex-col gap-2.5">
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
               Configuraciones
@@ -884,6 +885,7 @@ export function GameHud({
               </button>
             </div>
           </div>
+          </div>
         </div>
       )}
 
@@ -893,8 +895,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Panel de debuggeo"
-          className="hud-panel hud-scroll fixed right-3 bottom-32 z-30 flex w-84 flex-col gap-2 px-8 py-6 text-xs"
+          className="hud-panel hud-scroll hud-landscape-popover fixed right-3 bottom-32 z-30 max-h-[calc(100dvh-8.5rem)] w-84 max-w-[calc(100vw-1.5rem)] text-xs"
         >
+          <div className="hud-scroll-body flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-sky uppercase">
               Modo Debug
@@ -988,6 +991,7 @@ export function GameHud({
           >
             Forzar Victoria
           </button>
+          </div>
         </div>
       )}
 
@@ -997,8 +1001,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Costos de construcción"
-          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 max-h-[calc(100dvh-5.5rem)] w-[min(23rem,calc(100vw-1.5rem))] overflow-y-auto px-10 py-8 text-xs min-[900px]:top-24"
+          className="hud-panel hud-scroll hud-landscape-popover fixed top-[calc(env(safe-area-inset-top)+4rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-30 max-h-[calc(100dvh-5.5rem)] w-[min(23rem,calc(100vw-1.5rem))] text-xs min-[900px]:top-24"
         >
+          <div className="hud-scroll-body">
           <div className="mb-3 flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
               Costos de construcción
@@ -1057,6 +1062,7 @@ export function GameHud({
               </div>
             ))}
           </div>
+          </div>
         </div>
       )}
 
@@ -1066,8 +1072,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Cartas de desarrollo"
-          className="hud-panel hud-scroll fixed right-3 bottom-28 z-30 flex w-88 flex-col gap-3 px-8 py-6 text-xs"
+          className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-30 max-h-[calc(100dvh-8.5rem)] w-[min(22rem,calc(100vw-1.5rem))] text-xs"
         >
+          <div className="hud-scroll-body flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold tracking-wider text-hud-gold uppercase">
               Cartas de desarrollo
@@ -1229,6 +1236,7 @@ export function GameHud({
               })
             )}
           </div>
+          </div>
         </div>
       )}
 
@@ -1238,8 +1246,9 @@ export function GameHud({
           data-hud-popover="true"
           role="region"
           aria-label="Comercio activo"
-          className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-30 flex max-h-[calc(100dvh-8.5rem)] w-[min(23.5rem,calc(100vw-1.5rem))] flex-col gap-3 overflow-y-auto px-10 py-8 text-xs"
+          className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-30 max-h-[calc(100dvh-8.5rem)] w-[min(23.5rem,calc(100vw-1.5rem))] text-xs"
         >
+          <div className="hud-scroll-body flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="font-display text-sm font-bold text-hud-gold uppercase">
               Comercio activo
@@ -1477,6 +1486,7 @@ export function GameHud({
               </button>
             </>
           )}
+          </div>
         </div>
       )}
 
@@ -1492,8 +1502,9 @@ export function GameHud({
         >
           <div
             ref={discardModalRef}
-            className="hud-panel hud-scroll flex w-80 flex-col gap-3 px-6 py-5 text-center"
+            className="hud-panel hud-scroll max-h-[calc(100dvh-2rem)] w-[min(21rem,calc(100vw-1.5rem))] text-center"
           >
+            <div className="hud-scroll-body flex flex-col gap-3">
             <span
               id="discard-modal-title"
               className="font-display text-base font-bold text-hud-gold uppercase"
@@ -1580,6 +1591,7 @@ export function GameHud({
                 Auto
               </button>
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -1594,8 +1606,9 @@ export function GameHud({
         >
           <div
             ref={victoryModalRef}
-            className="hud-panel hud-scroll flex w-80 flex-col gap-3 px-6 py-6 text-center"
+            className="hud-panel hud-scroll w-[min(21rem,calc(100vw-1.5rem))] text-center"
           >
+            <div className="hud-scroll-body flex flex-col gap-3">
             <span
               id="victory-modal-title"
               className="font-display text-xl font-extrabold text-hud-amber uppercase"
@@ -1612,6 +1625,7 @@ export function GameHud({
             >
               Jugar otra partida
             </button>
+            </div>
           </div>
         </div>
       )}
@@ -1633,9 +1647,9 @@ export function GameHud({
         onClick={onResetCamera}
         aria-label="Acomodar cámara"
         title="Acomodar cámara (R)"
-        className="hud-btn hud-landscape-show fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+11.5rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
+        className="hud-btn hud-landscape-show fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
       >
-        <IconCameraReset className="h-4 w-4 text-hud-gold" />
+        <IconCameraReset className="h-4.5 w-4.5 text-hud-gold" />
       </button>
 
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}

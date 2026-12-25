@@ -188,12 +188,27 @@
   }
 
   .hud-panel.hud-scroll {
-    border: 0;
-    border-radius: 10px;
-    background:
-      linear-gradient(180deg, rgba(24, 15, 9, 0.56), rgba(16, 10, 6, 0.72)),
-      url("/ui/tex/panel_parchment.webp") center / 100% 100% no-repeat;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    border: 22px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    border-image-source: url("/ui/tex/panel_parchment.webp");
+    border-image-slice: 98 92 98 92 fill;
+    border-image-width: 22px;
+    border-image-repeat: stretch;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  }
+
+  .hud-scroll-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 14px;
+    background: linear-gradient(180deg, rgba(24, 15, 9, 0.68), rgba(16, 10, 6, 0.82));
   }
 
   /* Start menu directional scrim & walnut ledger dock */
@@ -523,7 +538,7 @@
     aspect-ratio: auto;
     margin-top: 0;
     min-height: 40px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 8px;
     padding: 4px 10px;
     border: 1.5px solid #6b4b32;
@@ -577,6 +592,14 @@
     top: 48px !important;
     bottom: auto !important;
     max-height: calc(100dvh - 58px) !important;
+  }
+
+  .hud-landscape-players {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(24rem, calc(100vw - 1.5rem)) !important;
+    max-width: none !important;
+    gap: 0.5rem !important;
   }
 }
 
