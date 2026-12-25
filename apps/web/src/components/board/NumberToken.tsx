@@ -17,7 +17,16 @@ const _robberTokenRingMat = new THREE.MeshBasicMaterial({
 });
 
 const PROB_DOTS: Record<number, number> = {
-  2: 1, 12: 1, 3: 2, 11: 2, 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5,
+  2: 1,
+  12: 1,
+  3: 2,
+  11: 2,
+  4: 3,
+  10: 3,
+  5: 4,
+  9: 4,
+  6: 5,
+  8: 5,
 };
 
 function makeTokenTexture(value: number): THREE.CanvasTexture {
@@ -39,7 +48,9 @@ function makeTokenTexture(value: number): THREE.CanvasTexture {
   ctx.stroke();
 
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = isRed ? "rgba(197, 155, 71, 0.7)" : "rgba(197, 155, 71, 0.55)";
+  ctx.strokeStyle = isRed
+    ? "rgba(197, 155, 71, 0.7)"
+    : "rgba(197, 155, 71, 0.55)";
   ctx.beginPath();
   ctx.arc(size / 2, size / 2, size / 2 - 15, 0, Math.PI * 2);
   ctx.stroke();
@@ -89,7 +100,10 @@ export const NumberToken = memo(function NumberToken({
 }) {
   const [x, z] = axialToWorld(coord);
   const surfaceY = HEX_HEIGHT * 0.86;
-  const tex = useMemo(() => (token !== null ? getTokenTexture(token) : null), [token]);
+  const tex = useMemo(
+    () => (token !== null ? getTokenTexture(token) : null),
+    [token],
+  );
 
   return (
     <group position={[x, surfaceY, z]}>

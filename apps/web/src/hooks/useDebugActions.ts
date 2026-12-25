@@ -1,7 +1,22 @@
-import { type Dispatch, type MutableRefObject, type SetStateAction, useMemo } from "react";
-import { dispatch, totalCards, type GameState, type Resource } from "@catan/game-core";
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useMemo,
+} from "react";
+import {
+  dispatch,
+  totalCards,
+  type GameState,
+  type Resource,
+} from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
-import type { CaravanTrip, CardGainPulse, CollectBurst, DebugActions } from "../fx";
+import type {
+  CaravanTrip,
+  CardGainPulse,
+  CollectBurst,
+  DebugActions,
+} from "../fx";
 import { sfx } from "../sound";
 
 export interface UseDebugActionsParams {
@@ -13,7 +28,7 @@ export interface UseDebugActionsParams {
   computeCaravanRoute: (
     state: GameState,
     fromPlayer: PlayerId,
-    partner?: PlayerId
+    partner?: PlayerId,
   ) => { from: [number, number]; to: [number, number] };
   showBanner: (title: string, subtitle?: string, accent?: string) => void;
   setToast: Dispatch<SetStateAction<string | null>>;
@@ -43,29 +58,44 @@ export function useDebugActions({
         setGame((prev) => {
           let s = prev;
           let guard = 0;
-          while ((s.phase === "setup_settlement" || s.phase === "setup_road") && guard < 32) {
+          while (
+            (s.phase === "setup_settlement" || s.phase === "setup_road") &&
+            guard < 32
+          ) {
             guard++;
             if (s.phase === "setup_settlement") {
               const v = Object.values(s.topology.vertices).find(
                 (cand) =>
                   !s.buildings[cand.id] &&
-                  !cand.neighborVertexIds.some((n) => s.buildings[n])
+                  !cand.neighborVertexIds.some((n) => s.buildings[n]),
               );
               if (!v) break;
-              s = dispatch(s, { type: "PLACE_SETTLEMENT", player: s.currentPlayer, vertexId: v.id }).state;
+              s = dispatch(s, {
+                type: "PLACE_SETTLEMENT",
+                player: s.currentPlayer,
+                vertexId: v.id,
+              }).state;
             } else if (s.phase === "setup_road" && s.lastPlacedSettlement) {
               const edge = Object.values(s.topology.edges).find(
                 (e) =>
                   s.roads[e.id] === undefined &&
-                  e.vertices.includes(s.lastPlacedSettlement!)
+                  e.vertices.includes(s.lastPlacedSettlement!),
               );
               if (!edge) break;
-              s = dispatch(s, { type: "PLACE_ROAD", player: s.currentPlayer, edgeId: edge.id }).state;
+              s = dispatch(s, {
+                type: "PLACE_ROAD",
+                player: s.currentPlayer,
+                edgeId: edge.id,
+              }).state;
             }
           }
           return s;
         });
-        showBanner("Setup completado", "Listo para tirar dados", "var(--color-hud-sky)");
+        showBanner(
+          "Setup completado",
+          "Listo para tirar dados",
+          "var(--color-hud-sky)",
+        );
       },
 
       grantResources: () => {
@@ -83,7 +113,7 @@ export function useDebugActions({
                     ore: p.resources.ore + 5,
                   },
                 }
-              : p
+              : p,
           ),
         }));
         setCardGains({
@@ -101,7 +131,10 @@ export function useDebugActions({
         setRollPulse((k) => k + 1);
 
         setGame((prev) => {
-          const nextPlayers = prev.players.map((p) => ({ ...p, resources: { ...p.resources } }));
+          const nextPlayers = prev.players.map((p) => ({
+            ...p,
+            resources: { ...p.resources },
+          }));
           const bursts: CollectBurst[] = [];
           const gains: Partial<Record<Resource, number>> = {};
 
@@ -111,17 +144,25 @@ export function useDebugActions({
               const count = totalCards(p.resources);
               if (count > 7) pendingDiscards[p.id] = Math.floor(count / 2);
             }
-            showBanner("¡Salió un 7!", "El ladrón entra en acción", "var(--color-hud-coral)");
+            showBanner(
+              "¡Salió un 7!",
+              "El ladrón entra en acción",
+              "var(--color-hud-coral)",
+            );
             return {
               ...prev,
               lastRoll: { die1, die2, total: realTotal },
               pendingDiscards,
-              phase: Object.keys(pendingDiscards).length > 0 ? "discard_resources" : "move_robber",
+              phase:
+                Object.keys(pendingDiscards).length > 0
+                  ? "discard_resources"
+                  : "move_robber",
             };
           }
 
           for (const hex of prev.board.hexes) {
-            if (hex.token !== realTotal || hex.id === prev.robberHexId) continue;
+            if (hex.token !== realTotal || hex.id === prev.robberHexId)
+              continue;
             const res = biomeToRes[hex.biome];
             if (!res) continue;
             let hexProduced = 0;
@@ -136,12 +177,18 @@ export function useDebugActions({
               }
             }
             if (hexProduced > 0) {
-              bursts.push({ id: fxSeq.current++, hexId: hex.id, resource: res, amount: hexProduced });
+              bursts.push({
+                id: fxSeq.current++,
+                hexId: hex.id,
+                resource: res,
+                amount: hexProduced,
+              });
             }
           }
 
           if (bursts.length > 0) setCollectBursts(bursts);
-          if (Object.keys(gains).length > 0) setCardGains({ id: fxSeq.current++, gains });
+          if (Object.keys(gains).length > 0)
+            setCardGains({ id: fxSeq.current++, gains });
 
           return {
             ...prev,
@@ -162,7 +209,10 @@ export function useDebugActions({
             robberHexId: mountain.id,
             board: {
               ...prev.board,
-              hexes: prev.board.hexes.map((h) => ({ ...h, hasRobber: h.id === mountain.id })),
+              hexes: prev.board.hexes.map((h) => ({
+                ...h,
+                hasRobber: h.id === mountain.id,
+              })),
             },
           };
         });
@@ -171,21 +221,37 @@ export function useDebugActions({
 
       nextPlayer: () => {
         setGame((prev) => {
-          const nextId = ((prev.currentPlayer + 1) % prev.players.length) as PlayerId;
+          const nextId = ((prev.currentPlayer + 1) %
+            prev.players.length) as PlayerId;
           const nextTurn = prev.turnNumber + 1;
           const meta = PLAYER_COLORS[nextId];
-          showBanner(`Turno ${nextTurn} · ${meta.name}`, "Cambio de turno (Debug)", meta.hex);
-          return { ...prev, currentPlayer: nextId, turnNumber: nextTurn, phase: "main" };
+          showBanner(
+            `Turno ${nextTurn} · ${meta.name}`,
+            "Cambio de turno (Debug)",
+            meta.hex,
+          );
+          return {
+            ...prev,
+            currentPlayer: nextId,
+            turnNumber: nextTurn,
+            phase: "main",
+          };
         });
       },
 
       testBanner: () => {
-        showBanner("¡Ruta más larga!", "Rojo lidera con 5 caminos", "var(--color-hud-amber)");
+        showBanner(
+          "¡Ruta más larga!",
+          "Rojo lidera con 5 caminos",
+          "var(--color-hud-amber)",
+        );
       },
 
       testCollect: () => {
         setGame((prev) => {
-          const sampleHexes = prev.board.hexes.filter((h) => h.biome !== "desert").slice(0, 4);
+          const sampleHexes = prev.board.hexes
+            .filter((h) => h.biome !== "desert")
+            .slice(0, 4);
           const bursts: CollectBurst[] = sampleHexes.map((h) => ({
             id: fxSeq.current++,
             hexId: h.id,
@@ -193,7 +259,10 @@ export function useDebugActions({
             amount: 1,
           }));
           setCollectBursts(bursts);
-          setCardGains({ id: fxSeq.current++, gains: { wood: 1, wheat: 2, ore: 1 } });
+          setCardGains({
+            id: fxSeq.current++,
+            gains: { wood: 1, wheat: 2, ore: 1 },
+          });
           return prev;
         });
       },
@@ -201,7 +270,8 @@ export function useDebugActions({
       testCaravan: () => {
         if (!muted) sfx.trade();
         setGame((prev) => {
-          const other = ((prev.currentPlayer + 1) % prev.players.length) as PlayerId;
+          const other = ((prev.currentPlayer + 1) %
+            prev.players.length) as PlayerId;
           const route = computeCaravanRoute(prev, prev.currentPlayer, other);
           setCaravanTrip({ id: fxSeq.current++, ...route });
           return prev;
@@ -212,13 +282,19 @@ export function useDebugActions({
         setGame((prev) => {
           if (!muted) sfx.win();
           const winner = prev.currentPlayer;
-          showBanner(`¡Victoria de ${PLAYER_COLORS[winner].name}!`, "10 Puntos de Victoria", "var(--color-hud-amber)");
+          showBanner(
+            `¡Victoria de ${PLAYER_COLORS[winner].name}!`,
+            "10 Puntos de Victoria",
+            "var(--color-hud-amber)",
+          );
           return {
             ...prev,
             phase: "finished",
             winner,
             players: prev.players.map((p) =>
-              p.id === winner ? { ...p, victoryPoints: Math.max(10, p.victoryPoints) } : p
+              p.id === winner
+                ? { ...p, victoryPoints: Math.max(10, p.victoryPoints) }
+                : p,
             ),
           };
         });
@@ -237,6 +313,6 @@ export function useDebugActions({
       setRollPulse,
       setToast,
       showBanner,
-    ]
+    ],
   );
 }

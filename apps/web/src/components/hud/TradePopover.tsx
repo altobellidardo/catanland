@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { totalCards, type GameCommand, type GameState, type Resource } from "@catan/game-core";
+import {
+  totalCards,
+  type GameCommand,
+  type GameState,
+  type Resource,
+} from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { IconClose, RESOURCE_LIST, RESOURCE_META } from "./hudConstants";
 
@@ -24,12 +29,20 @@ export function TradePopover({
   const [partnerId, setPartnerId] = useState<PlayerId>(1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
-  const [giveOffer, setGiveOffer] = useState<Record<Resource, number>>(EMPTY_OFFER);
-  const [receiveOffer, setReceiveOffer] = useState<Record<Resource, number>>(EMPTY_OFFER);
+  const [giveOffer, setGiveOffer] =
+    useState<Record<Resource, number>>(EMPTY_OFFER);
+  const [receiveOffer, setReceiveOffer] =
+    useState<Record<Resource, number>>(EMPTY_OFFER);
 
   const active = game.players[game.currentPlayer];
-  const totalGiveOffer = RESOURCE_LIST.reduce((acc, r) => acc + giveOffer[r], 0);
-  const totalReceiveOffer = RESOURCE_LIST.reduce((acc, r) => acc + receiveOffer[r], 0);
+  const totalGiveOffer = RESOURCE_LIST.reduce(
+    (acc, r) => acc + giveOffer[r],
+    0,
+  );
+  const totalReceiveOffer = RESOURCE_LIST.reduce(
+    (acc, r) => acc + receiveOffer[r],
+    0,
+  );
 
   return (
     <div
@@ -79,14 +92,17 @@ export function TradePopover({
               <span>Con:</span>
               <select
                 value={partnerId}
-                onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
+                onChange={(e) =>
+                  setPartnerId(Number(e.target.value) as PlayerId)
+                }
                 className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
               >
                 {game.players
                   .filter((p) => p.id !== game.currentPlayer)
                   .map((p) => (
                     <option key={p.id} value={p.id}>
-                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)} cartas)
+                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)}{" "}
+                      cartas)
                     </option>
                   ))}
               </select>
@@ -111,7 +127,9 @@ export function TradePopover({
                         className="h-4 w-4 object-contain"
                       />
                       {RESOURCE_META[r].label}
-                      <span className="font-num text-[11px] text-hud-muted">({owned})</span>
+                      <span className="font-num text-[11px] text-hud-muted">
+                        ({owned})
+                      </span>
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -119,7 +137,10 @@ export function TradePopover({
                         disabled={qty <= 0}
                         aria-label={`Quitar 1 ${RESOURCE_META[r].label} ofrecido`}
                         onClick={() =>
-                          setGiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                          setGiveOffer((prev) => ({
+                            ...prev,
+                            [r]: Math.max(0, prev[r] - 1),
+                          }))
                         }
                         className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
                       >
@@ -133,7 +154,10 @@ export function TradePopover({
                         disabled={qty >= owned}
                         aria-label={`Agregar 1 ${RESOURCE_META[r].label} ofrecido`}
                         onClick={() =>
-                          setGiveOffer((prev) => ({ ...prev, [r]: Math.min(owned, prev[r] + 1) }))
+                          setGiveOffer((prev) => ({
+                            ...prev,
+                            [r]: Math.min(owned, prev[r] + 1),
+                          }))
                         }
                         className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
                       >
@@ -170,7 +194,10 @@ export function TradePopover({
                         disabled={qty <= 0}
                         aria-label={`Quitar 1 ${RESOURCE_META[r].label} pedido`}
                         onClick={() =>
-                          setReceiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                          setReceiveOffer((prev) => ({
+                            ...prev,
+                            [r]: Math.max(0, prev[r] - 1),
+                          }))
                         }
                         className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
                       >
@@ -183,7 +210,10 @@ export function TradePopover({
                         type="button"
                         aria-label={`Agregar 1 ${RESOURCE_META[r].label} pedido`}
                         onClick={() =>
-                          setReceiveOffer((prev) => ({ ...prev, [r]: prev[r] + 1 }))
+                          setReceiveOffer((prev) => ({
+                            ...prev,
+                            [r]: prev[r] + 1,
+                          }))
                         }
                         className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
                       >
@@ -201,7 +231,8 @@ export function TradePopover({
               onClick={() => {
                 const target =
                   partnerId === game.currentPlayer
-                    ? (((game.currentPlayer + 1) % game.players.length) as PlayerId)
+                    ? (((game.currentPlayer + 1) %
+                        game.players.length) as PlayerId)
                     : partnerId;
                 const give: Partial<Record<Resource, number>> = {};
                 const receive: Partial<Record<Resource, number>> = {};

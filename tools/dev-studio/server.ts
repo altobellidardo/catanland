@@ -23,13 +23,20 @@ function safeJoin(base: string, rel: string): string | null {
 }
 
 function sanitizeFilename(name: string): string {
-  const raw = basename(name).trim().replace(/[^a-zA-Z0-9._-]+/g, "_");
+  const raw = basename(name)
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, "_");
   return raw || `ref_${Date.now()}.png`;
 }
 
 async function listGlbFiles() {
   const glob = new Bun.Glob("**/*.glb");
-  const files: Array<{ path: string; sizeBytes: number; category: string; name: string }> = [];
+  const files: Array<{
+    path: string;
+    sizeBytes: number;
+    category: string;
+    name: string;
+  }> = [];
   for await (const rel of glob.scan({ cwd: MODELS_DIR })) {
     const clean = rel.replaceAll("\\", "/");
     const full = join(MODELS_DIR, rel);
@@ -44,7 +51,12 @@ async function listGlbFiles() {
 
 async function listReferenceFiles() {
   const glob = new Bun.Glob("**/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}");
-  const files: Array<{ path: string; sizeBytes: number; category: string; name: string }> = [];
+  const files: Array<{
+    path: string;
+    sizeBytes: number;
+    category: string;
+    name: string;
+  }> = [];
   for await (const rel of glob.scan({ cwd: REFS_DIR })) {
     const clean = rel.replaceAll("\\", "/");
     const full = join(REFS_DIR, rel);
@@ -80,8 +92,12 @@ const server = Bun.serve({
       try {
         const form = await req.formData();
         const file = form.get("file");
-        const categoryRaw = String(form.get("category") ?? "overview").toLowerCase();
-        const category = ALLOWED_REF_CATEGORIES.has(categoryRaw) ? categoryRaw : "overview";
+        const categoryRaw = String(
+          form.get("category") ?? "overview",
+        ).toLowerCase();
+        const category = ALLOWED_REF_CATEGORIES.has(categoryRaw)
+          ? categoryRaw
+          : "overview";
 
         if (!(file instanceof File)) {
           return Response.json({ error: "Archivo inválido" }, { status: 400 });
@@ -89,20 +105,33 @@ const server = Bun.serve({
 
         const ext = extname(file.name).toLowerCase();
         if (!ALLOWED_IMG_EXTS.has(ext)) {
-          return Response.json({ error: "Solo se permiten PNG, JPG, JPEG o WEBP" }, { status: 400 });
+          return Response.json(
+            { error: "Solo se permiten PNG, JPG, JPEG o WEBP" },
+            { status: 400 },
+          );
         }
 
-        const targetDir = category === "overview" ? REFS_DIR : join(REFS_DIR, category);
+        const targetDir =
+          category === "overview" ? REFS_DIR : join(REFS_DIR, category);
         mkdirSync(targetDir, { recursive: true });
         const safeName = sanitizeFilename(file.name);
-        const dest = safeJoin(REFS_DIR, category === "overview" ? safeName : `${category}/${safeName}`);
+        const dest = safeJoin(
+          REFS_DIR,
+          category === "overview" ? safeName : `${category}/${safeName}`,
+        );
         if (!dest) {
           return Response.json({ error: "Ruta no permitida" }, { status: 403 });
         }
 
         await Bun.write(dest, file);
-        const relPath = category === "overview" ? safeName : `${category}/${safeName}`;
-        return Response.json({ ok: true, path: relPath, category, name: safeName });
+        const relPath =
+          category === "overview" ? safeName : `${category}/${safeName}`;
+        return Response.json({
+          ok: true,
+          path: relPath,
+          category,
+          name: safeName,
+        });
       } catch (err) {
         return Response.json({ error: String(err) }, { status: 500 });
       }
@@ -113,8 +142,11 @@ const server = Bun.serve({
       const full = safeJoin(MODELS_DIR, rel);
       if (!full) return new Response("Forbidden", { status: 403 });
       const file = Bun.file(full);
-      if (!(await file.exists())) return new Response("Not found", { status: 404 });
-      return new Response(file, { headers: { "Content-Type": "model/gltf-binary" } });
+      if (!(await file.exists()))
+        return new Response("Not found", { status: 404 });
+      return new Response(file, {
+        headers: { "Content-Type": "model/gltf-binary" },
+      });
     }
 
     if (url.pathname.startsWith("/references/")) {
@@ -122,7 +154,8 @@ const server = Bun.serve({
       const full = safeJoin(REFS_DIR, rel);
       if (!full) return new Response("Forbidden", { status: 403 });
       const file = Bun.file(full);
-      if (!(await file.exists())) return new Response("Not found", { status: 404 });
+      if (!(await file.exists()))
+        return new Response("Not found", { status: 404 });
       return new Response(file);
     }
 

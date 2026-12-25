@@ -42,10 +42,12 @@ export function SettingsPopover({
   onClose: () => void;
 }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
+  const canFullscreen =
+    typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onFsChange = () =>
+      setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFsChange);
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
@@ -116,7 +118,11 @@ export function SettingsPopover({
               type="button"
               onClick={() =>
                 setLighting(
-                  lighting === "day" ? "sunset" : lighting === "sunset" ? "night" : "day"
+                  lighting === "day"
+                    ? "sunset"
+                    : lighting === "sunset"
+                      ? "night"
+                      : "day",
                 )
               }
               className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
@@ -127,7 +133,11 @@ export function SettingsPopover({
                     : ""
               }`}
             >
-              {lighting === "day" ? "Mediodía" : lighting === "sunset" ? "Atardecer" : "Noche"}
+              {lighting === "day"
+                ? "Mediodía"
+                : lighting === "sunset"
+                  ? "Atardecer"
+                  : "Noche"}
             </button>
           </div>
 

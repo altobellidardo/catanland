@@ -1,4 +1,8 @@
-export function BrandLogo({ className = "h-9 w-9 shrink-0 text-hud-gold" }: { className?: string }) {
+export function BrandLogo({
+  className = "h-9 w-9 shrink-0 text-hud-gold",
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 36 36"

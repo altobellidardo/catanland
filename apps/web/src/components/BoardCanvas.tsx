@@ -30,7 +30,9 @@ function LoadingOverlay() {
               CATANLAND · Cargando isla
             </span>
           </div>
-          <span className="font-num text-sm font-bold text-hud-gold">{pct}%</span>
+          <span className="font-num text-sm font-bold text-hud-gold">
+            {pct}%
+          </span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full border border-hud-oak-border bg-hud-deep">
           <div

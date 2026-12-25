@@ -57,7 +57,11 @@ export const Ocean = memo(function Ocean({
           side={THREE.FrontSide}
         />
       </mesh>
-      <mesh ref={foamInnerRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.19, 0]}>
+      <mesh
+        ref={foamInnerRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.19, 0]}
+      >
         <ringGeometry args={[6.5, 8.2, 28]} />
         <meshBasicMaterial
           ref={foamInnerMatRef}
@@ -67,7 +71,11 @@ export const Ocean = memo(function Ocean({
           depthWrite={false}
         />
       </mesh>
-      <mesh ref={foamOuterRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.185, 0]}>
+      <mesh
+        ref={foamOuterRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.185, 0]}
+      >
         <ringGeometry args={[7.4, 9.6, 28]} />
         <meshBasicMaterial
           ref={foamOuterMatRef}

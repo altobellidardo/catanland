@@ -1,6 +1,16 @@
-import { type ComponentRef, type RefObject, useEffect, useMemo, useRef } from "react";
+import {
+  type ComponentRef,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { AdaptiveDpr, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import {
+  AdaptiveDpr,
+  OrbitControls,
+  PerformanceMonitor,
+} from "@react-three/drei";
 import * as THREE from "three";
 import { MODEL_PATHS, PLAYER_COLORS } from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
@@ -102,8 +112,12 @@ function SailingShip({
     const bob = animate ? Math.sin(rawTime * 1.9 + phase) * 0.022 : 0;
     ref.current.position.set(x, -0.22 + bob, z);
     ref.current.rotation.y = Math.atan2(vx, vz) + Math.PI;
-    ref.current.rotation.z = animate ? Math.sin(rawTime * 1.6 + phase) * 0.055 : 0;
-    ref.current.rotation.x = animate ? Math.cos(rawTime * 1.3 + phase) * 0.03 : 0;
+    ref.current.rotation.z = animate
+      ? Math.sin(rawTime * 1.6 + phase) * 0.055
+      : 0;
+    ref.current.rotation.x = animate
+      ? Math.cos(rawTime * 1.3 + phase) * 0.03
+      : 0;
   });
 
   return (
@@ -141,7 +155,7 @@ function DriftingCloud({
     ref.current.position.set(
       Math.cos(t) * radius,
       height + Math.sin(t * 2.1) * 0.18,
-      Math.sin(t) * radius
+      Math.sin(t) * radius,
     );
     ref.current.rotation.y = -t + Math.PI / 2;
   });
@@ -176,7 +190,7 @@ function FlyingSeagull({
       left: gullObj.getObjectByName("Wing_L") ?? null,
       right: gullObj.getObjectByName("Wing_R") ?? null,
     }),
-    [gullObj]
+    [gullObj],
   );
 
   useFrame(({ clock }) => {
@@ -228,7 +242,12 @@ function BobbingFishingBoat({
   });
 
   return (
-    <group ref={ref} position={position} rotation={[0, rotationY, 0]} scale={0.72}>
+    <group
+      ref={ref}
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={0.72}
+    >
       <primitive object={boatObj} />
     </group>
   );
@@ -264,7 +283,11 @@ function TrophyDisplay({
 }
 
 /** Updates the FPS badge directly via DOM ref (with draw calls & triangles in title tooltip). */
-function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }) {
+function PerfReporter({
+  fpsRef,
+}: {
+  fpsRef?: RefObject<HTMLSpanElement | null>;
+}) {
   const { gl } = useThree();
   const accum = useRef({ frames: 0, elapsed: 0 });
 
@@ -274,7 +297,10 @@ function PerfReporter({ fpsRef }: { fpsRef?: RefObject<HTMLSpanElement | null> }
     accum.current.elapsed += delta;
     if (accum.current.elapsed >= 0.5) {
       const fps = Math.round(accum.current.frames / accum.current.elapsed);
-      const ms = ((accum.current.elapsed / accum.current.frames) * 1000).toFixed(1);
+      const ms = (
+        (accum.current.elapsed / accum.current.frames) *
+        1000
+      ).toFixed(1);
       const calls = gl.info.render.calls;
       const tris = Math.round(gl.info.render.triangles / 1000);
       fpsRef.current.textContent = `${fps} FPS`;
@@ -369,7 +395,12 @@ export function IslandScene({
 
   /* Zoom out initial camera on narrow portrait viewports so outer hexes stay visible */
   useEffect(() => {
-    if (!appliedInitialPortrait.current && isPortrait && !topDown && !lobbyMode) {
+    if (
+      !appliedInitialPortrait.current &&
+      isPortrait &&
+      !topDown &&
+      !lobbyMode
+    ) {
       appliedInitialPortrait.current = true;
       camera.position.copy(_orbitalPortraitPos);
       controlsRef.current?.target.copy(_origin);
@@ -409,7 +440,8 @@ export function IslandScene({
   /* Press 'R' to reset orbital camera framing smoothly */
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "r" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() !== "r" || e.ctrlKey || e.metaKey || e.altKey)
+        return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
       if (!topDown) returningToOrbital.current = true;
@@ -425,16 +457,24 @@ export function IslandScene({
       const angle = 0.68 + elapsed * 0.04;
       if (isPortrait) {
         const radius = 17.5;
-        _lobbyCamPos.set(Math.sin(angle) * radius, 11.4, Math.cos(angle) * radius);
+        _lobbyCamPos.set(
+          Math.sin(angle) * radius,
+          11.4,
+          Math.cos(angle) * radius,
+        );
         _lobbyTarget.set(0, -2.8, 0);
       } else {
         const radius = 15.6;
         const leftShift = 2.6;
-        _lobbyTarget.set(-Math.cos(angle) * leftShift, -0.25, Math.sin(angle) * leftShift);
+        _lobbyTarget.set(
+          -Math.cos(angle) * leftShift,
+          -0.25,
+          Math.sin(angle) * leftShift,
+        );
         _lobbyCamPos.set(
           _lobbyTarget.x + Math.sin(angle) * radius,
           9.2,
-          _lobbyTarget.z + Math.cos(angle) * radius
+          _lobbyTarget.z + Math.cos(angle) * radius,
         );
       }
       if (!lobbySnapped.current) {
@@ -475,7 +515,9 @@ export function IslandScene({
       <color attach="background" args={[light.bg]} />
       <fog attach="fog" args={[light.fog, 26, 52]} />
 
-      <hemisphereLight args={[light.hemiSky, light.hemiGround, light.hemiIntensity]} />
+      <hemisphereLight
+        args={[light.hemiSky, light.hemiGround, light.hemiIntensity]}
+      />
       <directionalLight
         position={light.sunPos}
         intensity={light.sunIntensity}
@@ -492,7 +534,12 @@ export function IslandScene({
         shadow-camera-far={40}
       />
       {lighting === "night" && (
-        <pointLight position={[0, 4.5, 0]} intensity={12} distance={18} color="#ffb966" />
+        <pointLight
+          position={[0, 4.5, 0]}
+          intensity={12}
+          distance={18}
+          color="#ffb966"
+        />
       )}
 
       <OrbitControls
@@ -532,28 +579,101 @@ export function IslandScene({
         animate={animate}
       />
 
-      <SailingShip radius={10.2} speed={0.048} phase={0.0} playerHex={PLAYER_COLORS[0].hex} animate={animate} />
-      <SailingShip radius={11.4} speed={0.040} phase={2.1} playerHex={PLAYER_COLORS[1].hex} animate={animate} />
-      <SailingShip radius={12.6} speed={0.034} phase={4.2} playerHex={PLAYER_COLORS[2].hex} animate={animate} />
+      <SailingShip
+        radius={10.2}
+        speed={0.048}
+        phase={0.0}
+        playerHex={PLAYER_COLORS[0].hex}
+        animate={animate}
+      />
+      <SailingShip
+        radius={11.4}
+        speed={0.04}
+        phase={2.1}
+        playerHex={PLAYER_COLORS[1].hex}
+        animate={animate}
+      />
+      <SailingShip
+        radius={12.6}
+        speed={0.034}
+        phase={4.2}
+        playerHex={PLAYER_COLORS[2].hex}
+        animate={animate}
+      />
 
       {/* Coastal lighthouse + fishing rowboat */}
       <group position={[8.6, -0.22, -6.2]} rotation={[0, -0.7, 0]}>
         <PlacedModel url={MODEL_PATHS.lighthouse} scale={0.92} />
         {(lighting === "night" || lighting === "sunset") && (
-          <pointLight position={[0, 1.85, 0]} intensity={8} distance={9} color="#ffd97a" />
+          <pointLight
+            position={[0, 1.85, 0]}
+            intensity={8}
+            distance={9}
+            color="#ffd97a"
+          />
         )}
       </group>
-      <BobbingFishingBoat position={[-8.4, -0.22, 5.2]} rotationY={0.8} animate={animate} />
+      <BobbingFishingBoat
+        position={[-8.4, -0.22, 5.2]}
+        rotationY={0.8}
+        animate={animate}
+      />
 
       {/* Drifting low-poly clouds + circling seagulls */}
-      <DriftingCloud radius={15.5} height={5.8} speed={0.014} phase={0.4} scale={1.35} animate={animate} />
-      <DriftingCloud radius={17.5} height={6.6} speed={0.011} phase={2.2} scale={1.6} animate={animate} />
-      <DriftingCloud radius={16.0} height={6.1} speed={0.013} phase={4.1} scale={1.2} animate={animate} />
-      <DriftingCloud radius={18.5} height={7.0} speed={0.009} phase={5.4} scale={1.45} animate={animate} />
+      <DriftingCloud
+        radius={15.5}
+        height={5.8}
+        speed={0.014}
+        phase={0.4}
+        scale={1.35}
+        animate={animate}
+      />
+      <DriftingCloud
+        radius={17.5}
+        height={6.6}
+        speed={0.011}
+        phase={2.2}
+        scale={1.6}
+        animate={animate}
+      />
+      <DriftingCloud
+        radius={16.0}
+        height={6.1}
+        speed={0.013}
+        phase={4.1}
+        scale={1.2}
+        animate={animate}
+      />
+      <DriftingCloud
+        radius={18.5}
+        height={7.0}
+        speed={0.009}
+        phase={5.4}
+        scale={1.45}
+        animate={animate}
+      />
 
-      <FlyingSeagull radius={7.4} height={4.2} speed={0.28} phase={0.0} animate={animate} />
-      <FlyingSeagull radius={8.6} height={4.6} speed={0.23} phase={2.1} animate={animate} />
-      <FlyingSeagull radius={6.8} height={3.9} speed={0.31} phase={4.3} animate={animate} />
+      <FlyingSeagull
+        radius={7.4}
+        height={4.2}
+        speed={0.28}
+        phase={0.0}
+        animate={animate}
+      />
+      <FlyingSeagull
+        radius={8.6}
+        height={4.6}
+        speed={0.23}
+        phase={2.1}
+        animate={animate}
+      />
+      <FlyingSeagull
+        radius={6.8}
+        height={3.9}
+        speed={0.31}
+        phase={4.3}
+        animate={animate}
+      />
 
       {/* 3D Trophies for Longest Road & Largest Army leaders */}
       {game.longestRoadOwner !== null && (

@@ -16,7 +16,10 @@ const RESOURCE_BADGE_COLOR: Record<Resource, string> = {
 };
 
 const _collectTexCache = new Map<string, THREE.CanvasTexture>();
-function getCollectTexture(resource: Resource, amount: number): THREE.CanvasTexture {
+function getCollectTexture(
+  resource: Resource,
+  amount: number,
+): THREE.CanvasTexture {
   const key = `${resource}:${amount}`;
   const existing = _collectTexCache.get(key);
   if (existing) return existing;
@@ -86,13 +89,21 @@ export function DropInPiece({
     if (p < 0.72) {
       const t = p / 0.72;
       const dropY = (1 - t * t) * 1.45;
-      groupRef.current.position.set(position[0], position[1] + dropY, position[2]);
+      groupRef.current.position.set(
+        position[0],
+        position[1] + dropY,
+        position[2],
+      );
       groupRef.current.scale.set(1, 1, 1);
     } else {
       const t = (p - 0.72) / 0.28;
       const squash = Math.sin(t * Math.PI) * 0.14;
       groupRef.current.position.set(position[0], position[1], position[2]);
-      groupRef.current.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
+      groupRef.current.scale.set(
+        1 + squash * 0.5,
+        1 - squash,
+        1 + squash * 0.5,
+      );
     }
 
     if (p >= 1) {
@@ -105,9 +116,18 @@ export function DropInPiece({
   return (
     <group
       ref={groupRef}
-      position={[position[0], position[1] + (animateDrop ? 1.45 : 0), position[2]]}
+      position={[
+        position[0],
+        position[1] + (animateDrop ? 1.45 : 0),
+        position[2],
+      ]}
     >
-      <PlacedModel url={url} rotation={rotation} scale={scale} playerHex={playerHex} />
+      <PlacedModel
+        url={url}
+        rotation={rotation}
+        scale={scale}
+        playerHex={playerHex}
+      />
     </group>
   );
 }
@@ -127,7 +147,7 @@ export function DustPuffRing({ pos }: { pos: [number, number, number] }) {
         opacity: 0.72,
         depthWrite: false,
       }),
-    []
+    [],
   );
 
   useEffect(() => () => puffMat.dispose(), [puffMat]);
@@ -138,7 +158,7 @@ export function DustPuffRing({ pos }: { pos: [number, number, number] }) {
         const a = (i / 8) * Math.PI * 2 + 0.2;
         return [Math.cos(a), Math.sin(a)] as const;
       }),
-    []
+    [],
   );
 
   useFrame((_, rawDelta) => {
@@ -188,7 +208,11 @@ export function DustPuffRing({ pos }: { pos: [number, number, number] }) {
 }
 
 /** Golden pulsing hex-rim flash when a hex produces resources. */
-export function HexProduceFlash({ position }: { position: [number, number, number] }) {
+export function HexProduceFlash({
+  position,
+}: {
+  position: [number, number, number];
+}) {
   const matRef = useRef<THREE.MeshBasicMaterial>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const elapsed = useRef(0);
@@ -241,7 +265,10 @@ export function FloatingResourceSprite({
   const matRef = useRef<THREE.SpriteMaterial>(null);
   const elapsed = useRef(0);
   const done = useRef(false);
-  const tex = useMemo(() => getCollectTexture(resource, amount), [resource, amount]);
+  const tex = useMemo(
+    () => getCollectTexture(resource, amount),
+    [resource, amount],
+  );
 
   useFrame((_, rawDelta) => {
     if (done.current || !spriteRef.current || !matRef.current) return;
@@ -253,7 +280,11 @@ export function FloatingResourceSprite({
       return;
     }
     const ease = 1 - Math.pow(1 - t, 2);
-    spriteRef.current.position.set(position[0], position[1] + 0.55 + ease * 1.55, position[2]);
+    spriteRef.current.position.set(
+      position[0],
+      position[1] + 0.55 + ease * 1.55,
+      position[2],
+    );
     matRef.current.opacity = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
   });
 
@@ -264,7 +295,13 @@ export function FloatingResourceSprite({
       scale={[1.25, 0.62, 1]}
       renderOrder={20}
     >
-      <spriteMaterial ref={matRef} map={tex} transparent depthTest={false} depthWrite={false} />
+      <spriteMaterial
+        ref={matRef}
+        map={tex}
+        transparent
+        depthTest={false}
+        depthWrite={false}
+      />
     </sprite>
   );
 }

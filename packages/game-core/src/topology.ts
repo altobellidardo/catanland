@@ -1,8 +1,4 @@
-import {
-  axialToWorld,
-  getHexVertexWorld,
-  type BoardData,
-} from "@catan/shared";
+import { axialToWorld, getHexVertexWorld, type BoardData } from "@catan/shared";
 
 export interface VertexNode {
   id: string;

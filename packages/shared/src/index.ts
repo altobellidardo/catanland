@@ -1,18 +1,7 @@
 export type Biome =
-  | "forest"
-  | "wheat"
-  | "pasture"
-  | "clay"
-  | "mountain"
-  | "desert";
+  "forest" | "wheat" | "pasture" | "clay" | "mountain" | "desert";
 
-export type PortKind =
-  | "generic"
-  | "wood"
-  | "wheat"
-  | "sheep"
-  | "clay"
-  | "ore";
+export type PortKind = "generic" | "wood" | "wheat" | "sheep" | "clay" | "ore";
 
 export type PlayerId = 0 | 1 | 2 | 3;
 
@@ -44,7 +33,7 @@ export interface BoardData {
   ports: HarborPort[];
 }
 
-export const HEX_RADIUS = 1.90;
+export const HEX_RADIUS = 1.9;
 export const HEX_HEIGHT = 0.42;
 
 export const PLAYER_COLORS: Record<PlayerId, { name: string; hex: string }> = {
@@ -54,7 +43,10 @@ export const PLAYER_COLORS: Record<PlayerId, { name: string; hex: string }> = {
   3: { name: "Violeta", hex: "#7c4ddb" },
 };
 
-export const BIOME_COLORS: Record<Biome, { top: string; rim: string; label: string }> = {
+export const BIOME_COLORS: Record<
+  Biome,
+  { top: string; rim: string; label: string }
+> = {
   forest: { top: "#4c7a3d", rim: "#d9c292", label: "Bosque" },
   wheat: { top: "#dfb94e", rim: "#d9c292", label: "Trigo" },
   pasture: { top: "#8bc14b", rim: "#d9c292", label: "Pastos" },
@@ -99,7 +91,10 @@ export const MODEL_PATHS = {
 } as const;
 
 /** Pointy-top axial (q, r) to world (x, z) coordinates */
-export function axialToWorld(coord: AxialCoord, radius = HEX_RADIUS): [number, number] {
+export function axialToWorld(
+  coord: AxialCoord,
+  radius = HEX_RADIUS,
+): [number, number] {
   const x = radius * Math.sqrt(3) * (coord.q + coord.r / 2);
   const z = radius * (3 / 2) * coord.r;
   return [x, z];
@@ -107,12 +102,12 @@ export function axialToWorld(coord: AxialCoord, radius = HEX_RADIUS): [number, n
 
 /** Outward unit direction for pointy-top hex edge index (0..5) */
 export const EDGE_DIRECTIONS: AxialCoord[] = [
-  { q: 1, r: 0 },   // 0: E
-  { q: 1, r: -1 },  // 1: NE
-  { q: 0, r: -1 },  // 2: NW
-  { q: -1, r: 0 },  // 3: W
-  { q: -1, r: 1 },  // 4: SW
-  { q: 0, r: 1 },   // 5: SE
+  { q: 1, r: 0 }, // 0: E
+  { q: 1, r: -1 }, // 1: NE
+  { q: 0, r: -1 }, // 2: NW
+  { q: -1, r: 0 }, // 3: W
+  { q: -1, r: 1 }, // 4: SW
+  { q: 0, r: 1 }, // 5: SE
 ];
 
 /**
@@ -122,7 +117,7 @@ export const EDGE_DIRECTIONS: AxialCoord[] = [
 export function getHexEdgeTransform(
   coord: AxialCoord,
   edgeIndex: number,
-  radius = HEX_RADIUS
+  radius = HEX_RADIUS,
 ): { position: [number, number]; rotationY: number } {
   const [cx, cz] = axialToWorld(coord, radius);
   const dir = EDGE_DIRECTIONS[((edgeIndex % 6) + 6) % 6];
@@ -139,7 +134,7 @@ export function getHexEdgeTransform(
 export function getHexVertexWorld(
   coord: AxialCoord,
   vertexIndex: number,
-  radius = HEX_RADIUS
+  radius = HEX_RADIUS,
 ): [number, number] {
   const [cx, cz] = axialToWorld(coord, radius);
   const angleRad = ((60 * vertexIndex - 30) * Math.PI) / 180;

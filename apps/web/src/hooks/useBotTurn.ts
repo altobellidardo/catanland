@@ -1,5 +1,9 @@
 import { useEffect } from "react";
-import { chooseBotCommand, type GameCommand, type GameState } from "@catan/game-core";
+import {
+  chooseBotCommand,
+  type GameCommand,
+  type GameState,
+} from "@catan/game-core";
 import type { PlayerId } from "@catan/shared";
 
 /** Autonomous bot turn loop with a readable cadence for setup, dice rolls, and main actions. */

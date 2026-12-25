@@ -6,11 +6,7 @@ import { buildBoardTopology, type BoardTopology } from "./topology";
 export type Resource = "wood" | "wheat" | "sheep" | "clay" | "ore";
 
 export type DevCardKind =
-  | "knight"
-  | "victory_point"
-  | "road_building"
-  | "year_of_plenty"
-  | "monopoly";
+  "knight" | "victory_point" | "road_building" | "year_of_plenty" | "monopoly";
 
 export type GamePhase =
   | "setup_settlement"
@@ -74,7 +70,11 @@ export type GameCommand =
   | { type: "PLACE_SETTLEMENT"; player: PlayerId; vertexId: string }
   | { type: "PLACE_ROAD"; player: PlayerId; edgeId: string }
   | { type: "ROLL_DICE"; player: PlayerId }
-  | { type: "DISCARD_RESOURCES"; player: PlayerId; cards: Partial<ResourceHand> }
+  | {
+      type: "DISCARD_RESOURCES";
+      player: PlayerId;
+      cards: Partial<ResourceHand>;
+    }
   | { type: "MOVE_ROBBER"; player: PlayerId; hexId: string }
   | { type: "BUILD_ROAD"; player: PlayerId; edgeId: string }
   | { type: "BUILD_SETTLEMENT"; player: PlayerId; vertexId: string }
@@ -106,18 +106,41 @@ export type GameCommand =
   | { type: "END_TURN"; player: PlayerId };
 
 export type GameEvent =
-  | { type: "SETTLEMENT_PLACED"; player: PlayerId; vertexId: string; setup: boolean }
+  | {
+      type: "SETTLEMENT_PLACED";
+      player: PlayerId;
+      vertexId: string;
+      setup: boolean;
+    }
   | { type: "CITY_BUILT"; player: PlayerId; vertexId: string }
   | { type: "ROAD_BUILT"; player: PlayerId; edgeId: string; setup: boolean }
-  | { type: "DICE_ROLLED"; player: PlayerId; die1: number; die2: number; total: number }
+  | {
+      type: "DICE_ROLLED";
+      player: PlayerId;
+      die1: number;
+      die2: number;
+      total: number;
+    }
   | { type: "RESOURCES_DISCARDED"; player: PlayerId; amount: number }
-  | { type: "RESOURCE_PRODUCED"; player: PlayerId; resource: Resource; amount: number; hexId: string }
+  | {
+      type: "RESOURCE_PRODUCED";
+      player: PlayerId;
+      resource: Resource;
+      amount: number;
+      hexId: string;
+    }
   | { type: "ROBBER_MOVED"; player: PlayerId; hexId: string }
   | { type: "DEV_CARD_BOUGHT"; player: PlayerId; card: DevCardKind }
   | { type: "DEV_CARD_PLAYED"; player: PlayerId; card: DevCardKind }
   | { type: "LONGEST_ROAD_CHANGED"; owner: PlayerId; length: number }
   | { type: "LARGEST_ARMY_CHANGED"; owner: PlayerId; size: number }
-  | { type: "BANK_TRADED"; player: PlayerId; give: Resource; receive: Resource; ratio: number }
+  | {
+      type: "BANK_TRADED";
+      player: PlayerId;
+      give: Resource;
+      receive: Resource;
+      ratio: number;
+    }
   | {
       type: "PLAYER_TRADED";
       player: PlayerId;
@@ -163,11 +186,14 @@ export function totalCards(hand: ResourceHand): number {
 
 function canAfford(hand: ResourceHand, cost: Partial<ResourceHand>): boolean {
   return (Object.entries(cost) as Array<[Resource, number]>).every(
-    ([res, amt]) => hand[res] >= amt
+    ([res, amt]) => hand[res] >= amt,
   );
 }
 
-function payCost(hand: ResourceHand, cost: Partial<ResourceHand>): ResourceHand {
+function payCost(
+  hand: ResourceHand,
+  cost: Partial<ResourceHand>,
+): ResourceHand {
   const next = { ...hand };
   for (const [res, amt] of Object.entries(cost) as Array<[Resource, number]>) {
     next[res] -= amt;
@@ -196,7 +222,8 @@ export function computeLongestRoad(state: GameState, player: PlayerId): number {
     for (const eid of v.edgeIds) {
       if (state.roads[eid] !== player || visited.has(eid)) continue;
       const edge = state.topology.edges[eid];
-      const nextV = edge.vertices[0] === vertexId ? edge.vertices[1] : edge.vertices[0];
+      const nextV =
+        edge.vertices[0] === vertexId ? edge.vertices[1] : edge.vertices[0];
       visited.add(eid);
       dfs(nextV, length + 1);
       visited.delete(eid);
@@ -220,7 +247,12 @@ function recalculateVictoryPoints(state: GameState): GameState {
     const bonusArmy = state.largestArmyOwner === p.id ? 2 : 0;
     return {
       ...p,
-      victoryPoints: p.settlementsBuilt + p.citiesBuilt * 2 + vpCards + bonusRoad + bonusArmy,
+      victoryPoints:
+        p.settlementsBuilt +
+        p.citiesBuilt * 2 +
+        vpCards +
+        bonusRoad +
+        bonusArmy,
     };
   });
   return { ...state, players: nextPlayers };
@@ -266,7 +298,9 @@ function updateLargestArmy(state: GameState, events: GameEvent[]): GameState {
 }
 
 function finalizeWinCheck(state: GameState, events: GameEvent[]) {
-  const winner = state.players.find((p) => p.victoryPoints >= state.targetVictoryPoints)?.id ?? null;
+  const winner =
+    state.players.find((p) => p.victoryPoints >= state.targetVictoryPoints)
+      ?.id ?? null;
   if (winner !== null) {
     events.push({ type: "GAME_WON", winner });
     return { state: { ...state, winner, phase: "finished" as const }, events };
@@ -278,22 +312,26 @@ export function createGameState(
   board: BoardData,
   playerCount: 3 | 4 = 4,
   seed = 1337,
-  targetVictoryPoints = 10
+  targetVictoryPoints = 10,
 ): GameState {
   const topology = buildBoardTopology(board);
-  const desert = board.hexes.find((h) => h.biome === "desert") ?? board.hexes[0];
+  const desert =
+    board.hexes.find((h) => h.biome === "desert") ?? board.hexes[0];
   const shuffledDeck = shuffle(DEV_DECK_TEMPLATE, { seed: seed + 991 });
-  const players: PlayerState[] = Array.from({ length: playerCount }, (_, idx) => ({
-    id: idx as PlayerId,
-    resources: emptyHand(),
-    devCards: [],
-    devCardsBoughtThisTurn: [],
-    knightsPlayed: 0,
-    victoryPoints: 0,
-    settlementsBuilt: 0,
-    citiesBuilt: 0,
-    roadsBuilt: 0,
-  }));
+  const players: PlayerState[] = Array.from(
+    { length: playerCount },
+    (_, idx) => ({
+      id: idx as PlayerId,
+      resources: emptyHand(),
+      devCards: [],
+      devCardsBoughtThisTurn: [],
+      knightsPlayed: 0,
+      victoryPoints: 0,
+      settlementsBuilt: 0,
+      citiesBuilt: 0,
+      roadsBuilt: 0,
+    }),
+  );
 
   return {
     board,
@@ -332,25 +370,35 @@ function isDistanceRuleValid(state: GameState, vertexId: string): boolean {
   return v.neighborVertexIds.every((nId) => !state.buildings[nId]);
 }
 
-function hasConnectedRoad(state: GameState, player: PlayerId, vertexId: string): boolean {
+function hasConnectedRoad(
+  state: GameState,
+  player: PlayerId,
+  vertexId: string,
+): boolean {
   const v = state.topology.vertices[vertexId];
   return v ? v.edgeIds.some((eId) => state.roads[eId] === player) : false;
 }
 
-function canPlaceRoadAt(state: GameState, player: PlayerId, edgeId: string): boolean {
+function canPlaceRoadAt(
+  state: GameState,
+  player: PlayerId,
+  edgeId: string,
+): boolean {
   const edge = state.topology.edges[edgeId];
   if (!edge || state.roads[edgeId] !== undefined) return false;
   return edge.vertices.some((vId) => {
     const b = state.buildings[vId];
     if (b && b.owner === player) return true;
     const v = state.topology.vertices[vId];
-    return v.edgeIds.some((other) => other !== edgeId && state.roads[other] === player);
+    return v.edgeIds.some(
+      (other) => other !== edgeId && state.roads[other] === player,
+    );
   });
 }
 
 export function dispatch(
   state: GameState,
-  cmd: GameCommand
+  cmd: GameCommand,
 ): { state: GameState; events: GameEvent[] } {
   if (state.phase === "finished") {
     return reject(state, "La partida ya terminó");
@@ -376,7 +424,10 @@ export function dispatch(
         return reject(state, "Solo válido en colocación inicial");
       }
       if (!isDistanceRuleValid(state, cmd.vertexId)) {
-        return reject(state, "Vértice inválido o demasiado cerca de otro poblado");
+        return reject(
+          state,
+          "Vértice inválido o demasiado cerca de otro poblado",
+        );
       }
       player.settlementsBuilt += 1;
       events.push({
@@ -419,7 +470,10 @@ export function dispatch(
 
     case "PLACE_ROAD": {
       if (state.phase !== "setup_road" || !state.lastPlacedSettlement) {
-        return reject(state, "Solo válido justo después de colocar poblado inicial");
+        return reject(
+          state,
+          "Solo válido justo después de colocar poblado inicial",
+        );
       }
       const edge = state.topology.edges[cmd.edgeId];
       if (
@@ -427,7 +481,10 @@ export function dispatch(
         state.roads[cmd.edgeId] !== undefined ||
         !edge.vertices.includes(state.lastPlacedSettlement)
       ) {
-        return reject(state, "El camino debe conectarse al último poblado colocado");
+        return reject(
+          state,
+          "El camino debe conectarse al último poblado colocado",
+        );
       }
       player.roadsBuilt += 1;
       events.push({
@@ -561,13 +618,20 @@ export function dispatch(
       player.resources = payCost(player.resources, cmd.cards);
       const nextPending = { ...state.pendingDiscards };
       delete nextPending[cmd.player];
-      events.push({ type: "RESOURCES_DISCARDED", player: cmd.player, amount: required });
+      events.push({
+        type: "RESOURCES_DISCARDED",
+        player: cmd.player,
+        amount: required,
+      });
       return {
         state: {
           ...state,
           players: nextPlayers,
           pendingDiscards: nextPending,
-          phase: Object.keys(nextPending).length === 0 ? "move_robber" : "discard_resources",
+          phase:
+            Object.keys(nextPending).length === 0
+              ? "move_robber"
+              : "discard_resources",
         },
         events,
       };
@@ -583,7 +647,11 @@ export function dispatch(
       if (!state.board.hexes.some((h) => h.id === cmd.hexId)) {
         return reject(state, "Casilla inexistente");
       }
-      events.push({ type: "ROBBER_MOVED", player: cmd.player, hexId: cmd.hexId });
+      events.push({
+        type: "ROBBER_MOVED",
+        player: cmd.player,
+        hexId: cmd.hexId,
+      });
       return {
         state: { ...state, robberHexId: cmd.hexId, phase: "main" },
         events,
@@ -591,27 +659,38 @@ export function dispatch(
     }
 
     case "BUILD_ROAD": {
-      if (state.phase !== "main") return reject(state, "No podés construir ahora");
-      if (!canAfford(player.resources, COSTS.road)) return reject(state, "Recursos insuficientes");
-      if (!canPlaceRoadAt(state, cmd.player, cmd.edgeId)) return reject(state, "Arista inválida");
+      if (state.phase !== "main")
+        return reject(state, "No podés construir ahora");
+      if (!canAfford(player.resources, COSTS.road))
+        return reject(state, "Recursos insuficientes");
+      if (!canPlaceRoadAt(state, cmd.player, cmd.edgeId))
+        return reject(state, "Arista inválida");
       player.resources = payCost(player.resources, COSTS.road);
       player.roadsBuilt += 1;
-      events.push({ type: "ROAD_BUILT", player: cmd.player, edgeId: cmd.edgeId, setup: false });
+      events.push({
+        type: "ROAD_BUILT",
+        player: cmd.player,
+        edgeId: cmd.edgeId,
+        setup: false,
+      });
       const nextState = updateLongestRoad(
         {
           ...state,
           players: nextPlayers,
           roads: { ...state.roads, [cmd.edgeId]: cmd.player },
         },
-        events
+        events,
       );
       return finalizeWinCheck(nextState, events);
     }
 
     case "BUILD_SETTLEMENT": {
-      if (state.phase !== "main") return reject(state, "No podés construir ahora");
-      if (!canAfford(player.resources, COSTS.settlement)) return reject(state, "Recursos insuficientes");
-      if (!isDistanceRuleValid(state, cmd.vertexId)) return reject(state, "Vértice inválido");
+      if (state.phase !== "main")
+        return reject(state, "No podés construir ahora");
+      if (!canAfford(player.resources, COSTS.settlement))
+        return reject(state, "Recursos insuficientes");
+      if (!isDistanceRuleValid(state, cmd.vertexId))
+        return reject(state, "Vértice inválido");
       if (!hasConnectedRoad(state, cmd.player, cmd.vertexId)) {
         return reject(state, "Debe conectarse a un camino propio");
       }
@@ -635,16 +714,29 @@ export function dispatch(
     }
 
     case "BUILD_CITY": {
-      if (state.phase !== "main") return reject(state, "No podés construir ahora");
-      if (!canAfford(player.resources, COSTS.city)) return reject(state, "Recursos insuficientes");
+      if (state.phase !== "main")
+        return reject(state, "No podés construir ahora");
+      if (!canAfford(player.resources, COSTS.city))
+        return reject(state, "Recursos insuficientes");
       const existing = state.buildings[cmd.vertexId];
-      if (!existing || existing.owner !== cmd.player || existing.type !== "settlement") {
-        return reject(state, "Necesitás un poblado propio para mejorar a ciudad");
+      if (
+        !existing ||
+        existing.owner !== cmd.player ||
+        existing.type !== "settlement"
+      ) {
+        return reject(
+          state,
+          "Necesitás un poblado propio para mejorar a ciudad",
+        );
       }
       player.resources = payCost(player.resources, COSTS.city);
       player.settlementsBuilt -= 1;
       player.citiesBuilt += 1;
-      events.push({ type: "CITY_BUILT", player: cmd.player, vertexId: cmd.vertexId });
+      events.push({
+        type: "CITY_BUILT",
+        player: cmd.player,
+        vertexId: cmd.vertexId,
+      });
       const nextState = recalculateVictoryPoints({
         ...state,
         players: nextPlayers,
@@ -657,9 +749,12 @@ export function dispatch(
     }
 
     case "BUY_DEV_CARD": {
-      if (state.phase !== "main") return reject(state, "No podés comprar cartas ahora");
-      if (state.devDeck.length === 0) return reject(state, "No quedan cartas de desarrollo");
-      if (!canAfford(player.resources, COSTS.devCard)) return reject(state, "Recursos insuficientes");
+      if (state.phase !== "main")
+        return reject(state, "No podés comprar cartas ahora");
+      if (state.devDeck.length === 0)
+        return reject(state, "No quedan cartas de desarrollo");
+      if (!canAfford(player.resources, COSTS.devCard))
+        return reject(state, "Recursos insuficientes");
       player.resources = payCost(player.resources, COSTS.devCard);
       const [card, ...restDeck] = state.devDeck;
       player.devCards.push(card);
@@ -681,13 +776,22 @@ export function dispatch(
         return reject(state, "Ya jugaste una carta de desarrollo este turno");
       }
       const totalOwned = player.devCards.filter((c) => c === cmd.card).length;
-      const boughtNow = player.devCardsBoughtThisTurn.filter((c) => c === cmd.card).length;
+      const boughtNow = player.devCardsBoughtThisTurn.filter(
+        (c) => c === cmd.card,
+      ).length;
       if (totalOwned - boughtNow <= 0) {
-        return reject(state, "No tenés esa carta disponible para jugar este turno");
+        return reject(
+          state,
+          "No tenés esa carta disponible para jugar este turno",
+        );
       }
       const removeIdx = player.devCards.indexOf(cmd.card);
       player.devCards.splice(removeIdx, 1);
-      events.push({ type: "DEV_CARD_PLAYED", player: cmd.player, card: cmd.card });
+      events.push({
+        type: "DEV_CARD_PLAYED",
+        player: cmd.player,
+        card: cmd.card,
+      });
 
       let nextState: GameState = {
         ...state,
@@ -697,7 +801,10 @@ export function dispatch(
 
       if (cmd.card === "knight") {
         player.knightsPlayed += 1;
-        nextState = updateLargestArmy({ ...nextState, phase: "move_robber" }, events);
+        nextState = updateLargestArmy(
+          { ...nextState, phase: "move_robber" },
+          events,
+        );
         return finalizeWinCheck(nextState, events);
       }
       if (cmd.card === "year_of_plenty") {
@@ -715,21 +822,33 @@ export function dispatch(
       } else if (cmd.card === "road_building") {
         const nextRoads = { ...nextState.roads };
         for (const eId of (cmd.edges ?? []).slice(0, 2)) {
-          if (canPlaceRoadAt({ ...nextState, roads: nextRoads }, cmd.player, eId)) {
+          if (
+            canPlaceRoadAt({ ...nextState, roads: nextRoads }, cmd.player, eId)
+          ) {
             nextRoads[eId] = cmd.player;
             player.roadsBuilt += 1;
-            events.push({ type: "ROAD_BUILT", player: cmd.player, edgeId: eId, setup: false });
+            events.push({
+              type: "ROAD_BUILT",
+              player: cmd.player,
+              edgeId: eId,
+              setup: false,
+            });
           }
         }
-        nextState = updateLongestRoad({ ...nextState, roads: nextRoads }, events);
+        nextState = updateLongestRoad(
+          { ...nextState, roads: nextRoads },
+          events,
+        );
       }
 
       return finalizeWinCheck(nextState, events);
     }
 
     case "BANK_TRADE": {
-      if (state.phase !== "main") return reject(state, "No podés comerciar ahora");
-      if (cmd.give === cmd.receive) return reject(state, "Elegí recursos distintos");
+      if (state.phase !== "main")
+        return reject(state, "No podés comerciar ahora");
+      if (cmd.give === cmd.receive)
+        return reject(state, "Elegí recursos distintos");
       const ratio = cmd.ratio ?? 4;
       if (player.resources[cmd.give] < ratio) {
         return reject(state, `Necesitás ${ratio} de ${cmd.give}`);
@@ -747,14 +866,25 @@ export function dispatch(
     }
 
     case "PLAYER_TRADE": {
-      if (state.phase !== "main") return reject(state, "No podés comerciar ahora");
-      if (cmd.partner === cmd.player) return reject(state, "Elegí otro jugador");
+      if (state.phase !== "main")
+        return reject(state, "No podés comerciar ahora");
+      if (cmd.partner === cmd.player)
+        return reject(state, "Elegí otro jugador");
       const partner = nextPlayers[cmd.partner];
       if (!partner) return reject(state, "Jugador inválido");
-      const giveTotal = Object.values(cmd.give).reduce((a, b) => a + (b ?? 0), 0);
-      const recvTotal = Object.values(cmd.receive).reduce((a, b) => a + (b ?? 0), 0);
+      const giveTotal = Object.values(cmd.give).reduce(
+        (a, b) => a + (b ?? 0),
+        0,
+      );
+      const recvTotal = Object.values(cmd.receive).reduce(
+        (a, b) => a + (b ?? 0),
+        0,
+      );
       if (giveTotal <= 0 || recvTotal <= 0) {
-        return reject(state, "La oferta debe incluir al menos un recurso por lado");
+        return reject(
+          state,
+          "La oferta debe incluir al menos un recurso por lado",
+        );
       }
       if (!canAfford(player.resources, cmd.give)) {
         return reject(state, "No tenés los recursos que ofrecés");
@@ -764,10 +894,14 @@ export function dispatch(
       }
       player.resources = payCost(player.resources, cmd.give);
       partner.resources = payCost(partner.resources, cmd.receive);
-      for (const [res, amt] of Object.entries(cmd.receive) as Array<[Resource, number]>) {
+      for (const [res, amt] of Object.entries(cmd.receive) as Array<
+        [Resource, number]
+      >) {
         player.resources[res] += amt;
       }
-      for (const [res, amt] of Object.entries(cmd.give) as Array<[Resource, number]>) {
+      for (const [res, amt] of Object.entries(cmd.give) as Array<
+        [Resource, number]
+      >) {
         partner.resources[res] += amt;
       }
       events.push({
@@ -781,11 +915,14 @@ export function dispatch(
     }
 
     case "END_TURN": {
-      if (state.phase !== "main") return reject(state, "No podés terminar el turno todavía");
+      if (state.phase !== "main")
+        return reject(state, "No podés terminar el turno todavía");
       // Clear bought-this-turn locks for next turns
       player.devCardsBoughtThisTurn = [];
-      const nextPlayer = ((state.currentPlayer + 1) % state.players.length) as PlayerId;
-      const nextTurn = nextPlayer === 0 ? state.turnNumber + 1 : state.turnNumber;
+      const nextPlayer = ((state.currentPlayer + 1) %
+        state.players.length) as PlayerId;
+      const nextTurn =
+        nextPlayer === 0 ? state.turnNumber + 1 : state.turnNumber;
       events.push({ type: "TURN_ENDED", nextPlayer, turnNumber: nextTurn });
       return {
         state: {

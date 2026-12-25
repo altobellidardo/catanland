@@ -1,8 +1,17 @@
 import type { Resource } from "@catan/game-core";
 import { IconClose, RESOURCE_META } from "./hudConstants";
 
-const COST_ROWS: Array<{ name: string; items: Array<{ r: Resource; n: number }> }> = [
-  { name: "Camino", items: [{ r: "wood", n: 1 }, { r: "clay", n: 1 }] },
+const COST_ROWS: Array<{
+  name: string;
+  items: Array<{ r: Resource; n: number }>;
+}> = [
+  {
+    name: "Camino",
+    items: [
+      { r: "wood", n: 1 },
+      { r: "clay", n: 1 },
+    ],
+  },
   {
     name: "Poblado",
     items: [
@@ -12,7 +21,13 @@ const COST_ROWS: Array<{ name: string; items: Array<{ r: Resource; n: number }> 
       { r: "sheep", n: 1 },
     ],
   },
-  { name: "Ciudad", items: [{ r: "wheat", n: 2 }, { r: "ore", n: 3 }] },
+  {
+    name: "Ciudad",
+    items: [
+      { r: "wheat", n: 2 },
+      { r: "ore", n: 3 },
+    ],
+  },
   {
     name: "Desarrollo",
     items: [
@@ -47,7 +62,10 @@ export function CostsPopover({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex flex-col gap-2.5 text-hud-warm">
           {COST_ROWS.map((row) => (
-            <div key={row.name} className="flex items-center justify-between gap-2">
+            <div
+              key={row.name}
+              className="flex items-center justify-between gap-2"
+            >
               <span className="text-sm font-bold">{row.name}</span>
               <div className="flex items-center gap-1.5">
                 {row.items.map((it) => (

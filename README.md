@@ -1,8 +1,8 @@
 # Catan 3D Diorama
 
-Prototipo web en 3D inspirado en juegos de mesa de estrategia hexagonal, concebido como un **diorama *low-poly* vivo** (barcos navegando, ovejas pastando, molinos girando, forjas humeantes y comercio visual entre jugadores).
+Prototipo web en 3D inspirado en juegos de mesa de estrategia hexagonal, concebido como un **diorama _low-poly_ vivo** (barcos navegando, ovejas pastando, molinos girando, forjas humeantes y comercio visual entre jugadores).
 
-> **Aviso legal / Proyecto no comercial:** Este repositorio es un proyecto **personal, experimental y sin fines de lucro**. No busca generar ingresos, no acepta pagos ni está afiliado, patrocinado ni respaldado por *Catan GmbH*, *Kosmos* ni los titulares de la marca *Catan*. La referencia se usa únicamente de forma descriptiva para estudio técnico y práctica de desarrollo web 3D; si en el futuro se decidiera publicar abiertamente, se utilizará un nombre e identidad propios.
+> **Aviso legal / Proyecto no comercial:** Este repositorio es un proyecto **personal, experimental y sin fines de lucro**. No busca generar ingresos, no acepta pagos ni está afiliado, patrocinado ni respaldado por _Catan GmbH_, _Kosmos_ ni los titulares de la marca _Catan_. La referencia se usa únicamente de forma descriptiva para estudio técnico y práctica de desarrollo web 3D; si en el futuro se decidiera publicar abiertamente, se utilizará un nombre e identidad propios.
 
 ---
 
@@ -12,7 +12,7 @@ Prototipo web en 3D inspirado en juegos de mesa de estrategia hexagonal, concebi
 - **Cliente 3D (`apps/web`):** React `19`, **React Three Fiber `9`**, `@react-three/drei`, **Three.js `0.188.0`**, Tailwind CSS `4`, Vite `6`
 - **Lógica de reglas (`packages/game-core`):** TypeScript puro, determinístico (PRNG con semilla) y serializable, sin dependencias de UI ni 3D
 - **Contratos compartidos (`packages/shared`):** tipos, constantes geométricas axiales, colores y rutas de assets
-- **Pipeline 3D:** **Blender 5.3** (vía Blender Lab MCP), *flat shading*, pivotes en `Z = 0` → `Y = 0` glTF, exportación `.glb`
+- **Pipeline 3D:** **Blender 5.3** (vía Blender Lab MCP), _flat shading_, pivotes en `Z = 0` → `Y = 0` glTF, exportación `.glb`
 
 ---
 
@@ -66,7 +66,7 @@ bun test packages/game-core
 
 ## Estado actual
 
-- **M0 (Completado):** Pipeline Blender MCP optimizado, 17 modelos `.glb` *low-poly* exportados y organizados con referencias.
+- **M0 (Completado):** Pipeline Blender MCP optimizado, 17 modelos `.glb` _low-poly_ exportados y organizados con referencias.
 - **M1 (Completado):** Monorepo Bun, Isla 3D Viva con los modelos integrados, barra de carga y **Dev Studio** (modelos, referencias + upload, visor de animaciones y métricas de rendimiento).
 - **M2 (En progreso):** `packages/game-core` con topología exacta (`19` hexágonos, `54` vértices, `72` aristas), PRNG determinístico, colocación inicial en serpiente, dados, producción, ladrón, construcción y comercio con banco/puertos (faltan cartas de desarrollo, ruta más larga, mayor ejército, descarte con 7 y mapa aleatorio balanceado).
 

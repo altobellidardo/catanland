@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { createClassicBoard, createGameState, dispatch, type GameState } from "../index";
+import {
+  createClassicBoard,
+  createGameState,
+  dispatch,
+  type GameState,
+} from "../index";
 
 function createMainPhaseState(targetVp: 8 | 10 = 10): GameState {
   const board = createClassicBoard();
@@ -8,7 +13,7 @@ function createMainPhaseState(targetVp: 8 | 10 = 10): GameState {
     Object.values(state.topology.vertices).find(
       (v) =>
         !state.buildings[v.id] &&
-        v.neighborVertexIds.every((n) => !state.buildings[n])
+        v.neighborVertexIds.every((n) => !state.buildings[n]),
     )!.id;
 
   // Complete 3-player snake setup
@@ -20,7 +25,7 @@ function createMainPhaseState(targetVp: 8 | 10 = 10): GameState {
       vertexId: vId,
     }).state;
     const edgeId = state.topology.vertices[vId].edgeIds.find(
-      (e) => state.roads[e] === undefined
+      (e) => state.roads[e] === undefined,
     )!;
     state = dispatch(state, {
       type: "PLACE_ROAD",
@@ -36,9 +41,21 @@ function createMainPhaseState(targetVp: 8 | 10 = 10): GameState {
 
 describe("game-core trades", () => {
   test("PLAYER_TRADE swaps multiple resources accurately and rejects insufficient stock", () => {
-    let state = createMainPhaseState();
-    state.players[0].resources = { wood: 2, clay: 1, sheep: 0, wheat: 0, ore: 0 };
-    state.players[1].resources = { wood: 0, clay: 0, sheep: 2, wheat: 1, ore: 0 };
+    const state = createMainPhaseState();
+    state.players[0].resources = {
+      wood: 2,
+      clay: 1,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
+    state.players[1].resources = {
+      wood: 0,
+      clay: 0,
+      sheep: 2,
+      wheat: 1,
+      ore: 0,
+    };
 
     const ok = dispatch(state, {
       type: "PLAYER_TRADE",
@@ -48,8 +65,20 @@ describe("game-core trades", () => {
       receive: { sheep: 1, wheat: 1 },
     });
     expect(ok.events.some((e) => e.type === "PLAYER_TRADED")).toBe(true);
-    expect(ok.state.players[0].resources).toEqual({ wood: 0, clay: 0, sheep: 1, wheat: 1, ore: 0 });
-    expect(ok.state.players[1].resources).toEqual({ wood: 2, clay: 1, sheep: 1, wheat: 0, ore: 0 });
+    expect(ok.state.players[0].resources).toEqual({
+      wood: 0,
+      clay: 0,
+      sheep: 1,
+      wheat: 1,
+      ore: 0,
+    });
+    expect(ok.state.players[1].resources).toEqual({
+      wood: 2,
+      clay: 1,
+      sheep: 1,
+      wheat: 0,
+      ore: 0,
+    });
 
     const badStock = dispatch(ok.state, {
       type: "PLAYER_TRADE",
@@ -62,8 +91,14 @@ describe("game-core trades", () => {
   });
 
   test("BANK_TRADE enforces 4:1 ratio and rejects missing stock", () => {
-    let state = createMainPhaseState();
-    state.players[0].resources = { wood: 4, clay: 0, sheep: 0, wheat: 0, ore: 0 };
+    const state = createMainPhaseState();
+    state.players[0].resources = {
+      wood: 4,
+      clay: 0,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
 
     const ok = dispatch(state, {
       type: "BANK_TRADE",
@@ -89,10 +124,16 @@ describe("game-core trades", () => {
 
 describe("game-core dev cards & robber", () => {
   test("year_of_plenty grants 2 chosen resources from the bank", () => {
-    let state = createMainPhaseState();
+    const state = createMainPhaseState();
     state.players[0].devCards = ["year_of_plenty"];
     state.players[0].devCardsBoughtThisTurn = [];
-    state.players[0].resources = { wood: 0, clay: 0, sheep: 0, wheat: 0, ore: 0 };
+    state.players[0].resources = {
+      wood: 0,
+      clay: 0,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
 
     const res = dispatch(state, {
       type: "PLAY_DEV_CARD",
@@ -107,12 +148,30 @@ describe("game-core dev cards & robber", () => {
   });
 
   test("monopoly collects all of one resource from opponents", () => {
-    let state = createMainPhaseState();
+    const state = createMainPhaseState();
     state.players[0].devCards = ["monopoly"];
     state.players[0].devCardsBoughtThisTurn = [];
-    state.players[0].resources = { wood: 1, clay: 0, sheep: 0, wheat: 0, ore: 0 };
-    state.players[1].resources = { wood: 3, clay: 0, sheep: 0, wheat: 0, ore: 0 };
-    state.players[2].resources = { wood: 2, clay: 0, sheep: 0, wheat: 0, ore: 0 };
+    state.players[0].resources = {
+      wood: 1,
+      clay: 0,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
+    state.players[1].resources = {
+      wood: 3,
+      clay: 0,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
+    state.players[2].resources = {
+      wood: 2,
+      clay: 0,
+      sheep: 0,
+      wheat: 0,
+      ore: 0,
+    };
 
     const res = dispatch(state, {
       type: "PLAY_DEV_CARD",
@@ -127,7 +186,7 @@ describe("game-core dev cards & robber", () => {
   });
 
   test("cannot play a dev card bought on the same turn", () => {
-    let state = createMainPhaseState();
+    const state = createMainPhaseState();
     state.players[0].devCards = ["knight"];
     state.players[0].devCardsBoughtThisTurn = ["knight"];
 
@@ -140,12 +199,18 @@ describe("game-core dev cards & robber", () => {
   });
 
   test("BUILD_CITY upgrades own settlement and adds +1 VP", () => {
-    let state = createMainPhaseState();
+    const state = createMainPhaseState();
     const ownVertex = Object.entries(state.buildings).find(
-      ([, b]) => b.owner === 0 && b.type === "settlement"
+      ([, b]) => b.owner === 0 && b.type === "settlement",
     )![0];
     const vpBefore = state.players[0].victoryPoints;
-    state.players[0].resources = { wood: 0, clay: 0, sheep: 0, wheat: 2, ore: 3 };
+    state.players[0].resources = {
+      wood: 0,
+      clay: 0,
+      sheep: 0,
+      wheat: 2,
+      ore: 3,
+    };
 
     const res = dispatch(state, {
       type: "BUILD_CITY",
@@ -158,7 +223,7 @@ describe("game-core dev cards & robber", () => {
   });
 
   test("reaches finished phase and sets winner when targetVp is met", () => {
-    let state = createMainPhaseState(8);
+    const state = createMainPhaseState(8);
     // 2 setup settlements (2 VP) + 5 VP dev cards = 7 real VP
     state.players[0].devCards = [
       "victory_point",
@@ -168,9 +233,15 @@ describe("game-core dev cards & robber", () => {
       "victory_point",
     ];
     const ownVertex = Object.entries(state.buildings).find(
-      ([, b]) => b.owner === 0 && b.type === "settlement"
+      ([, b]) => b.owner === 0 && b.type === "settlement",
     )![0];
-    state.players[0].resources = { wood: 0, clay: 0, sheep: 0, wheat: 2, ore: 3 };
+    state.players[0].resources = {
+      wood: 0,
+      clay: 0,
+      sheep: 0,
+      wheat: 2,
+      ore: 3,
+    };
 
     const res = dispatch(state, {
       type: "BUILD_CITY",
@@ -183,12 +254,18 @@ describe("game-core dev cards & robber", () => {
   });
 
   test("PLACE_SETTLEMENT rejects violating the distance rule", () => {
-    let state = createMainPhaseState();
+    const state = createMainPhaseState();
     const ownVertex = Object.entries(state.buildings).find(
-      ([, b]) => b.owner === 0
+      ([, b]) => b.owner === 0,
     )![0];
     const adjacent = state.topology.vertices[ownVertex].neighborVertexIds[0];
-    state.players[0].resources = { wood: 2, clay: 2, sheep: 2, wheat: 2, ore: 0 };
+    state.players[0].resources = {
+      wood: 2,
+      clay: 2,
+      sheep: 2,
+      wheat: 2,
+      ore: 0,
+    };
 
     const res = dispatch(state, {
       type: "PLACE_SETTLEMENT",

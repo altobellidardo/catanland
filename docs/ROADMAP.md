@@ -1,17 +1,17 @@
 # Roadmap — Catan 3D Diorama
 
-> Hoja de ruta viva del proyecto. Actualizada al completar los 14 modelos básicos *low-poly* en Blender.
+> Hoja de ruta viva del proyecto. Actualizada al completar los 14 modelos básicos _low-poly_ en Blender.
 
 ## Resumen de hitos
 
-| Hito | Nombre | Objetivo principal | Estado |
-| :--- | :--- | :--- | :--- |
-| **M0** | Pipeline 3D & Assets base | Blender MCP optimizado, 14 modelos `.glb` *low-poly*, referencias organizadas y visor local inicial. | Completado |
-| **M1** | Fundación monorepo + Isla viva + Dev Hub | Bun workspaces, escena 3D viva con los `.glb` integrados y **Dev Studio** (modelos, referencias, upload y métricas de rendimiento). | Completado |
-| **M2** | Núcleo de reglas (`game-core`) | Máquina de estados pura y determinista: tablero clásico/aleatorio balanceado, vértices/aristas, colocación inicial, dados, producción, construcción, puertos, ladrón, cartas de desarrollo, mayor ruta y mayor ejército + tests. | Completado |
-| **M3** | Juego local (Hot-seat) | Conectar `apps/web` al `game-core`, HUD con Tailwind, privacidad opcional al pasar turno, dados 3D animados y feedback reactivo por evento. | Completado (núcleo jugable listo) |
-| **M4** | Comercio activo y pulido sensorial | Ofertas/contraofertas en tiempo real, animación 3D de caravana/barco mercante entre jugadores, SFX sutiles y pulido visual/optimización final. | Completado |
-| **M5** | Multijugador online (Fase 2) | `apps/server` con Bun + WebSockets, salas por código/link, reconexión y bots opcionales. | En progreso (servidor base listo) |
+| Hito   | Nombre                                   | Objetivo principal                                                                                                                                                                                                               | Estado                            |
+| :----- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------- |
+| **M0** | Pipeline 3D & Assets base                | Blender MCP optimizado, 14 modelos `.glb` _low-poly_, referencias organizadas y visor local inicial.                                                                                                                             | Completado                        |
+| **M1** | Fundación monorepo + Isla viva + Dev Hub | Bun workspaces, escena 3D viva con los `.glb` integrados y **Dev Studio** (modelos, referencias, upload y métricas de rendimiento).                                                                                              | Completado                        |
+| **M2** | Núcleo de reglas (`game-core`)           | Máquina de estados pura y determinista: tablero clásico/aleatorio balanceado, vértices/aristas, colocación inicial, dados, producción, construcción, puertos, ladrón, cartas de desarrollo, mayor ruta y mayor ejército + tests. | Completado                        |
+| **M3** | Juego local (Hot-seat)                   | Conectar `apps/web` al `game-core`, HUD con Tailwind, privacidad opcional al pasar turno, dados 3D animados y feedback reactivo por evento.                                                                                      | Completado (núcleo jugable listo) |
+| **M4** | Comercio activo y pulido sensorial       | Ofertas/contraofertas en tiempo real, animación 3D de caravana/barco mercante entre jugadores, SFX sutiles y pulido visual/optimización final.                                                                                   | Completado                        |
+| **M5** | Multijugador online (Fase 2)             | `apps/server` con Bun + WebSockets, salas por código/link, reconexión y bots opcionales.                                                                                                                                         | En progreso (servidor base listo) |
 
 ---
 
@@ -19,7 +19,7 @@
 
 - [x] GDD inicial ([DESIGN.md](DESIGN.md)) y guía de agentes ([AGENTS.md](../AGENTS.md)).
 - [x] Blender 5.3.1 + Blender Lab MCP configurado y optimizado para Intel i5-1035G1 (`BLENDER_EEVEE`, 16/8 samples, `AUTO` threads, caché `2048 MB`).
-- [x] 14/14 modelos `.glb` exportados con *flat shading*, pivote en `Z = 0`, material `PlayerColor` recolorable y registrados en [ASSETS.md](ASSETS.md):
+- [x] 14/14 modelos `.glb` exportados con _flat shading_, pivote en `Z = 0`, material `PlayerColor` recolorable y registrados en [ASSETS.md](ASSETS.md):
   - Animales: `sheep.glb` (`276` tris)
   - Naturaleza: `pine_tree.glb` (`132`), `wheat_patch.glb` (`612`), `rock.glb` (`200`), `fence.glb` (`84`)
   - Piezas jugador: `road.glb` (`216`), `settlement.glb` (`188`), `city.glb` (`508`)
@@ -34,11 +34,12 @@
 Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_PLAN.md).
 
 **Entregables clave:**
+
 1. Monorepo Bun (`apps/web`, `packages/shared`, `packages/game-core`).
-2. Isla hexagonal 3D *low-poly* viva en React Three Fiber usando los 14 `.glb` reales:
+2. Isla hexagonal 3D _low-poly_ viva en React Three Fiber usando los 14 `.glb` reales:
    - Mar turquesa animado con espuma en costa.
    - 19 hexágonos (bosque, trigo, pasto, arcilla, montaña y desierto).
-   - Luz *golden hour* fija y cámara orbital suave con atajo a vista cenital.
+   - Luz _golden hour_ fija y cámara orbital suave con atajo a vista cenital.
    - Vida ambiental: ovejas caminando/pastando, aspas de molino girando, humo suave en forjas, barcos navegando y atracando en muelles.
 3. **Dev Studio / Debug Hub** (`tools/dev-studio/` o ruta integrada de dev):
    - Explorador de `.glb` por carpetas + inspección individual (wireframe, pivote, bounding box, triángulos, selector de color `PlayerColor` en vivo).
@@ -91,23 +92,27 @@ Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_P
 > Mejoras enfocadas en diferenciar Catan 3D Diorama frente a clones genéricos: entrada sin fricción, aprendizaje visual, IA jugable al instante y momentos compartibles.
 
 ### A. Quick Wins de UX y rejugabilidad (Cliente)
-- [ ] **Overlay de probabilidades en vértices (pips):** toggle opcional en *Configuraciones* que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
+
+- [ ] **Overlay de probabilidades en vértices (pips):** toggle opcional en _Configuraciones_ que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
 - [x] **Semilla editable del mapa:** selector de tablero clásico vs. balanceado con semilla editable y botón "Otra" en el lobby (pendiente soporte `?seed=123456` / copiar link).
 - [x] **Reglas de casa configurables (base):** partida rápida (`8 PV` vs `10 PV`) en el lobby antes de iniciar.
 - [ ] **Resumen visual de fin de partida:** gráfico con evolución de PV por turno, histograma de tiradas reales vs. campana de Gauss esperada y recursos generados por jugador.
 - [ ] **Confirmación táctil en móvil:** primer toque previsualiza la pieza fantasma 3D sobre el vértice/arista y un botón rápido confirma la colocación.
 
 ### B. Bots heurísticos para jugar solo al instante (`packages/game-core`)
+
 - [x] **IA determinística básica pero lógica:** elige vértices por suma de pips + variedad de recursos, prioriza poblado/ciudad/camino, mueve el ladrón al líder y comercia 4:1 con el banco.
 - [x] Permite que cualquier visitante que abra el link pueda jugar una partida completa en menos de 10 segundos contra 1–3 bots (`bot.test.ts`).
 
 ### C. Multijugador sin fricción (`apps/server` + WebSockets)
+
 - [ ] **Entrar con un link sin registro:** crear sala, compartir enlace (`?room=XXXX`) y entrar como invitado con nombre rápido.
 - [ ] **Reconexión y estado persistente:** retomar la partida tras recargar pestaña o corte de red mediante `sessionId` en `localStorage` (servidor ya acepta `token` de reconexión).
 - [ ] **Comercio ágil y ritmo de turno:** botones rápidos de contraoferta, indicador de disponibilidad de recursos y temporizador opcional de turno.
 - [ ] **Capa social ligera:** reacciones rápidas (emoji) y log colapsable de jugadas/chat.
 
 ### D. Pulido UI / Mobile y Arquitectura (Completado)
+
 - [x] Lobby deslizante (izquierda en desktop, abajo en mobile) y logo hexagonal unificado (`BrandLogo`, `favicon.svg`, `IntroSplash`, `LoadingOverlay`).
 - [x] Marcos **9-slice** con `border-image` + scroll interno (`.hud-scroll-body`) en todos los paneles de pergamino.
 - [x] Layout compacto en mobile horizontal (`max-height: 520px`), `viewport-fit=cover`, `safe-area-inset-*`, botón de acomodar cámara y botón opcional de Pantalla completa.

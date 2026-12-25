@@ -28,7 +28,7 @@ function getOrBuildMergedParts(
   cacheKey: string,
   scene: THREE.Object3D,
   playerHex?: string,
-  doubleSidedMats?: string[]
+  doubleSidedMats?: string[],
 ): MergedPart[] {
   const cached = _mergedPartsCache.get(cacheKey);
   if (cached) return cached;
@@ -85,14 +85,19 @@ function getOrBuildMergedParts(
 export function useMergedModel(
   url: string,
   playerHex?: string,
-  doubleSidedMats?: string[]
+  doubleSidedMats?: string[],
 ) {
   const { scene } = useGLTF(url);
   const doubleKey = doubleSidedMats?.join(",") ?? "";
 
   return useMemo(() => {
     const cacheKey = `${url}|${playerHex ?? ""}|${doubleKey}`;
-    const parts = getOrBuildMergedParts(cacheKey, scene, playerHex, doubleSidedMats);
+    const parts = getOrBuildMergedParts(
+      cacheKey,
+      scene,
+      playerHex,
+      doubleSidedMats,
+    );
     const group = new THREE.Group();
     for (const part of parts) {
       const mesh = new THREE.Mesh(part.geometry, part.material);
@@ -169,7 +174,12 @@ export const PlacedModel = memo(function PlacedModel({
 }: PlacedModelProps) {
   const obj = useMergedModel(url, playerHex, doubleSidedMats);
   return (
-    <primitive object={obj} position={position} rotation={rotation} scale={scale} />
+    <primitive
+      object={obj}
+      position={position}
+      rotation={rotation}
+      scale={scale}
+    />
   );
 });
 
@@ -193,7 +203,7 @@ export const InstancedModelBatch = memo(function InstancedModelBatch({
   const { scene } = useGLTF(url);
   const parts = useMemo(
     () => getOrBuildMergedParts(`${url}||`, scene),
-    [url, scene]
+    [url, scene],
   );
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
 

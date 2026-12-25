@@ -85,7 +85,7 @@ function stateForPlayer(state: GameState, viewerId: PlayerId) {
             devCards: [],
             devCardsBoughtThisTurn: [],
             devCardCount: p.devCards.length,
-          }
+          },
     ),
     devDeck: [],
     devDeckCount: state.devDeck.length,
@@ -234,7 +234,10 @@ const server = Bun.serve<SocketData>({
 
       if (msg.type === "START_GAME") {
         if (playerId !== room.hostId) {
-          send(ws, { type: "ERROR", message: "Solo el anfitrión puede iniciar" });
+          send(ws, {
+            type: "ERROR",
+            message: "Solo el anfitrión puede iniciar",
+          });
           return;
         }
         if (room.members.length < 3) {
@@ -242,7 +245,9 @@ const server = Bun.serve<SocketData>({
           return;
         }
         const seed = msg.seed ?? Date.now() % 1_000_000;
-        const board = msg.randomBoard ? createRandomBoard(seed) : createClassicBoard();
+        const board = msg.randomBoard
+          ? createRandomBoard(seed)
+          : createClassicBoard();
         room.state = createGameState(board, room.members.length as 3 | 4, seed);
         room.started = true;
         broadcastRoom(room);
@@ -279,4 +284,6 @@ const server = Bun.serve<SocketData>({
   },
 });
 
-console.log(`Catan 3D Server (M5) running at http://localhost:${server.port} (ws://localhost:${server.port}/ws)`);
+console.log(
+  `Catan 3D Server (M5) running at http://localhost:${server.port} (ws://localhost:${server.port}/ws)`,
+);

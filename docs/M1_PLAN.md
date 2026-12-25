@@ -22,6 +22,7 @@ catan/
 ```
 
 **Scripts raíz:**
+
 - `bun run dev` — levanta `apps/web`.
 - `bun run dev:studio` — levanta el Dev Studio (modelos + referencias + upload + métricas).
 - `bun run sync:models` — sincroniza `assets/models/` → `apps/web/public/models/`.
@@ -43,19 +44,19 @@ catan/
 
 ## Paso 3 — Escena 3D "Isla viva" en `apps/web`
 
-- **Terreno:** 19 hexágonos extruidos con borde arena/tierra y *flat shading* según bioma.
+- **Terreno:** 19 hexágonos extruidos con borde arena/tierra y _flat shading_ según bioma.
 - **Mar:** plano turquesa animado (ondas suaves con shader/vértices) y espuma blanca en la costa.
 - **Props reales (`.glb`):**
   - Bosques: grupos de `pine_tree.glb`.
   - Trigo: `wheat_patch.glb` + `windmill.glb` (aspas `Windmill_Blades` girando en `useFrame`).
   - Pastos: `fence.glb` + `sheep.glb` (caminando y bajando la cabeza para pastar).
-  - Montañas: picos procedurales *low-poly* + `rock.glb` + `forge.glb` con partículas simples de humo.
+  - Montañas: picos procedurales _low-poly_ + `rock.glb` + `forge.glb` con partículas simples de humo.
   - Arcilla: colinas terracota con `rock.glb`.
   - Desierto: `robber.glb` en el centro.
   - Costa: `dock.glb` en puertos + `ship.glb` navegando en órbita, balanceándose en olas y acercándose al muelle.
   - Muestra de piezas: un par de `road.glb`, `settlement.glb` y `city.glb` recoloreados con `PlayerColor` para validar escala y lectura en el tablero.
 - **Iluminación y cámara:**
-  - *Golden hour* fija (sun direccional cálido + hemisférica suave, sombras optimizadas para iGPU).
+  - _Golden hour_ fija (sun direccional cálido + hemisférica suave, sombras optimizadas para iGPU).
   - `OrbitControls` con zoom/inclinación limitados + botón/tecla para alternar **vista cenital**.
 - **HUD mínimo de M1:**
   - Barra compacta con FPS/draw calls (opcional), botón de vista cenital y acceso al modo debug/Dev Studio.
@@ -67,6 +68,7 @@ catan/
 Unificar todo el flujo de desarrollo en una sola web local (`http://localhost:4173`):
 
 ### Pestaña 1: **Modelos 3D**
+
 - Lista agrupada en carpetas desplegables (`Animales`, `Naturaleza`, `Piezas jugador`, `Estructuras`, `Unidades`) + scrollbar estilizado.
 - Ver uno, ver carpeta completa o ver todos en grilla.
 - **Inspector de pieza:**
@@ -75,11 +77,13 @@ Unificar todo el flujo de desarrollo en una sola web local (`http://localhost:41
   - **Selector de color `PlayerColor` en vivo** para probar los 4 colores de jugador en `road`, `settlement`, `city` y `ship`.
 
 ### Pestaña 2: **Referencias**
+
 - Galería agrupada por carpeta (`docs/references/<categoria>/`, incluyendo `island_overview.jpg`).
 - **Comparación lado a lado:** imagen de referencia a la izquierda + su `.glb` interactivo a la derecha.
 - **Subida directa (Upload):** drag & drop o selector de archivo que elige categoría (`animals`, `nature`, `pieces`, `structures`, `units`, `overview`) y guarda la imagen directo en `docs/references/<categoria>/` vía endpoint `POST /api/references/upload` (con validación de extensión y nombre seguro).
 
 ### Pestaña 3: **Rendimiento & Debug**
+
 - Panel en tiempo real basado en `renderer.info` + `performance.now()`:
   - **FPS** actual / promedio / mínimo + gráfico simple (sparkline).
   - **Frame time (`ms`)**, **Draw calls**, **Triángulos**, **Geometrías**, **Texturas**.

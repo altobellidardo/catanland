@@ -27,7 +27,10 @@ function hexPips(token: number | null): number {
   return token !== null ? (PIPS[token] ?? 0) : 0;
 }
 
-function canAffordCost(hand: ResourceHand, cost: Partial<ResourceHand>): boolean {
+function canAffordCost(
+  hand: ResourceHand,
+  cost: Partial<ResourceHand>,
+): boolean {
   for (const [r, amt] of Object.entries(cost) as Array<[Resource, number]>) {
     if (hand[r] < amt) return false;
   }
@@ -49,7 +52,11 @@ function getOwnedResources(state: GameState, player: PlayerId): Set<Resource> {
   return owned;
 }
 
-function scoreVertex(state: GameState, vertexId: string, player: PlayerId): number {
+function scoreVertex(
+  state: GameState,
+  vertexId: string,
+  player: PlayerId,
+): number {
   const v = state.topology.vertices[vertexId];
   if (!v) return -999;
 
@@ -82,11 +89,16 @@ function isVertexFreeAndValid(state: GameState, vertexId: string): boolean {
   return !v.neighborVertexIds.some((n) => Boolean(state.buildings[n]));
 }
 
-function getLegalBuildSettlementVertices(state: GameState, player: PlayerId): string[] {
+function getLegalBuildSettlementVertices(
+  state: GameState,
+  player: PlayerId,
+): string[] {
   const out: string[] = [];
   for (const v of Object.values(state.topology.vertices)) {
     if (!isVertexFreeAndValid(state, v.id)) continue;
-    const hasConnectedRoad = v.edgeIds.some((eid) => state.roads[eid] === player);
+    const hasConnectedRoad = v.edgeIds.some(
+      (eid) => state.roads[eid] === player,
+    );
     if (hasConnectedRoad) out.push(v.id);
   }
   return out;
@@ -108,7 +120,10 @@ function getLegalBuildRoadEdges(state: GameState, player: PlayerId): string[] {
   return out;
 }
 
-function pickBestDiscard(hand: ResourceHand, required: number): Partial<ResourceHand> {
+function pickBestDiscard(
+  hand: ResourceHand,
+  required: number,
+): Partial<ResourceHand> {
   const copy = { ...hand };
   const cards: Partial<ResourceHand> = {};
   let left = required;
@@ -133,7 +148,9 @@ function pickBestDiscard(hand: ResourceHand, required: number): Partial<Resource
 
 function pickBestRobberHex(state: GameState, player: PlayerId): string {
   const maxVp = Math.max(...state.players.map((p) => p.victoryPoints));
-  let bestHex = state.board.hexes.find((h) => h.id !== state.robberHexId)?.id ?? state.robberHexId;
+  let bestHex =
+    state.board.hexes.find((h) => h.id !== state.robberHexId)?.id ??
+    state.robberHexId;
   let bestScore = -Infinity;
 
   for (const hex of state.board.hexes) {
@@ -148,7 +165,8 @@ function pickBestRobberHex(state: GameState, player: PlayerId): string {
       if (b.owner === player) {
         score -= pips * 3.5 * weight;
       } else {
-        const leaderMult = state.players[b.owner].victoryPoints === maxVp ? 1.6 : 1.0;
+        const leaderMult =
+          state.players[b.owner].victoryPoints === maxVp ? 1.6 : 1.0;
         score += pips * weight * leaderMult;
       }
     }
@@ -163,7 +181,7 @@ function pickBestRobberHex(state: GameState, player: PlayerId): string {
 
 function findHelpfulBankTrade(
   hand: ResourceHand,
-  targets: Array<Partial<ResourceHand>>
+  targets: Array<Partial<ResourceHand>>,
 ): { give: Resource; receive: Resource } | null {
   for (const cost of targets) {
     const missing: Resource[] = [];
@@ -190,7 +208,7 @@ function findHelpfulBankTrade(
  */
 export function chooseBotCommand(
   state: GameState,
-  botPlayer?: PlayerId
+  botPlayer?: PlayerId,
 ): GameCommand | null {
   if (state.phase === "finished") return null;
 
@@ -199,7 +217,8 @@ export function chooseBotCommand(
     const targetId =
       botPlayer !== undefined && state.pendingDiscards[botPlayer]
         ? botPlayer
-        : (Number(Object.keys(state.pendingDiscards)[0]) as PlayerId | undefined);
+        : (Number(Object.keys(state.pendingDiscards)[0]) as
+            PlayerId | undefined);
     if (targetId === undefined || !state.pendingDiscards[targetId]) return null;
     const required = state.pendingDiscards[targetId];
     return {
@@ -235,8 +254,10 @@ export function chooseBotCommand(
     for (const edge of Object.values(state.topology.edges)) {
       if (state.roads[edge.id] !== undefined) continue;
       if (!edge.vertices.includes(anchor)) continue;
-      const otherV: string = edge.vertices[0] === anchor ? edge.vertices[1] : edge.vertices[0];
-      const neighbors: string[] = state.topology.vertices[otherV]?.neighborVertexIds ?? [];
+      const otherV: string =
+        edge.vertices[0] === anchor ? edge.vertices[1] : edge.vertices[0];
+      const neighbors: string[] =
+        state.topology.vertices[otherV]?.neighborVertexIds ?? [];
       // Look 1 hop ahead for strong expansion vertices
       let s = 0;
       for (const nextId of neighbors) {
@@ -257,7 +278,11 @@ export function chooseBotCommand(
   }
 
   if (state.phase === "move_robber") {
-    return { type: "MOVE_ROBBER", player, hexId: pickBestRobberHex(state, player) };
+    return {
+      type: "MOVE_ROBBER",
+      player,
+      hexId: pickBestRobberHex(state, player),
+    };
   }
 
   // Main phase priorities:
@@ -277,7 +302,10 @@ export function chooseBotCommand(
   }
 
   // 2. Build a new Settlement on the highest-scoring legal vertex
-  if (me.settlementsBuilt < 5 && canAffordCost(me.resources, COSTS.settlement)) {
+  if (
+    me.settlementsBuilt < 5 &&
+    canAffordCost(me.resources, COSTS.settlement)
+  ) {
     const legalVertices = getLegalBuildSettlementVertices(state, player);
     if (legalVertices.length > 0) {
       let bestV = legalVertices[0];
@@ -295,13 +323,20 @@ export function chooseBotCommand(
 
   // 3. Play a Knight if robber is blocking us or we can contest Largest Army
   if (!state.playedDevCardThisTurn) {
-    const boughtKnights = me.devCardsBoughtThisTurn.filter((c) => c === "knight").length;
+    const boughtKnights = me.devCardsBoughtThisTurn.filter(
+      (c) => c === "knight",
+    ).length;
     const totalKnights = me.devCards.filter((c) => c === "knight").length;
     if (totalKnights > boughtKnights) {
-      const robberBlocksMe = Object.entries(state.buildings).some(([vId, b]) => {
-        if (b.owner !== player) return false;
-        return state.topology.vertices[vId]?.hexIds.includes(state.robberHexId) ?? false;
-      });
+      const robberBlocksMe = Object.entries(state.buildings).some(
+        ([vId, b]) => {
+          if (b.owner !== player) return false;
+          return (
+            state.topology.vertices[vId]?.hexIds.includes(state.robberHexId) ??
+            false
+          );
+        },
+      );
       if (robberBlocksMe || me.knightsPlayed >= 2) {
         return { type: "PLAY_DEV_CARD", player, card: "knight" };
       }
@@ -311,8 +346,12 @@ export function chooseBotCommand(
   // 4. Build a Road toward a good open settlement spot (or extend road network)
   if (me.roadsBuilt < 15 && canAffordCost(me.resources, COSTS.road)) {
     const legalEdges = getLegalBuildRoadEdges(state, player);
-    const hasOpenSettlementSpot = getLegalBuildSettlementVertices(state, player).length > 0;
-    if (legalEdges.length > 0 && (!hasOpenSettlementSpot || me.roadsBuilt < 7)) {
+    const hasOpenSettlementSpot =
+      getLegalBuildSettlementVertices(state, player).length > 0;
+    if (
+      legalEdges.length > 0 &&
+      (!hasOpenSettlementSpot || me.roadsBuilt < 7)
+    ) {
       let bestEdge = legalEdges[0];
       let bestScore = -Infinity;
       for (const eId of legalEdges) {

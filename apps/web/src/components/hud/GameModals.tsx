@@ -106,7 +106,10 @@ export function DiscardModal({
                       disabled={picked <= 0}
                       aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
                       onClick={() =>
-                        setDiscardPick((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                        setDiscardPick((prev) => ({
+                          ...prev,
+                          [r]: Math.max(0, prev[r] - 1),
+                        }))
                       }
                       className="hud-btn h-7 w-7 cursor-pointer text-sm leading-none"
                     >
@@ -117,7 +120,9 @@ export function DiscardModal({
                     </span>
                     <button
                       type="button"
-                      disabled={picked >= owned || totalPicked >= discardRequired}
+                      disabled={
+                        picked >= owned || totalPicked >= discardRequired
+                      }
                       aria-label={`Agregar 1 ${RESOURCE_META[r].label}`}
                       onClick={() =>
                         setDiscardPick((prev) => ({

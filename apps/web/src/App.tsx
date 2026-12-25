@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   createClassicBoard,
   createGameState,
@@ -9,12 +17,25 @@ import {
   type GameState,
   type Resource,
 } from "@catan/game-core";
-import { axialToWorld, EDGE_DIRECTIONS, HEX_HEIGHT, HEX_RADIUS, PLAYER_COLORS, type PlayerId } from "@catan/shared";
+import {
+  axialToWorld,
+  EDGE_DIRECTIONS,
+  HEX_HEIGHT,
+  HEX_RADIUS,
+  PLAYER_COLORS,
+  type PlayerId,
+} from "@catan/shared";
 import { type LightingPreset } from "./components/Ocean";
 import { GameHud, type BuildMode } from "./components/GameHud";
 import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
-import type { BannerEvent, BuildFxEvent, CaravanTrip, CardGainPulse, CollectBurst } from "./fx";
+import type {
+  BannerEvent,
+  BuildFxEvent,
+  CaravanTrip,
+  CardGainPulse,
+  CollectBurst,
+} from "./fx";
 import { useBotTurn } from "./hooks/useBotTurn";
 import { useDebugActions } from "./hooks/useDebugActions";
 import { ambientOcean, sfx } from "./sound";
@@ -40,7 +61,7 @@ const BIOME_TO_RES: Partial<Record<string, Resource>> = {
 function computeCaravanRoute(
   state: GameState,
   fromPlayer: PlayerId,
-  toPlayer?: PlayerId
+  toPlayer?: PlayerId,
 ): { from: [number, number]; to: [number, number] } {
   const playerVertex = (pid: PlayerId): [number, number] | null => {
     for (const [vId, b] of Object.entries(state.buildings)) {
@@ -52,7 +73,9 @@ function computeCaravanRoute(
     return null;
   };
 
-  const portWorld = (port: GameState["board"]["ports"][number]): [number, number] => {
+  const portWorld = (
+    port: GameState["board"]["ports"][number],
+  ): [number, number] => {
     const [lx, lz] = axialToWorld(port.landCoord);
     const [dx, dz] = axialToWorld(EDGE_DIRECTIONS[port.edgeIndex], 1.0);
     const len = Math.hypot(dx, dz) || 1;
@@ -60,7 +83,9 @@ function computeCaravanRoute(
     return [lx + (dx / len) * dist, lz + (dz / len) * dist];
   };
 
-  const from = playerVertex(fromPlayer) ?? (state.board.ports[0] ? portWorld(state.board.ports[0]) : [-4.2, 0]);
+  const from =
+    playerVertex(fromPlayer) ??
+    (state.board.ports[0] ? portWorld(state.board.ports[0]) : [-4.2, 0]);
 
   if (toPlayer !== undefined) {
     const partnerPos = playerVertex(toPlayer);
@@ -93,9 +118,11 @@ function getInitialSeed(): number {
 export function App() {
   const initialSeed = useMemo(getInitialSeed, []);
   const [game, setGame] = useState<GameState>(() =>
-    createGameState(createRandomBoard(initialSeed), 4, initialSeed, 10)
+    createGameState(createRandomBoard(initialSeed), 4, initialSeed, 10),
   );
-  const [botPlayers, setBotPlayers] = useState<ReadonlySet<PlayerId>>(() => new Set<PlayerId>([1, 2, 3]));
+  const [botPlayers, setBotPlayers] = useState<ReadonlySet<PlayerId>>(
+    () => new Set<PlayerId>([1, 2, 3]),
+  );
   const [showIntro, setShowIntro] = useState(() => {
     if (typeof window === "undefined") return true;
     return new URLSearchParams(window.location.search).get("intro") !== "0";
@@ -124,7 +151,10 @@ export function App() {
   const [collectBursts, setCollectBursts] = useState<CollectBurst[]>([]);
   const [buildFxList, setBuildFxList] = useState<BuildFxEvent[]>([]);
   const [cardGains, setCardGains] = useState<CardGainPulse | null>(null);
-  const [devReveal, setDevReveal] = useState<{ id: number; card: DevCardKind } | null>(null);
+  const [devReveal, setDevReveal] = useState<{
+    id: number;
+    card: DevCardKind;
+  } | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -168,9 +198,12 @@ export function App() {
     return () => clearTimeout(t);
   }, [devReveal]);
 
-  const showBanner = useCallback((title: string, subtitle?: string, accent?: string) => {
-    setBanner({ id: fxSeq.current++, title, subtitle, accent });
-  }, []);
+  const showBanner = useCallback(
+    (title: string, subtitle?: string, accent?: string) => {
+      setBanner({ id: fxSeq.current++, title, subtitle, accent });
+    },
+    [],
+  );
 
   const handleCommand = useCallback(
     (cmd: GameCommand) => {
@@ -185,14 +218,41 @@ export function App() {
 
         if (!muted) {
           if (res.events.some((e) => e.type === "GAME_WON")) sfx.win();
-          else if (res.events.some((e) => e.type === "LONGEST_ROAD_CHANGED" || e.type === "LARGEST_ARMY_CHANGED")) sfx.achievement();
+          else if (
+            res.events.some(
+              (e) =>
+                e.type === "LONGEST_ROAD_CHANGED" ||
+                e.type === "LARGEST_ARMY_CHANGED",
+            )
+          )
+            sfx.achievement();
           else if (res.events.some((e) => e.type === "DICE_ROLLED")) sfx.dice();
-          else if (res.events.some((e) => e.type === "ROBBER_MOVED")) sfx.robber();
-          else if (res.events.some((e) => e.type === "BANK_TRADED" || e.type === "PLAYER_TRADED" || e.type === "DEV_CARD_BOUGHT")) sfx.trade();
-          else if (res.events.some((e) => e.type === "DEV_CARD_PLAYED")) sfx.achievement();
-          else if (res.events.some((e) => e.type === "ROAD_BUILT" || e.type === "SETTLEMENT_PLACED" || e.type === "CITY_BUILT")) sfx.build();
+          else if (res.events.some((e) => e.type === "ROBBER_MOVED"))
+            sfx.robber();
+          else if (
+            res.events.some(
+              (e) =>
+                e.type === "BANK_TRADED" ||
+                e.type === "PLAYER_TRADED" ||
+                e.type === "DEV_CARD_BOUGHT",
+            )
+          )
+            sfx.trade();
+          else if (res.events.some((e) => e.type === "DEV_CARD_PLAYED"))
+            sfx.achievement();
+          else if (
+            res.events.some(
+              (e) =>
+                e.type === "ROAD_BUILT" ||
+                e.type === "SETTLEMENT_PLACED" ||
+                e.type === "CITY_BUILT",
+            )
+          )
+            sfx.build();
 
-          const firstProd = res.events.find((e) => e.type === "RESOURCE_PRODUCED");
+          const firstProd = res.events.find(
+            (e) => e.type === "RESOURCE_PRODUCED",
+          );
           if (firstProd && firstProd.type === "RESOURCE_PRODUCED") {
             setTimeout(() => sfx.collect(firstProd.resource), 260);
           }
@@ -207,7 +267,11 @@ export function App() {
           if (ev.type === "DICE_ROLLED") {
             setRollPulse((k) => k + 1);
             if (ev.total === 7) {
-              showBanner("¡Salió un 7!", "El ladrón entra en acción", "var(--color-hud-coral)");
+              showBanner(
+                "¡Salió un 7!",
+                "El ladrón entra en acción",
+                "var(--color-hud-coral)",
+              );
             }
           } else if (ev.type === "RESOURCE_PRODUCED") {
             newBursts.push({
@@ -216,10 +280,17 @@ export function App() {
               resource: ev.resource,
               amount: ev.amount,
             });
-            if (ev.player === res.state.currentPlayer && !botPlayers.has(ev.player)) {
-              activeGains[ev.resource] = (activeGains[ev.resource] ?? 0) + ev.amount;
+            if (
+              ev.player === res.state.currentPlayer &&
+              !botPlayers.has(ev.player)
+            ) {
+              activeGains[ev.resource] =
+                (activeGains[ev.resource] ?? 0) + ev.amount;
             }
-          } else if (ev.type === "SETTLEMENT_PLACED" || ev.type === "CITY_BUILT") {
+          } else if (
+            ev.type === "SETTLEMENT_PLACED" ||
+            ev.type === "CITY_BUILT"
+          ) {
             const v = res.state.topology.vertices[ev.vertexId];
             if (v) {
               newBuildFx.push({
@@ -243,7 +314,7 @@ export function App() {
             const route = computeCaravanRoute(
               res.state,
               ev.player,
-              ev.type === "PLAYER_TRADED" ? ev.partner : undefined
+              ev.type === "PLAYER_TRADED" ? ev.partner : undefined,
             );
             setCaravanTrip({ id: fxSeq.current++, ...route });
             setToast("¡Intercambio realizado!");
@@ -258,25 +329,33 @@ export function App() {
             showBanner(
               `${PLAYER_COLORS[ev.player].name} jugó ${cardLabel}`,
               ev.card === "knight" ? "Mové el ladrón" : undefined,
-              PLAYER_COLORS[ev.player].hex
+              PLAYER_COLORS[ev.player].hex,
             );
           } else if (ev.type === "LONGEST_ROAD_CHANGED") {
             showBanner(
               "¡Ruta más larga!",
               `${PLAYER_COLORS[ev.owner].name} lidera con ${ev.length} caminos`,
-              "var(--color-hud-road)"
+              "var(--color-hud-road)",
             );
           } else if (ev.type === "LARGEST_ARMY_CHANGED") {
             showBanner(
               "¡Mayor ejército!",
               `${PLAYER_COLORS[ev.owner].name} lidera con ${ev.size} caballeros`,
-              "var(--color-hud-sky)"
+              "var(--color-hud-sky)",
             );
           } else if (ev.type === "TURN_ENDED") {
             const nextMeta = PLAYER_COLORS[ev.nextPlayer];
-            showBanner(`Turno ${ev.turnNumber} · ${nextMeta.name}`, "Tirá los dados", nextMeta.hex);
+            showBanner(
+              `Turno ${ev.turnNumber} · ${nextMeta.name}`,
+              "Tirá los dados",
+              nextMeta.hex,
+            );
           } else if (ev.type === "GAME_WON") {
-            showBanner(`¡Victoria de ${PLAYER_COLORS[ev.winner].name}!`, "Nuevo señor de Catan", "var(--color-hud-amber)");
+            showBanner(
+              `¡Victoria de ${PLAYER_COLORS[ev.winner].name}!`,
+              "Nuevo señor de Catan",
+              "var(--color-hud-amber)",
+            );
           }
         }
 
@@ -289,7 +368,7 @@ export function App() {
         return res.state;
       });
     },
-    [botPlayers, muted, showBanner]
+    [botPlayers, muted, showBanner],
   );
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
@@ -297,15 +376,19 @@ export function App() {
   const handlePreviewBoard = useCallback(
     (randomBoard: boolean, seed: number) => {
       if (hasStartedOnce) return;
-      const board = randomBoard ? createRandomBoard(seed) : createClassicBoard();
+      const board = randomBoard
+        ? createRandomBoard(seed)
+        : createClassicBoard();
       setGame(createGameState(board, 4, seed, 10));
     },
-    [hasStartedOnce]
+    [hasStartedOnce],
   );
 
   const handleStartFromLobby = useCallback(
     (cfg: NewGameConfig) => {
-      const board = cfg.randomBoard ? createRandomBoard(cfg.seed) : createClassicBoard();
+      const board = cfg.randomBoard
+        ? createRandomBoard(cfg.seed)
+        : createClassicBoard();
       setGame(createGameState(board, 4, cfg.seed, cfg.targetVp));
       setBotPlayers(new Set(cfg.botPlayers));
       setBuildMode("none");
@@ -327,9 +410,13 @@ export function App() {
           : cfg.botPlayers.length === 2
             ? "2 Humanos + 2 Bots"
             : "4 Humanos (Local)";
-      showBanner("¡Nueva partida!", `${modeLabel} · Meta ${cfg.targetVp} PV`, "var(--color-hud-gold)");
+      showBanner(
+        "¡Nueva partida!",
+        `${modeLabel} · Meta ${cfg.targetVp} PV`,
+        "var(--color-hud-gold)",
+      );
     },
-    [showBanner]
+    [showBanner],
   );
 
   const handleNewGame = useCallback((randomBoard: boolean) => {

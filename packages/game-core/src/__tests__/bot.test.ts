@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { chooseBotCommand, createClassicBoard, createGameState, dispatch } from "../index";
+import {
+  chooseBotCommand,
+  createClassicBoard,
+  createGameState,
+  dispatch,
+} from "../index";
 
 describe("bot heuristic AI", () => {
   it("completes an entire 4-bot game cleanly with zero rejected commands", () => {
@@ -18,6 +23,8 @@ describe("bot heuristic AI", () => {
 
     expect(state.phase).toBe("finished");
     expect(state.winner).not.toBeNull();
-    expect(state.players[state.winner!].victoryPoints).toBeGreaterThanOrEqual(8);
+    expect(state.players[state.winner!].victoryPoints).toBeGreaterThanOrEqual(
+      8,
+    );
   });
 });

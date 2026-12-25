@@ -85,7 +85,7 @@ function getDieMaterials(): THREE.MeshStandardMaterial[] {
           map: makeDieFaceTexture(n),
           roughness: 0.42,
           metalness: 0.05,
-        })
+        }),
     );
   }
   return _cachedDieMaterials;
@@ -173,12 +173,12 @@ function SingleDie({
       ref.current.position.set(
         basePos[0] + Math.sin(p * Math.PI * 2 + phase) * remaining * 0.45,
         basePos[1] + bounce,
-        basePos[2] + Math.cos(p * Math.PI * 2 + phase) * remaining * 0.35
+        basePos[2] + Math.cos(p * Math.PI * 2 + phase) * remaining * 0.35,
       );
       ref.current.rotation.set(
         tx + remaining * Math.PI * 4 + phase * remaining,
         ty + remaining * Math.PI * 3,
-        tz + remaining * Math.PI * 2
+        tz + remaining * Math.PI * 2,
       );
       return;
     }
@@ -233,8 +233,12 @@ export function Dice3D({
   topDown: boolean;
 }) {
   const materials = getDieMaterials();
-  const pos1: [number, number, number] = topDown ? [2.8, 1.35, 3.0] : [6.8, 0.38, 6.2];
-  const pos2: [number, number, number] = topDown ? [3.95, 1.35, 2.55] : [7.95, 0.38, 5.75];
+  const pos1: [number, number, number] = topDown
+    ? [2.8, 1.35, 3.0]
+    : [6.8, 0.38, 6.2];
+  const pos2: [number, number, number] = topDown
+    ? [3.95, 1.35, 2.55]
+    : [7.95, 0.38, 5.75];
 
   return (
     <group>

@@ -197,7 +197,9 @@ export function GameHud({
   const activeColor = PLAYER_COLORS[game.currentPlayer];
   const isBotTurn = botPlayers.has(game.currentPlayer);
   const maxVp = Math.max(...game.players.map((p) => p.victoryPoints));
-  const uniqueLeaderCount = game.players.filter((q) => q.victoryPoints === maxVp).length;
+  const uniqueLeaderCount = game.players.filter(
+    (q) => q.victoryPoints === maxVp,
+  ).length;
 
   const canRoad = canAfford(active.resources, COSTS.road);
   const canSettlement = canAfford(active.resources, COSTS.settlement);
@@ -227,7 +229,9 @@ export function GameHud({
     const meta = PLAYER_COLORS[p.id];
     const isTurn = p.id === game.currentPlayer;
     const isLeader =
-      p.victoryPoints > 0 && p.victoryPoints === maxVp && uniqueLeaderCount === 1;
+      p.victoryPoints > 0 &&
+      p.victoryPoints === maxVp &&
+      uniqueLeaderCount === 1;
     return (
       <div
         key={p.id}
@@ -241,7 +245,9 @@ export function GameHud({
               background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
             }}
           >
-            {isLeader && <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />}
+            {isLeader && (
+              <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />
+            )}
             <span className="truncate">{meta.name}</span>
             {botPlayers.has(p.id) && (
               <span className="rounded bg-black/35 px-1 text-[9px] font-bold tracking-wider text-hud-cream/90">
@@ -261,11 +267,17 @@ export function GameHud({
         </div>
 
         <div className="font-num mt-1.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
-          <span className="inline-flex items-center gap-1" title="Cartas de recurso">
+          <span
+            className="inline-flex items-center gap-1"
+            title="Cartas de recurso"
+          >
             <IconCards className="h-3.5 w-3.5 text-hud-brass" />
             {totalCards(p.resources)}
           </span>
-          <span className="inline-flex items-center gap-1" title="Cartas de desarrollo">
+          <span
+            className="inline-flex items-center gap-1"
+            title="Cartas de desarrollo"
+          >
             <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
             {p.devCards.length}
           </span>
@@ -319,8 +331,12 @@ export function GameHud({
               {isRollingDice ? (
                 <>
                   <div className="hud-dice tabular-nums">
-                    <span className="hud-die hud-die-rolling">{rollingFaces[0]}</span>
-                    <span className="hud-die hud-die-rolling">{rollingFaces[1]}</span>
+                    <span className="hud-die hud-die-rolling">
+                      {rollingFaces[0]}
+                    </span>
+                    <span className="hud-die hud-die-rolling">
+                      {rollingFaces[1]}
+                    </span>
                   </div>
                   <span className="hud-dice-banner text-hud-amber">…</span>
                 </>
@@ -355,7 +371,10 @@ export function GameHud({
           </div>
 
           {/* Utilidades (touch targets >=40px en móvil, compactos en desktop) */}
-          <div className="flex flex-nowrap items-center justify-end gap-1.5" data-hud-trigger="true">
+          <div
+            className="flex flex-nowrap items-center justify-end gap-1.5"
+            data-hud-trigger="true"
+          >
             <button
               type="button"
               onClick={toggleMobilePlayers}
@@ -413,7 +432,12 @@ export function GameHud({
 
       {/* EVENT TRANSITION BANNER */}
       {banner && (
-        <div key={banner.id} className="hud-event-banner" role="status" aria-live="polite">
+        <div
+          key={banner.id}
+          className="hud-event-banner"
+          role="status"
+          aria-live="polite"
+        >
           <div
             className="font-display text-lg font-extrabold tracking-wider uppercase drop-shadow"
             style={{ color: banner.accent ?? "var(--color-hud-cream)" }}
@@ -493,19 +517,24 @@ export function GameHud({
       )}
 
       {showDebug && (
-        <DebugPopover debugActions={debugActions} onClose={() => setShowDebug(false)} />
+        <DebugPopover
+          debugActions={debugActions}
+          onClose={() => setShowDebug(false)}
+        />
       )}
 
       {showCosts && <CostsPopover onClose={() => setShowCosts(false)} />}
 
-      {showDevMenu && (game.phase === "main" || game.phase === "roll_dice") && !isBotTurn && (
-        <DevCardsPopover
-          game={game}
-          canDevCard={canDevCard}
-          onCommand={onCommand}
-          onClose={() => setShowDevMenu(false)}
-        />
-      )}
+      {showDevMenu &&
+        (game.phase === "main" || game.phase === "roll_dice") &&
+        !isBotTurn && (
+          <DevCardsPopover
+            game={game}
+            canDevCard={canDevCard}
+            onCommand={onCommand}
+            onClose={() => setShowDevMenu(false)}
+          />
+        )}
 
       {showTrade && game.phase === "main" && (
         <TradePopover
@@ -602,7 +631,10 @@ export function GameHud({
         </div>
 
         {/* Carved wood action buttons + crimson wax seal */}
-        <div className="pointer-events-auto relative flex items-end gap-2" data-hud-trigger="true">
+        <div
+          className="pointer-events-auto relative flex items-end gap-2"
+          data-hud-trigger="true"
+        >
           {isBotTurn && game.phase !== "finished" ? (
             <div className="hud-panel hud-corners rounded-2xl px-4 py-2.5 text-xs font-bold text-hud-sky">
               Jugando Bot {activeColor.name}…
@@ -638,7 +670,10 @@ export function GameHud({
                     type="button"
                     onClick={() => {
                       setShowDevMenu(false);
-                      onCommand({ type: "ROLL_DICE", player: game.currentPlayer });
+                      onCommand({
+                        type: "ROLL_DICE",
+                        player: game.currentPlayer,
+                      });
                     }}
                     className="hud-btn hud-btn-active-amber font-display cursor-pointer px-5 py-3 text-sm font-extrabold tracking-wide uppercase shadow-xl"
                   >
@@ -671,11 +706,15 @@ export function GameHud({
                         type="button"
                         disabled={!canSettlement}
                         onClick={() => {
-                          setBuildMode(buildMode === "settlement" ? "none" : "settlement");
+                          setBuildMode(
+                            buildMode === "settlement" ? "none" : "settlement",
+                          );
                           setShowBuildMenu(false);
                         }}
                         className={`hud-btn cursor-pointer px-3.5 py-1.5 text-xs ${
-                          buildMode === "settlement" ? "hud-btn-active-teal" : ""
+                          buildMode === "settlement"
+                            ? "hud-btn-active-teal"
+                            : ""
                         }`}
                       >
                         Poblado
@@ -717,7 +756,9 @@ export function GameHud({
                       }`}
                     />
                     <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
-                      {buildMode !== "none" ? BUILD_MODE_LABEL[buildMode] : "CONSTR."}
+                      {buildMode !== "none"
+                        ? BUILD_MODE_LABEL[buildMode]
+                        : "CONSTR."}
                     </span>
                   </button>
 
@@ -779,7 +820,10 @@ export function GameHud({
                       setShowBuildMenu(false);
                       setShowTrade(false);
                       setShowDevMenu(false);
-                      onCommand({ type: "END_TURN", player: game.currentPlayer });
+                      onCommand({
+                        type: "END_TURN",
+                        player: game.currentPlayer,
+                      });
                     }}
                     className="hud-icon-btn relative cursor-pointer"
                     title="Terminar turno"

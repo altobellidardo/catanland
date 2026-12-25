@@ -1,11 +1,20 @@
 import { useMemo, useState } from "react";
 import * as THREE from "three";
-import { HEX_HEIGHT, MODEL_PATHS, PLAYER_COLORS, axialToWorld } from "@catan/shared";
+import {
+  HEX_HEIGHT,
+  MODEL_PATHS,
+  PLAYER_COLORS,
+  axialToWorld,
+} from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
 import type { BuildMode } from "./GameHud";
 import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
 import { ChimneySmoke } from "./HexTiles";
-import { AnimatedRobber, ROBBER_BIOME_OFFSET, TradeCaravan } from "./board/BoardActors";
+import {
+  AnimatedRobber,
+  ROBBER_BIOME_OFFSET,
+  TradeCaravan,
+} from "./board/BoardActors";
 import {
   DropInPiece,
   DustPuffRing,
@@ -33,8 +42,16 @@ function getPlayerTargetMats(playerId: number) {
   if (!pair) {
     const hex = PLAYER_COLORS[playerId as keyof typeof PLAYER_COLORS].hex;
     pair = {
-      vertex: new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.58 }),
-      edge: new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.52 }),
+      vertex: new THREE.MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0.58,
+      }),
+      edge: new THREE.MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0.52,
+      }),
     };
     _playerTargetMats.set(playerId, pair);
   }
@@ -64,7 +81,9 @@ export function InteractiveBoardOverlay({
 }) {
   const [hoverVertex, setHoverVertex] = useState<string | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
-  const { vertex: playerVertexMat, edge: playerEdgeMat } = getPlayerTargetMats(game.currentPlayer);
+  const { vertex: playerVertexMat, edge: playerEdgeMat } = getPlayerTargetMats(
+    game.currentPlayer,
+  );
 
   const surfaceY = HEX_HEIGHT * 0.84;
   const showVertexTargets =
@@ -80,7 +99,7 @@ export function InteractiveBoardOverlay({
 
   const recentFxTargets = useMemo(
     () => new Set(buildFxList.map((f) => f.targetId)),
-    [buildFxList]
+    [buildFxList],
   );
 
   return (
@@ -110,7 +129,12 @@ export function InteractiveBoardOverlay({
         if (!hex) return null;
         const [rx, rz] = axialToWorld(hex.coord);
         const [ox, oz] = ROBBER_BIOME_OFFSET[hex.biome];
-        return <AnimatedRobber targetPos={[rx + ox, surfaceY, rz + oz]} animate={animate} />;
+        return (
+          <AnimatedRobber
+            targetPos={[rx + ox, surfaceY, rz + oz]}
+            animate={animate}
+          />
+        );
       })()}
 
       {/* Buildings with drop-in animation + gentle smoke on cities */}
@@ -120,7 +144,9 @@ export function InteractiveBoardOverlay({
         return (
           <group key={`${vId}-${b.type}`}>
             <DropInPiece
-              url={b.type === "city" ? MODEL_PATHS.city : MODEL_PATHS.settlement}
+              url={
+                b.type === "city" ? MODEL_PATHS.city : MODEL_PATHS.settlement
+              }
               position={[v.x, surfaceY, v.z]}
               scale={0.42}
               playerHex={PLAYER_COLORS[b.owner].hex}
@@ -183,7 +209,11 @@ export function InteractiveBoardOverlay({
         Object.values(game.topology.vertices).map((v) => {
           const existing = game.buildings[v.id];
           if (buildMode === "city") {
-            if (!existing || existing.owner !== game.currentPlayer || existing.type !== "settlement") {
+            if (
+              !existing ||
+              existing.owner !== game.currentPlayer ||
+              existing.type !== "settlement"
+            ) {
               return null;
             }
           } else if (existing) {
@@ -249,7 +279,11 @@ export function InteractiveBoardOverlay({
           return (
             <mesh
               key={edge.id}
-              position={[edge.midX, surfaceY + (isHover ? 0.18 : 0.1), edge.midZ]}
+              position={[
+                edge.midX,
+                surfaceY + (isHover ? 0.18 : 0.1),
+                edge.midZ,
+              ]}
               rotation={[0, rotY, 0]}
               geometry={_edgeTargetGeo}
               material={isHover ? _hoverTargetMat : playerEdgeMat}

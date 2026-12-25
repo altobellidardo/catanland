@@ -57,8 +57,12 @@ export function DevCardsPopover({
           </div>
           <button
             type="button"
-            disabled={game.phase !== "main" || !canDevCard || game.devDeck.length === 0}
-            onClick={() => onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })}
+            disabled={
+              game.phase !== "main" || !canDevCard || game.devDeck.length === 0
+            }
+            onClick={() =>
+              onCommand({ type: "BUY_DEV_CARD", player: game.currentPlayer })
+            }
             className="hud-btn hud-btn-active-amber cursor-pointer px-3 py-1.5 text-xs"
           >
             Comprar
@@ -75,10 +79,15 @@ export function DevCardsPopover({
             DEV_CARD_ORDER.map((kind) => {
               const owned = active.devCards.filter((c) => c === kind).length;
               if (owned === 0) return null;
-              const boughtNow = active.devCardsBoughtThisTurn.filter((c) => c === kind).length;
+              const boughtNow = active.devCardsBoughtThisTurn.filter(
+                (c) => c === kind,
+              ).length;
               const playableCount = owned - boughtNow;
               const meta = DEV_CARD_META[kind];
-              const canPlay = meta.playable && playableCount > 0 && !game.playedDevCardThisTurn;
+              const canPlay =
+                meta.playable &&
+                playableCount > 0 &&
+                !game.playedDevCardThisTurn;
 
               return (
                 <div
@@ -95,9 +104,12 @@ export function DevCardsPopover({
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="font-bold text-hud-cream">
-                        {meta.name} <span className="font-num text-hud-gold">×{owned}</span>
+                        {meta.name}{" "}
+                        <span className="font-num text-hud-gold">×{owned}</span>
                       </span>
-                      <span className="text-[11px] leading-snug text-hud-muted">{meta.desc}</span>
+                      <span className="text-[11px] leading-snug text-hud-muted">
+                        {meta.desc}
+                      </span>
                     </div>
                     {meta.playable ? (
                       <button
@@ -105,7 +117,11 @@ export function DevCardsPopover({
                         disabled={!canPlay}
                         onClick={() => {
                           if (kind === "knight") {
-                            onCommand({ type: "PLAY_DEV_CARD", player: game.currentPlayer, card: "knight" });
+                            onCommand({
+                              type: "PLAY_DEV_CARD",
+                              player: game.currentPlayer,
+                              card: "knight",
+                            });
                           } else if (kind === "year_of_plenty") {
                             onCommand({
                               type: "PLAY_DEV_CARD",
@@ -121,7 +137,10 @@ export function DevCardsPopover({
                               resources: [monoRes],
                             });
                           } else if (kind === "road_building") {
-                            const edges = findTwoLegalRoadEdges(game, game.currentPlayer);
+                            const edges = findTwoLegalRoadEdges(
+                              game,
+                              game.currentPlayer,
+                            );
                             onCommand({
                               type: "PLAY_DEV_CARD",
                               player: game.currentPlayer,
@@ -175,7 +194,9 @@ export function DevCardsPopover({
 
                   {kind === "monopoly" && canPlay && (
                     <div className="flex items-center gap-1.5 pt-0.5">
-                      <span className="text-[11px] text-hud-muted">Recurso:</span>
+                      <span className="text-[11px] text-hud-muted">
+                        Recurso:
+                      </span>
                       <select
                         value={monoRes}
                         onChange={(e) => setMonoRes(e.target.value as Resource)}

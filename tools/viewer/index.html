@@ -5,9 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Catan 3D — GLB Viewer</title>
     <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
       body {
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
         background: #1a2128;
         color: #f1f5f9;
         overflow: hidden;
@@ -77,8 +84,12 @@
         user-select: none;
         list-style: none;
       }
-      .folder-summary::-webkit-details-marker { display: none; }
-      .folder-summary:hover { color: #fde68a; }
+      .folder-summary::-webkit-details-marker {
+        display: none;
+      }
+      .folder-summary:hover {
+        color: #fde68a;
+      }
       .folder-items {
         display: flex;
         flex-direction: column;
@@ -101,7 +112,9 @@
         cursor: pointer;
         transition: background 120ms ease;
       }
-      button:hover { background: rgba(255, 255, 255, 0.14); }
+      button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
       button.active {
         background: rgba(246, 201, 108, 0.2);
         border-color: rgba(246, 201, 108, 0.6);
@@ -140,7 +153,9 @@
       <div id="models"></div>
       <div id="stats">Cargando modelos...</div>
     </div>
-    <div id="hint">Arrastrá para rotar · Rueda para zoom · Click derecho para mover</div>
+    <div id="hint">
+      Arrastrá para rotar · Rueda para zoom · Click derecho para mover
+    </div>
 
     <script type="module">
       import * as THREE from "three";
@@ -150,7 +165,12 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0xdbeafe);
 
-      const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
+      const camera = new THREE.PerspectiveCamera(
+        42,
+        innerWidth / innerHeight,
+        0.05,
+        100,
+      );
       camera.position.set(3.2, 2.4, 3.6);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -187,7 +207,11 @@
       // Simple ground disk + grid
       const ground = new THREE.Mesh(
         new THREE.CylinderGeometry(6, 6, 0.08, 6),
-        new THREE.MeshStandardMaterial({ color: 0x86c06c, roughness: 0.92, flatShading: true })
+        new THREE.MeshStandardMaterial({
+          color: 0x86c06c,
+          roughness: 0.92,
+          flatShading: true,
+        }),
       );
       ground.position.y = -0.04;
       ground.receiveShadow = true;
@@ -215,7 +239,9 @@
         obj.traverse((child) => {
           if (child.isMesh && child.geometry) {
             const g = child.geometry;
-            tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+            tris += g.index
+              ? g.index.count / 3
+              : g.attributes.position.count / 3;
           }
         });
         return Math.round(tris);
@@ -237,13 +263,17 @@
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(size.x, size.y, size.z, 0.5);
         controls.target.copy(center);
-        camera.position.copy(center).add(new THREE.Vector3(maxDim * 1.4, maxDim * 1.0, maxDim * 1.6));
+        camera.position
+          .copy(center)
+          .add(new THREE.Vector3(maxDim * 1.4, maxDim * 1.0, maxDim * 1.6));
         controls.update();
       }
 
       async function loadOne(file) {
         clearStage();
-        const gltf = await loader.loadAsync(`/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`);
+        const gltf = await loader.loadAsync(
+          `/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`,
+        );
         prepMesh(gltf.scene);
         stage.add(gltf.scene);
         fitCameraToStage();
@@ -252,7 +282,8 @@
 
       async function loadAll(files) {
         clearStage();
-        const cols = files.length <= 4 ? files.length : Math.ceil(Math.sqrt(files.length));
+        const cols =
+          files.length <= 4 ? files.length : Math.ceil(Math.sqrt(files.length));
         const rows = Math.ceil(files.length / cols);
         const spacingX = 2.8;
         const spacingZ = 2.8;
@@ -261,7 +292,9 @@
         let totalTris = 0;
         await Promise.all(
           files.map(async (file, idx) => {
-            const gltf = await loader.loadAsync(`/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`);
+            const gltf = await loader.loadAsync(
+              `/models/${encodeURIComponent(file).replaceAll("%2F", "/")}`,
+            );
             prepMesh(gltf.scene);
             const col = idx % cols;
             const row = Math.floor(idx / cols);
@@ -269,14 +302,15 @@
             gltf.scene.position.z = row * spacingZ - offsetZ;
             stage.add(gltf.scene);
             totalTris += computeTriangles(gltf.scene);
-          })
+          }),
         );
         fitCameraToStage();
         statsEl.textContent = `Vista (${files.length}) · ${totalTris} triángulos totales`;
       }
 
       function setActive(btn) {
-        for (const b of modelsEl.querySelectorAll("button")) b.classList.remove("active");
+        for (const b of modelsEl.querySelectorAll("button"))
+          b.classList.remove("active");
         btn.classList.add("active");
       }
 
@@ -294,7 +328,10 @@
       const allBtn = document.createElement("button");
       allBtn.textContent = `Ver todos (${files.length})`;
       allBtn.classList.add("active");
-      allBtn.onclick = () => { setActive(allBtn); loadAll(files); };
+      allBtn.onclick = () => {
+        setActive(allBtn);
+        loadAll(files);
+      };
       modelsEl.appendChild(allBtn);
 
       const groups = new Map();
@@ -325,15 +362,23 @@
         if (groupFiles.length > 1) {
           const groupBtn = document.createElement("button");
           groupBtn.textContent = `Ver carpeta (${groupFiles.length})`;
-          groupBtn.onclick = () => { setActive(groupBtn); loadAll(groupFiles); };
+          groupBtn.onclick = () => {
+            setActive(groupBtn);
+            loadAll(groupFiles);
+          };
           items.appendChild(groupBtn);
         }
 
         for (const file of groupFiles) {
           const btn = document.createElement("button");
-          const name = file.includes("/") ? file.slice(file.indexOf("/") + 1) : file;
+          const name = file.includes("/")
+            ? file.slice(file.indexOf("/") + 1)
+            : file;
           btn.textContent = name.replace(/\.glb$/i, "");
-          btn.onclick = () => { setActive(btn); loadOne(file); };
+          btn.onclick = () => {
+            setActive(btn);
+            loadOne(file);
+          };
           items.appendChild(btn);
         }
 

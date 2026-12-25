@@ -45,8 +45,19 @@ const MODE_OPTIONS: Array<{
 function ModeIcon({ id }: { id: GameModePreset }) {
   if (id === "vs_bots") {
     return (
-      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-[18px] w-[18px] shrink-0">
-        <circle cx="10" cy="6.5" r="3" stroke="currentColor" strokeWidth="1.6" />
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+        className="h-[18px] w-[18px] shrink-0"
+      >
+        <circle
+          cx="10"
+          cy="6.5"
+          r="3"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
         <path
           d="M4.5 16.2c.6-2.9 2.7-4.5 5.5-4.5s4.9 1.6 5.5 4.5"
           stroke="currentColor"
@@ -58,15 +69,33 @@ function ModeIcon({ id }: { id: GameModePreset }) {
   }
   if (id === "duo_bots") {
     return (
-      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-[18px] w-[18px] shrink-0">
-        <circle cx="7.2" cy="7" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+        className="h-[18px] w-[18px] shrink-0"
+      >
+        <circle
+          cx="7.2"
+          cy="7"
+          r="2.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
         <path
           d="M2.8 16c.5-2.4 2.1-3.8 4.4-3.8s3.9 1.4 4.4 3.8"
           stroke="currentColor"
           strokeWidth="1.6"
           strokeLinecap="round"
         />
-        <circle cx="14" cy="7.8" r="2" stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.8" />
+        <circle
+          cx="14"
+          cy="7.8"
+          r="2"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeOpacity="0.8"
+        />
         <path
           d="M12.6 12.6c1.9.2 3.4 1.3 4 3.4"
           stroke="currentColor"
@@ -78,7 +107,12 @@ function ModeIcon({ id }: { id: GameModePreset }) {
     );
   }
   return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-[18px] w-[18px] shrink-0">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="h-[18px] w-[18px] shrink-0"
+    >
       <path
         d="M10 3.2L15.8 6.6V13.4L10 16.8L4.2 13.4V6.6L10 3.2Z"
         stroke="currentColor"
@@ -92,7 +126,12 @@ function ModeIcon({ id }: { id: GameModePreset }) {
 
 function ShuffleIcon() {
   return (
-    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="h-3.5 w-3.5 shrink-0">
+    <svg
+      viewBox="0 0 18 18"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-3.5 shrink-0"
+    >
       <path
         d="M13.5 3.5l2 2-2 2M13.5 10.5l2 2-2 2M3 5.5h2.5c1.5 0 2.6 1 3.5 3s2 3 3.5 3h3M3 12.5h2.5c1.5 0 2.6-1 3.5-3s2-3 3.5-3h3"
         stroke="currentColor"
@@ -106,7 +145,12 @@ function ShuffleIcon() {
 
 function PlayIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5 shrink-0">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-3.5 shrink-0"
+    >
       <path d="M5 3.5L12.5 8L5 12.5V3.5Z" fill="currentColor" />
     </svg>
   );
@@ -186,7 +230,10 @@ export function LobbyModal({
       className="pointer-events-none fixed inset-0 z-40 flex flex-col justify-end md:flex-row md:items-stretch md:justify-start"
     >
       {/* Directional scrim: preserves the live sunlit 3D island on desktop & top mobile */}
-      <div className="lobby-scrim pointer-events-none fixed inset-0" aria-hidden="true" />
+      <div
+        className="lobby-scrim pointer-events-none fixed inset-0"
+        aria-hidden="true"
+      />
 
       {/* Left-docked tabletop ledger (desktop) / bottom sheet (mobile) */}
       <aside className="lobby-ledger pointer-events-auto relative z-10 flex max-h-[72dvh] w-full flex-col justify-between overflow-y-auto px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:max-h-none md:w-[412px] md:max-w-[42vw] md:px-9 md:py-9">
@@ -208,7 +255,10 @@ export function LobbyModal({
           </header>
 
           {/* Game mode selector */}
-          <section className="flex flex-col gap-2" aria-labelledby="lobby-mode-label">
+          <section
+            className="flex flex-col gap-2"
+            aria-labelledby="lobby-mode-label"
+          >
             <h2
               id="lobby-mode-label"
               className="font-display text-[12px] font-bold tracking-[0.12em] text-hud-gold uppercase"
@@ -243,10 +293,14 @@ export function LobbyModal({
                           : "border-hud-oak-border group-hover:border-hud-brass/80"
                       }`}
                     >
-                      {selected && <span className="h-2 w-2 rounded-full bg-hud-amber" />}
+                      {selected && (
+                        <span className="h-2 w-2 rounded-full bg-hud-amber" />
+                      )}
                     </span>
 
-                    <span className={selected ? "text-hud-gold" : "text-hud-muted"}>
+                    <span
+                      className={selected ? "text-hud-gold" : "text-hud-muted"}
+                    >
                       <ModeIcon id={opt.id} />
                     </span>
 

@@ -35,7 +35,11 @@ export function AnimatedRobber({
     targetPos[2] !== currTarget.current[2]
   ) {
     fromPos.current = groupRef.current
-      ? [groupRef.current.position.x, groupRef.current.position.y, groupRef.current.position.z]
+      ? [
+          groupRef.current.position.x,
+          groupRef.current.position.y,
+          groupRef.current.position.z,
+        ]
       : currTarget.current;
     currTarget.current = targetPos;
     progress.current = 0;
@@ -45,7 +49,10 @@ export function AnimatedRobber({
     if (!groupRef.current) return;
 
     if (progress.current < 1) {
-      progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 1.9);
+      progress.current = Math.min(
+        1,
+        progress.current + Math.min(rawDelta, 0.05) * 1.9,
+      );
       const t = progress.current;
       const ease = 1 - Math.pow(1 - t, 3);
       const [fx, fy, fz] = fromPos.current;
@@ -54,7 +61,7 @@ export function AnimatedRobber({
       groupRef.current.position.set(
         THREE.MathUtils.lerp(fx, tx, ease),
         THREE.MathUtils.lerp(fy, ty, ease) + arcY,
-        THREE.MathUtils.lerp(fz, tz, ease)
+        THREE.MathUtils.lerp(fz, tz, ease),
       );
       groupRef.current.rotation.set(0, 0.25 + (1 - ease) * Math.PI * 1.5, 0);
       groupRef.current.scale.set(1, 1, 1);
@@ -71,7 +78,11 @@ export function AnimatedRobber({
 
     groupRef.current.position.set(tx, ty, tz);
     groupRef.current.rotation.set(0, 0.25 + lookAround, sway);
-    groupRef.current.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
+    groupRef.current.scale.set(
+      1 / Math.sqrt(breathe),
+      breathe,
+      1 / Math.sqrt(breathe),
+    );
   });
 
   return (
@@ -117,7 +128,10 @@ export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
       ref.current.visible = false;
       return;
     }
-    progress.current = Math.min(1, progress.current + Math.min(rawDelta, 0.05) * 0.52);
+    progress.current = Math.min(
+      1,
+      progress.current + Math.min(rawDelta, 0.05) * 0.52,
+    );
     const p = progress.current;
     const inv = 1 - p;
 
@@ -135,7 +149,9 @@ export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
       scaleFactor = t * t;
     }
 
-    const y = HEX_HEIGHT * 0.9 + Math.abs(Math.sin(p * Math.PI * 10)) * 0.04 * scaleFactor;
+    const y =
+      HEX_HEIGHT * 0.9 +
+      Math.abs(Math.sin(p * Math.PI * 10)) * 0.04 * scaleFactor;
     ref.current.visible = true;
     ref.current.position.set(x, y, z);
     ref.current.scale.setScalar(Math.max(0.001, 0.44 * scaleFactor));
@@ -149,7 +165,12 @@ export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
       <group ref={ref} scale={0.44} visible={false}>
         <primitive object={cartObj} />
       </group>
-      {trip && <DustPuffRing key={`caravan-start-${trip.id}`} pos={[trip.from[0], surfaceY, trip.from[1]]} />}
+      {trip && (
+        <DustPuffRing
+          key={`caravan-start-${trip.id}`}
+          pos={[trip.from[0], surfaceY, trip.from[1]]}
+        />
+      )}
     </group>
   );
 }

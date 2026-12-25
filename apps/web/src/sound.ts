@@ -15,7 +15,8 @@ function getCtx(): AudioContext | null {
   if (!audioCtx) {
     const Ctor =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (!Ctor) return null;
     audioCtx = new Ctor();
   }
@@ -31,7 +32,7 @@ function tone(
   type: OscillatorType = "triangle",
   gainPeak = 0.08,
   delay = 0,
-  freqEnd?: number
+  freqEnd?: number,
 ) {
   const ctx = getCtx();
   if (!ctx) return;
@@ -41,7 +42,10 @@ function tone(
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
   if (freqEnd !== undefined) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(20, freqEnd),
+      now + duration,
+    );
   }
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
@@ -107,7 +111,10 @@ export const ambientOcean = {
     const { source, lfo, masterGain } = oceanNodes;
     oceanNodes = null;
     try {
-      masterGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      masterGain.gain.linearRampToValueAtTime(
+        0.0001,
+        audioCtx.currentTime + 0.25,
+      );
       setTimeout(() => {
         try {
           source.stop();
