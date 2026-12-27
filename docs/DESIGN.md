@@ -118,3 +118,15 @@ catan/
 - **Tipografía:** _serif_ robusta (`Cinzel` / `Georgia`) para encabezados y banners de turno; _sans_ limpia con `font-variant-numeric: tabular-nums` para contadores, dados y PV.
 - **Layout de partida (M3):** barra superior compacta (turno/fase/dados/costos), columna lateral de jugadores (PV, cartas, mayor ruta, mayor ejército) y dock inferior (mano de recursos + acciones).
 - **Motion:** transiciones ágiles `150–250ms ease-out`, botones táctiles con rebote `2–3px` y vuelo de iconos de recurso desde el hexágono al dock.
+
+---
+
+## 9. Arquitectura de despliegue (confirmada)
+
+| Pieza | Servicio | Detalle |
+| :--- | :--- | :--- |
+| **Frontend (`apps/web`)** | **Cloudflare Pages** | Build `bun run build`, output `apps/web/dist`, servido en raíz `/`. |
+| **Backend (`apps/server`)** | **Azure Container Apps** (*Consumption*) | Docker (`oven/bun`), WebSockets (`wss://`), `minReplicas: 0`, `maxReplicas: 1` mientras las salas vivan en memoria (`Map`), health check `/health`. |
+| **Registro Docker** | **GitHub Container Registry (`ghcr.io`)** | Imagen pública para evitar costo fijo de ACR. |
+| **Dominio** | **`catan.altobelli.qzz.io`** | Subdominio bajo `altobelli.qzz.io` apuntando al frontend en Cloudflare Pages (el backend tendrá su propio subdominio `wss://` cuando se conecte M5). |
+| **Repositorio** | **`https://github.com/altobellidardo/catanland`** | Público, rama principal `main`. |
