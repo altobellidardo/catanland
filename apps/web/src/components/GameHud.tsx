@@ -228,22 +228,32 @@ export function GameHud({
   const canDevCard = canAfford(active.resources, COSTS.devCard);
   const canAnyBuild = canRoad || canSettlement || canCity;
 
-  const toggleCosts = () => {
-    setShowCosts((v) => !v);
+  const closeAllPopovers = () => {
+    setShowCosts(false);
     setShowSettings(false);
     setShowMobilePlayers(false);
+    setShowLog(false);
+    setShowTrade(false);
+    setShowBuildMenu(false);
+    setShowDevMenu(false);
+  };
+
+  const toggleCosts = () => {
+    const next = !showCosts;
+    closeAllPopovers();
+    setShowCosts(next);
   };
 
   const toggleSettings = () => {
-    setShowSettings((v) => !v);
-    setShowCosts(false);
-    setShowMobilePlayers(false);
+    const next = !showSettings;
+    closeAllPopovers();
+    setShowSettings(next);
   };
 
   const toggleMobilePlayers = () => {
-    setShowMobilePlayers((v) => !v);
-    setShowCosts(false);
-    setShowSettings(false);
+    const next = !showMobilePlayers;
+    closeAllPopovers();
+    setShowMobilePlayers(next);
   };
 
   const renderPlayerCard = (p: GameState["players"][number]) => {
@@ -667,7 +677,7 @@ export function GameHud({
         <div
           role="status"
           aria-live="polite"
-          className="hud-panel fixed top-16 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream min-[900px]:top-24"
+          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[118px]"
         >
           {toast}
         </div>
@@ -750,7 +760,7 @@ export function GameHud({
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
-                  <span className="font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/95 px-2 py-0.5 text-[15px] font-extrabold leading-none text-hud-cream shadow sm:text-base">
+                  <span className="hud-landscape-badge font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/95 px-2 py-0.5 text-[15px] font-extrabold leading-none text-hud-cream shadow sm:text-base">
                     ×{count}
                   </span>
                 </div>
@@ -816,7 +826,7 @@ export function GameHud({
                   {showBuildMenu && (
                     <div
                       data-hud-popover="true"
-                      className="hud-panel hud-corners absolute right-20 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5"
+                      className="hud-panel hud-corners absolute left-0 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5"
                     >
                       <button
                         type="button"

@@ -542,7 +542,7 @@
   .hud-event-banner {
     pointer-events: none;
     position: fixed;
-    top: 98px;
+    top: 112px;
     left: 50%;
     z-index: 35;
     width: min(92vw, 480px);
@@ -556,6 +556,12 @@
     text-align: center;
     filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.65));
     animation: banner-sweep 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @media (min-width: 900px) {
+    .hud-event-banner {
+      top: 122px;
+    }
   }
 
   .hud-card-collected {
@@ -612,6 +618,11 @@
   .hud-landscape-card {
     height: 62px !important;
     width: 44px !important;
+  }
+
+  .hud-landscape-badge {
+    font-size: 11px !important;
+    padding: 2px 4px !important;
   }
 
   .hud-landscape-icon {

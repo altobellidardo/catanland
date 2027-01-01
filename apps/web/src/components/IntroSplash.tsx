@@ -79,10 +79,10 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
         <source src="/intro/intro.webm" type="video/webm" />
       </video>
 
-      {/* Subtle title watermark */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[max(2rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-3">
-        <BrandLogo className="h-9 w-9 shrink-0 text-hud-gold drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] sm:h-11 sm:w-11" />
-        <span className="font-display text-3xl font-extrabold tracking-[0.18em] text-hud-ivory uppercase drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] sm:text-4xl">
+      {/* Subtle title watermark (kept clear above Saltar button on mobile) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.75rem))] flex items-center justify-center gap-2.5 sm:bottom-[max(2rem,env(safe-area-inset-bottom))] sm:gap-3">
+        <BrandLogo className="h-8 w-8 shrink-0 text-hud-gold drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] sm:h-11 sm:w-11" />
+        <span className="font-display text-2xl font-extrabold tracking-[0.16em] text-hud-ivory uppercase drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] sm:text-4xl sm:tracking-[0.18em]">
           CATANLAND
         </span>
       </div>

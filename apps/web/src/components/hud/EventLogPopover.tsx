@@ -156,7 +156,7 @@ export function EventLogPopover({
       data-hud-popover="true"
       role="region"
       aria-label="Registro de jugadas y banco"
-      className="hud-panel hud-scroll hud-landscape-popover fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-30 max-h-[calc(100dvh-10rem)] w-[min(21rem,calc(100vw-1rem))] text-xs sm:left-3"
+      className="hud-panel hud-scroll hud-landscape-popover fixed bottom-[calc(env(safe-area-inset-bottom)+11rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-30 max-h-[calc(100dvh-14rem)] w-[min(21rem,calc(100vw-1rem))] text-xs sm:bottom-28 sm:left-3 sm:max-h-[calc(100dvh-10rem)]"
     >
       <div className="hud-scroll-body flex flex-col gap-3">
         <div className="flex items-center justify-between">
