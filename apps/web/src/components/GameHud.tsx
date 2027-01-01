@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   COSTS,
   totalCards,
@@ -209,6 +209,14 @@ export function GameHud({
   const active = game.players[game.currentPlayer];
   const activeColor = PLAYER_COLORS[game.currentPlayer];
   const isBotTurn = botPlayers.has(game.currentPlayer);
+  const lastHumanRef = useRef<PlayerId>(0);
+  if (!isBotTurn) {
+    lastHumanRef.current = game.currentPlayer;
+  }
+  const displayedHandPlayer =
+    isBotTurn && !botPlayers.has(lastHumanRef.current)
+      ? game.players[lastHumanRef.current]
+      : active;
   const maxVp = Math.max(...game.players.map((p) => p.victoryPoints));
   const uniqueLeaderCount = game.players.filter(
     (q) => q.victoryPoints === maxVp,
@@ -712,7 +720,7 @@ export function GameHud({
         <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
             const meta = RESOURCE_META[r];
-            const count = active.resources[r];
+            const count = displayedHandPlayer.resources[r];
             const gain = cardGains?.gains[r] ?? 0;
             const tilt = (idx - 2) * 1.5;
             return (
@@ -742,7 +750,7 @@ export function GameHud({
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
-                  <span className="font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/92 px-1.5 py-0.5 text-xs font-extrabold leading-none text-hud-cream shadow">
+                  <span className="font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/95 px-2 py-0.5 text-[15px] font-extrabold leading-none text-hud-cream shadow sm:text-base">
                     ×{count}
                   </span>
                 </div>
