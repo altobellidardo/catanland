@@ -1,0 +1,12 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: model/gltf-binary
+
+/ui/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/intro/*
+  Cache-Control: public, max-age=31536000, immutable

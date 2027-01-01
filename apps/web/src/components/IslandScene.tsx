@@ -523,7 +523,7 @@ export function IslandScene({
         intensity={light.sunIntensity}
         color={light.sunColor}
         castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={size.width < 768 ? [512, 512] : [1024, 1024]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.03}
         shadow-camera-left={-13}
