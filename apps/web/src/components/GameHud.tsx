@@ -17,7 +17,11 @@ import {
   getBankRemaining,
   type LogEntry,
 } from "./hud/EventLogPopover";
-import { DiscardModal, VictoryModal } from "./hud/GameModals";
+import {
+  DiscardModal,
+  RobberVictimModal,
+  VictoryModal,
+} from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
   type BuildMode,
@@ -69,6 +73,9 @@ export interface GameHudProps {
   cardGains: CardGainPulse | null;
   devReveal: { id: number; card: DevCardKind } | null;
   eventLog: LogEntry[];
+  pendingRobberSteal: { hexId: string; victims: PlayerId[] } | null;
+  onPickRobberVictim: (victim: PlayerId) => void;
+  onCancelRobberVictim: () => void;
   debugActions: DebugActions;
 }
 
@@ -100,6 +107,9 @@ export function GameHud({
   cardGains,
   devReveal,
   eventLog,
+  pendingRobberSteal,
+  onPickRobberVictim,
+  onCancelRobberVictim,
   debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
@@ -663,6 +673,15 @@ export function GameHud({
             onCommand={onCommand}
           />
         )}
+
+      {pendingRobberSteal && (
+        <RobberVictimModal
+          game={game}
+          victims={pendingRobberSteal.victims}
+          onPick={onPickRobberVictim}
+          onCancel={onCancelRobberVictim}
+        />
+      )}
 
       {game.phase === "finished" && game.winner !== null && (
         <VictoryModal

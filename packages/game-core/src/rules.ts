@@ -1,6 +1,13 @@
-import type { Biome, BoardData, PlayerId } from "@catan/shared";
+import {
+  axialToWorld,
+  EDGE_DIRECTIONS,
+  HEX_RADIUS,
+  type Biome,
+  type BoardData,
+  type PlayerId,
+} from "@catan/shared";
 import { shuffle } from "./board";
-import { rollDice, type RngState } from "./rng";
+import { nextFloat, rollDice, type RngState } from "./rng";
 import { buildBoardTopology, type BoardTopology } from "./topology";
 
 export type Resource = "wood" | "wheat" | "sheep" | "clay" | "ore";
@@ -75,7 +82,7 @@ export type GameCommand =
       player: PlayerId;
       cards: Partial<ResourceHand>;
     }
-  | { type: "MOVE_ROBBER"; player: PlayerId; hexId: string }
+  | { type: "MOVE_ROBBER"; player: PlayerId; hexId: string; victim?: PlayerId }
   | { type: "BUILD_ROAD"; player: PlayerId; edgeId: string }
   | { type: "BUILD_SETTLEMENT"; player: PlayerId; vertexId: string }
   | { type: "BUILD_CITY"; player: PlayerId; vertexId: string }
@@ -130,6 +137,12 @@ export type GameEvent =
       hexId: string;
     }
   | { type: "ROBBER_MOVED"; player: PlayerId; hexId: string }
+  | {
+      type: "RESOURCE_STOLEN";
+      player: PlayerId;
+      victim: PlayerId;
+      resource: Resource;
+    }
   | { type: "DEV_CARD_BOUGHT"; player: PlayerId; card: DevCardKind }
   | { type: "DEV_CARD_PLAYED"; player: PlayerId; card: DevCardKind }
   | { type: "LONGEST_ROAD_CHANGED"; owner: PlayerId; length: number }
@@ -396,6 +409,96 @@ function canPlaceRoadAt(
   });
 }
 
+export const ALL_RESOURCES: Resource[] = [
+  "wood",
+  "clay",
+  "sheep",
+  "wheat",
+  "ore",
+];
+
+/** Returns the best bank/port exchange ratio (2, 3, or 4) owned by a player for each resource. */
+export function getPlayerPortRatios(
+  state: GameState,
+  player: PlayerId,
+): Record<Resource, 2 | 3 | 4> {
+  const ratios: Record<Resource, 2 | 3 | 4> = {
+    wood: 4,
+    clay: 4,
+    sheep: 4,
+    wheat: 4,
+    ore: 4,
+  };
+
+  for (const port of state.board.ports) {
+    const landHex = state.board.hexes.find(
+      (h) => h.coord.q === port.landCoord.q && h.coord.r === port.landCoord.r,
+    );
+    if (!landHex) continue;
+    const vIds = state.topology.hexVertices[landHex.id] ?? [];
+    if (vIds.length < 2) continue;
+
+    // Match the exact outward dock direction rendered by HarborDock
+    const [lx, lz] = axialToWorld(port.landCoord);
+    const dir = EDGE_DIRECTIONS[port.edgeIndex];
+    const [dx, dz] = axialToWorld(dir, 1.0);
+    const len = Math.hypot(dx, dz) || 1;
+    const targetX = lx + (dx / len) * (HEX_RADIUS * 0.9);
+    const targetZ = lz + (dz / len) * (HEX_RADIUS * 0.9);
+
+    const closest = [...vIds]
+      .sort((a, b) => {
+        const va = state.topology.vertices[a];
+        const vb = state.topology.vertices[b];
+        const da = (va.x - targetX) ** 2 + (va.z - targetZ) ** 2;
+        const db = (vb.x - targetX) ** 2 + (vb.z - targetZ) ** 2;
+        return da - db;
+      })
+      .slice(0, 2);
+
+    const ownsPort = closest.some(
+      (vId) => state.buildings[vId]?.owner === player,
+    );
+    if (!ownsPort) continue;
+
+    if (port.kind === "generic") {
+      for (const r of ALL_RESOURCES) {
+        if (ratios[r] > 3) ratios[r] = 3;
+      }
+    } else if (ratios[port.kind] > 2) {
+      ratios[port.kind] = 2;
+    }
+  }
+
+  return ratios;
+}
+
+export function getTradeRatio(
+  state: GameState,
+  player: PlayerId,
+  give: Resource,
+): 2 | 3 | 4 {
+  return getPlayerPortRatios(state, player)[give];
+}
+
+/** Returns unique rival player IDs adjacent to hexId who hold at least 1 resource card. */
+export function getRobberVictims(
+  state: GameState,
+  hexId: string,
+  thief: PlayerId,
+): PlayerId[] {
+  const vIds = state.topology.hexVertices[hexId] ?? [];
+  const seen = new Set<PlayerId>();
+  for (const vId of vIds) {
+    const b = state.buildings[vId];
+    if (!b || b.owner === thief) continue;
+    if (totalCards(state.players[b.owner].resources) > 0) {
+      seen.add(b.owner);
+    }
+  }
+  return Array.from(seen);
+}
+
 export function dispatch(
   state: GameState,
   cmd: GameCommand,
@@ -652,8 +755,47 @@ export function dispatch(
         player: cmd.player,
         hexId: cmd.hexId,
       });
+
+      let nextRng = state.rng;
+      const victims = getRobberVictims(state, cmd.hexId, cmd.player);
+      const chosenVictim =
+        victims.length === 1
+          ? victims[0]
+          : cmd.victim !== undefined && victims.includes(cmd.victim)
+            ? cmd.victim
+            : victims[0];
+
+      if (chosenVictim !== undefined) {
+        const victimPlayer = nextPlayers[chosenVictim];
+        const pool: Resource[] = [];
+        for (const r of ALL_RESOURCES) {
+          for (let i = 0; i < victimPlayer.resources[r]; i++) {
+            pool.push(r);
+          }
+        }
+        if (pool.length > 0) {
+          const step = nextFloat(nextRng);
+          nextRng = step.rng;
+          const stolen = pool[Math.floor(step.value * pool.length)];
+          victimPlayer.resources[stolen] -= 1;
+          player.resources[stolen] += 1;
+          events.push({
+            type: "RESOURCE_STOLEN",
+            player: cmd.player,
+            victim: chosenVictim,
+            resource: stolen,
+          });
+        }
+      }
+
       return {
-        state: { ...state, robberHexId: cmd.hexId, phase: "main" },
+        state: {
+          ...state,
+          players: nextPlayers,
+          rng: nextRng,
+          robberHexId: cmd.hexId,
+          phase: "main",
+        },
         events,
       };
     }
@@ -849,7 +991,8 @@ export function dispatch(
         return reject(state, "No podés comerciar ahora");
       if (cmd.give === cmd.receive)
         return reject(state, "Elegí recursos distintos");
-      const ratio = cmd.ratio ?? 4;
+      const bestRatio = getTradeRatio(state, cmd.player, cmd.give);
+      const ratio = cmd.ratio !== undefined ? Math.max(bestRatio, cmd.ratio) : bestRatio;
       if (player.resources[cmd.give] < ratio) {
         return reject(state, `Necesitás ${ratio} de ${cmd.give}`);
       }

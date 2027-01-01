@@ -3,6 +3,8 @@ import {
   createClassicBoard,
   createGameState,
   dispatch,
+  getPlayerPortRatios,
+  getRobberVictims,
   type GameState,
 } from "../index";
 
@@ -273,5 +275,70 @@ describe("game-core dev cards & robber", () => {
       vertexId: adjacent,
     });
     expect(res.events[0].type).toBe("COMMAND_REJECTED");
+  });
+});
+
+describe("game-core ports & robber steal", () => {
+  test("getPlayerPortRatios unlocks 2:1 and 3:1 ports and enforces them in BANK_TRADE", () => {
+    const state = createMainPhaseState();
+    // Place player 0 on the classic wheat 2:1 port (landCoord {q:1,r:-2}, edgeIndex 1)
+    const wheatPort = state.board.ports.find((p) => p.kind === "wheat")!;
+    const landHex = state.board.hexes.find(
+      (h) =>
+        h.coord.q === wheatPort.landCoord.q &&
+        h.coord.r === wheatPort.landCoord.r,
+    )!;
+    const portVertices = state.topology.hexVertices[landHex.id];
+    // Find vertex touching the outward dock
+    for (const vid of portVertices) {
+      state.buildings[vid] = { owner: 0, type: "settlement" };
+    }
+    const ratios = getPlayerPortRatios(state, 0);
+    expect(ratios.wheat).toBe(2);
+
+    state.players[0].resources = {
+      wood: 0,
+      clay: 0,
+      sheep: 0,
+      wheat: 2,
+      ore: 0,
+    };
+    const trade = dispatch(state, {
+      type: "BANK_TRADE",
+      player: 0,
+      give: "wheat",
+      receive: "ore",
+      ratio: 2,
+    });
+    expect(trade.events.some((e) => e.type === "BANK_TRADED")).toBe(true);
+    expect(trade.state.players[0].resources.wheat).toBe(0);
+    expect(trade.state.players[0].resources.ore).toBe(1);
+  });
+
+  test("MOVE_ROBBER steals 1 card from chosen victim and emits RESOURCE_STOLEN", () => {
+    const state = createMainPhaseState();
+    const targetHex = state.board.hexes.find((h) => h.id !== state.robberHexId)!;
+    const [v0, v1] = state.topology.hexVertices[targetHex.id];
+    state.buildings[v0] = { owner: 1, type: "settlement" };
+    state.buildings[v1] = { owner: 2, type: "settlement" };
+    state.players[0].resources = { wood: 0, clay: 0, sheep: 0, wheat: 0, ore: 0 };
+    state.players[1].resources = { wood: 2, clay: 0, sheep: 0, wheat: 0, ore: 0 };
+    state.players[2].resources = { wood: 0, clay: 3, sheep: 0, wheat: 0, ore: 0 };
+    state.phase = "move_robber";
+
+    const victims = getRobberVictims(state, targetHex.id, 0);
+    expect(victims.sort()).toEqual([1, 2]);
+
+    const res = dispatch(state, {
+      type: "MOVE_ROBBER",
+      player: 0,
+      hexId: targetHex.id,
+      victim: 2,
+    });
+    expect(res.events.some((e) => e.type === "RESOURCE_STOLEN")).toBe(true);
+    expect(res.state.players[0].resources.clay).toBe(1);
+    expect(res.state.players[2].resources.clay).toBe(2);
+    expect(res.state.players[1].resources.wood).toBe(2);
+    expect(res.state.phase).toBe("main");
   });
 });

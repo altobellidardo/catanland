@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  getPlayerPortRatios,
   totalCards,
   type GameCommand,
   type GameState,
@@ -35,6 +36,8 @@ export function TradePopover({
     useState<Record<Resource, number>>(EMPTY_OFFER);
 
   const active = game.players[game.currentPlayer];
+  const portRatios = getPlayerPortRatios(game, game.currentPlayer);
+  const currentRatio = portRatios[giveRes];
   const totalGiveOffer = RESOURCE_LIST.reduce(
     (acc, r) => acc + giveOffer[r],
     0,
@@ -82,7 +85,7 @@ export function TradePopover({
               tradeTab === "bank" ? "hud-btn-active-amber" : ""
             }`}
           >
-            Banco 4:1
+            Banco / Puertos
           </button>
         </div>
 
@@ -257,7 +260,7 @@ export function TradePopover({
         ) : (
           <>
             <label className="flex items-center justify-between gap-2">
-              <span>Das 4 de:</span>
+              <span>Das {currentRatio} de:</span>
               <select
                 value={giveRes}
                 onChange={(e) => setGiveRes(e.target.value as Resource)}
@@ -265,7 +268,7 @@ export function TradePopover({
               >
                 {RESOURCE_LIST.map((r) => (
                   <option key={r} value={r}>
-                    {RESOURCE_META[r].label} ({active.resources[r]})
+                    {RESOURCE_META[r].label} ({active.resources[r]}) · {portRatios[r]}:1
                   </option>
                 ))}
               </select>
@@ -286,20 +289,25 @@ export function TradePopover({
             </label>
             <button
               type="button"
-              disabled={active.resources[giveRes] < 4 || giveRes === receiveRes}
+              disabled={
+                active.resources[giveRes] < currentRatio ||
+                giveRes === receiveRes
+              }
               onClick={() => {
                 onCommand({
                   type: "BANK_TRADE",
                   player: game.currentPlayer,
                   give: giveRes,
                   receive: receiveRes,
-                  ratio: 4,
+                  ratio: currentRatio,
                 });
                 onClose();
               }}
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
-              Cambiar con banco
+              {currentRatio < 4
+                ? `Cambiar en puerto ${currentRatio}:1`
+                : "Cambiar con banco 4:1"}
             </button>
           </>
         )}

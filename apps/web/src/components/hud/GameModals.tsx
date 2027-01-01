@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { GameCommand, GameState, Resource } from "@catan/game-core";
+import { totalCards, type GameCommand, type GameState, type Resource } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { RESOURCE_LIST, RESOURCE_META, useFocusTrap } from "./hudConstants";
 
@@ -203,6 +203,79 @@ export function VictoryModal({
             className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
           >
             Jugar otra partida
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function RobberVictimModal({
+  game,
+  victims,
+  onPick,
+  onCancel,
+}: {
+  game: GameState;
+  victims: PlayerId[];
+  onPick: (victim: PlayerId) => void;
+  onCancel: () => void;
+}) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(modalRef, true);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="robber-victim-title"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-xs"
+    >
+      <div
+        ref={modalRef}
+        className="hud-panel hud-scroll w-[min(21rem,calc(100vw-1.5rem))] text-center"
+      >
+        <div className="hud-scroll-body flex flex-col gap-3">
+          <span
+            id="robber-victim-title"
+            className="font-display text-base font-bold text-hud-gold uppercase"
+          >
+            ¿A quién le robás?
+          </span>
+          <p className="text-xs text-hud-warm">
+            Elegí un rival adyacente para robarle 1 carta al azar.
+          </p>
+          <div className="flex flex-col gap-2">
+            {victims.map((vid) => {
+              const meta = PLAYER_COLORS[vid];
+              const cardCount = totalCards(game.players[vid].resources);
+              return (
+                <button
+                  key={vid}
+                  type="button"
+                  onClick={() => onPick(vid)}
+                  className="hud-btn flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ background: meta.hex }}
+                    />
+                    <span className="font-bold text-hud-ivory">{meta.name}</span>
+                  </span>
+                  <span className="font-num text-hud-cream">
+                    {cardCount} cartas
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="hud-btn cursor-pointer py-1.5 text-xs opacity-85"
+          >
+            Cancelar
           </button>
         </div>
       </div>
