@@ -7,6 +7,7 @@ Este archivo define convenciones técnicas, uso de MCPs y flujo de trabajo para 
 - Usar **Conventional Commits** (`docs:`, `feat:`, `fix:`, `chore:`, `assets:`).
 - **Nunca** agregar trailers de co-autoría de IA (ni Antigravity ni Gemini).
 - Mantener los commits pequeños, atómicos y enfocados en un cambio.
+- **Ramas por cambio:** desarrollar cada cambio o tanda de cambios en una **nueva rama** (ej. `feat/...`, `fix/...`, `chore/...`) y hacer merge/PR a `main` al cerrar, para evitar disparar deploys innecesarios en cada commit.
 
 ## Uso de MCP (Blender Lab MCP)
 
