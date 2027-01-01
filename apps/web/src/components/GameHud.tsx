@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   COSTS,
   totalCards,
@@ -12,6 +12,11 @@ import type { LightingPreset } from "./Ocean";
 import { CostsPopover } from "./hud/CostsPopover";
 import { DebugPopover } from "./hud/DebugPopover";
 import { DevCardsPopover } from "./hud/DevCardsPopover";
+import {
+  EventLogPopover,
+  getBankRemaining,
+  type LogEntry,
+} from "./hud/EventLogPopover";
 import { DiscardModal, VictoryModal } from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
@@ -22,6 +27,7 @@ import {
   IconCards,
   IconCrown,
   IconGear,
+  IconLog,
   IconRoad,
   IconScroll,
   IconSwords,
@@ -62,6 +68,7 @@ export interface GameHudProps {
   banner: BannerEvent | null;
   cardGains: CardGainPulse | null;
   devReveal: { id: number; card: DevCardKind } | null;
+  eventLog: LogEntry[];
   debugActions: DebugActions;
 }
 
@@ -92,11 +99,13 @@ export function GameHud({
   banner,
   cardGains,
   devReveal,
+  eventLog,
   debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMobilePlayers, setShowMobilePlayers] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showFps, setShowFps] = useState(false);
   const [isRollingDice, setIsRollingDice] = useState(false);
@@ -144,6 +153,7 @@ export function GameHud({
         showCosts ||
         showSettings ||
         showMobilePlayers ||
+        showLog ||
         showTrade ||
         showBuildMenu ||
         showDevMenu ||
@@ -152,6 +162,7 @@ export function GameHud({
         setShowCosts(false);
         setShowSettings(false);
         setShowMobilePlayers(false);
+        setShowLog(false);
         setShowTrade(false);
         setShowBuildMenu(false);
         setShowDevMenu(false);
@@ -171,6 +182,7 @@ export function GameHud({
       if (showCosts) setShowCosts(false);
       if (showSettings) setShowSettings(false);
       if (showMobilePlayers) setShowMobilePlayers(false);
+      if (showLog) setShowLog(false);
       if (showTrade) setShowTrade(false);
       if (showBuildMenu) setShowBuildMenu(false);
       if (showDevMenu) setShowDevMenu(false);
@@ -186,6 +198,7 @@ export function GameHud({
     showCosts,
     showSettings,
     showMobilePlayers,
+    showLog,
     showTrade,
     showBuildMenu,
     showDevMenu,
@@ -196,6 +209,14 @@ export function GameHud({
   const active = game.players[game.currentPlayer];
   const activeColor = PLAYER_COLORS[game.currentPlayer];
   const isBotTurn = botPlayers.has(game.currentPlayer);
+  const lastHumanRef = useRef<PlayerId>(0);
+  if (!isBotTurn) {
+    lastHumanRef.current = game.currentPlayer;
+  }
+  const displayedHandPlayer =
+    isBotTurn && !botPlayers.has(lastHumanRef.current)
+      ? game.players[lastHumanRef.current]
+      : active;
   const maxVp = Math.max(...game.players.map((p) => p.victoryPoints));
   const uniqueLeaderCount = game.players.filter(
     (q) => q.victoryPoints === maxVp,
@@ -207,22 +228,32 @@ export function GameHud({
   const canDevCard = canAfford(active.resources, COSTS.devCard);
   const canAnyBuild = canRoad || canSettlement || canCity;
 
-  const toggleCosts = () => {
-    setShowCosts((v) => !v);
+  const closeAllPopovers = () => {
+    setShowCosts(false);
     setShowSettings(false);
     setShowMobilePlayers(false);
+    setShowLog(false);
+    setShowTrade(false);
+    setShowBuildMenu(false);
+    setShowDevMenu(false);
+  };
+
+  const toggleCosts = () => {
+    const next = !showCosts;
+    closeAllPopovers();
+    setShowCosts(next);
   };
 
   const toggleSettings = () => {
-    setShowSettings((v) => !v);
-    setShowCosts(false);
-    setShowMobilePlayers(false);
+    const next = !showSettings;
+    closeAllPopovers();
+    setShowSettings(next);
   };
 
   const toggleMobilePlayers = () => {
-    setShowMobilePlayers((v) => !v);
-    setShowCosts(false);
-    setShowSettings(false);
+    const next = !showMobilePlayers;
+    closeAllPopovers();
+    setShowMobilePlayers(next);
   };
 
   const renderPlayerCard = (p: GameState["players"][number]) => {
@@ -327,7 +358,7 @@ export function GameHud({
 
           {/* Medallón central de dados (ancho/alto reservados para evitar CLS) */}
           <div className="flex justify-center">
-            <div className="hud-medallion min-h-[44px] min-w-[54px]">
+            <div className="hud-medallion min-h-[44px] min-w-[78px]">
               {isRollingDice ? (
                 <>
                   <div className="hud-dice tabular-nums">
@@ -380,7 +411,7 @@ export function GameHud({
               onClick={toggleMobilePlayers}
               aria-expanded={showMobilePlayers}
               aria-label="Puntaje de jugadores"
-              className={`hud-btn hud-landscape-show inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs sm:hidden ${
+              className={`hud-btn hud-landscape-show hidden min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs ${
                 showMobilePlayers ? "hud-btn-active-amber" : ""
               }`}
             >
@@ -472,6 +503,84 @@ export function GameHud({
           </span>
         </div>
       )}
+
+      {/* COMPACT BANK STOCK PILL (desktop / tablet, no landscape phone clutter) */}
+      {(() => {
+        const bank = getBankRemaining(game);
+        return (
+          <div
+            aria-label="Stock del banco"
+            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[82px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
+          >
+            {RESOURCE_LIST.map((r) => (
+              <span
+                key={r}
+                title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
+                className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
+              >
+                <img
+                  src={`/ui/icons/${r}.webp`}
+                  alt={RESOURCE_META[r].label}
+                  className="h-3.5 w-3.5 object-contain"
+                />
+                {bank[r]}
+              </span>
+            ))}
+            <span
+              title={`Mazo de desarrollo: ${game.devDeck.length}`}
+              className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
+            >
+              <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
+              {game.devDeck.length}
+            </span>
+          </div>
+        );
+      })()}
+
+      {/* COMPACT 4-PLAYER STRIP (mobile portrait — always visible at a glance) */}
+      <div
+        aria-label="Resumen de jugadores"
+        className="hud-landscape-hide fixed top-[calc(env(safe-area-inset-top)+3.35rem)] right-[max(0.5rem,env(safe-area-inset-right))] left-[max(0.5rem,env(safe-area-inset-left))] z-15 grid grid-cols-4 gap-1 sm:hidden"
+      >
+        {game.players.map((p) => {
+          const meta = PLAYER_COLORS[p.id];
+          const isTurn = p.id === game.currentPlayer;
+          const hasRoad = game.longestRoadOwner === p.id;
+          const hasArmy = game.largestArmyOwner === p.id;
+          return (
+            <div
+              key={p.id}
+              className={`hud-panel flex flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left ${
+                isTurn ? "ring-1 ring-hud-amber" : "opacity-90"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: meta.hex }}
+                  />
+                  {hasRoad && <IconRoad className="h-2.5 w-2.5 shrink-0 text-hud-road" />}
+                  {hasArmy && <IconSwords className="h-2.5 w-2.5 shrink-0 text-hud-sky" />}
+                </span>
+                <span className="font-num text-[11px] font-extrabold text-hud-cream">
+                  {p.victoryPoints} PV
+                </span>
+              </div>
+              <div className="font-num flex items-center justify-between text-[10px] font-semibold text-hud-muted">
+                <span className="inline-flex items-center gap-0.5">
+                  <IconCards className="h-2.5 w-2.5 text-hud-brass" />
+                  {totalCards(p.resources)}
+                </span>
+                <span className="inline-flex items-center gap-0.5">
+                  <IconScroll className="h-2.5 w-2.5 text-hud-brass" />
+                  {p.devCards.length}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
@@ -568,11 +677,41 @@ export function GameHud({
         <div
           role="status"
           aria-live="polite"
-          className="hud-panel fixed top-16 left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream min-[900px]:top-24"
+          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[118px]"
         >
           {toast}
         </div>
       )}
+
+      {showLog && (
+        <EventLogPopover
+          game={game}
+          entries={eventLog}
+          onClose={() => setShowLog(false)}
+        />
+      )}
+
+      {/* EVENT LOG & BANK BUTTON (bottom-left above the cards dock) */}
+      <button
+        type="button"
+        data-hud-trigger="true"
+        onClick={() => {
+          setShowLog((v) => !v);
+          setShowTrade(false);
+          setShowBuildMenu(false);
+          setShowDevMenu(false);
+          setShowCosts(false);
+          setShowSettings(false);
+        }}
+        aria-expanded={showLog}
+        aria-label="Registro de jugadas y banco"
+        title="Jugadas y banco"
+        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+11rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
+          showLog ? "hud-btn-active-amber" : ""
+        }`}
+      >
+        <IconLog className="h-4.5 w-4.5" />
+      </button>
 
       {/* MOBILE / LANDSCAPE CAMERA RESET BUTTON (equivalente a tecla R) */}
       <button
@@ -580,18 +719,18 @@ export function GameHud({
         onClick={onResetCamera}
         aria-label="Acomodar cámara"
         title="Acomodar cámara (R)"
-        className="hud-btn hud-landscape-show fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
+        className="hud-btn hud-landscape-show hud-cam-btn fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+11rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
       >
         <IconCameraReset className="h-4.5 w-4.5 text-hud-gold" />
       </button>
 
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
-      <div className="pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-20 flex flex-wrap items-end justify-between gap-2 sm:right-3 sm:bottom-3 sm:left-3">
+      <div className="hud-dock pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-20 flex flex-col items-start justify-end gap-2 sm:right-3 sm:bottom-3 sm:left-3 sm:flex-row sm:items-end sm:justify-between">
         {/* Illustrated fanned resource cards */}
         <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
             const meta = RESOURCE_META[r];
-            const count = active.resources[r];
+            const count = displayedHandPlayer.resources[r];
             const gain = cardGains?.gains[r] ?? 0;
             const tilt = (idx - 2) * 1.5;
             return (
@@ -621,7 +760,7 @@ export function GameHud({
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
-                  <span className="font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/92 px-1.5 py-0.5 text-xs font-extrabold leading-none text-hud-cream shadow">
+                  <span className="hud-landscape-badge font-num absolute right-1 bottom-1 rounded-md border border-hud-brass bg-hud-card/95 px-2 py-0.5 text-[15px] font-extrabold leading-none text-hud-cream shadow sm:text-base">
                     ×{count}
                   </span>
                 </div>
@@ -632,7 +771,7 @@ export function GameHud({
 
         {/* Carved wood action buttons + crimson wax seal */}
         <div
-          className="pointer-events-auto relative flex items-end gap-2"
+          className="hud-dock-actions pointer-events-auto relative flex min-h-[72px] w-full items-end justify-end gap-2 sm:min-h-0 sm:w-auto"
           data-hud-trigger="true"
         >
           {isBotTurn && game.phase !== "finished" ? (
@@ -687,7 +826,7 @@ export function GameHud({
                   {showBuildMenu && (
                     <div
                       data-hud-popover="true"
-                      className="hud-panel hud-corners absolute right-20 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5"
+                      className="hud-panel hud-corners absolute left-0 bottom-20 z-30 flex flex-col gap-1.5 rounded-2xl p-2.5"
                     >
                       <button
                         type="button"

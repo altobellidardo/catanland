@@ -30,7 +30,7 @@ export function DevCardsPopover({
       data-hud-popover="true"
       role="region"
       aria-label="Cartas de desarrollo"
-      className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-30 max-h-[calc(100dvh-8.5rem)] w-[min(22rem,calc(100vw-1.5rem))] text-xs"
+      className="hud-panel hud-scroll hud-landscape-popover fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+11rem)] z-30 max-h-[calc(100dvh-14rem)] w-[min(22rem,calc(100vw-1.5rem))] text-xs sm:bottom-28 sm:max-h-[calc(100dvh-8.5rem)]"
     >
       <div className="hud-scroll-body flex flex-col gap-3">
         <div className="flex items-center justify-between">

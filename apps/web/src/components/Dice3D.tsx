@@ -170,6 +170,7 @@ function SingleDie({
       const remaining = 1 - ease;
       const bounce = Math.abs(Math.sin(p * Math.PI * 3.0)) * remaining * 1.8;
 
+      ref.current.castShadow = false;
       ref.current.position.set(
         basePos[0] + Math.sin(p * Math.PI * 2 + phase) * remaining * 0.45,
         basePos[1] + bounce,
@@ -183,6 +184,7 @@ function SingleDie({
       return;
     }
 
+    ref.current.castShadow = true;
     ref.current.position.set(basePos[0], basePos[1], basePos[2]);
     ref.current.rotation.set(tx, ty, tz);
 
