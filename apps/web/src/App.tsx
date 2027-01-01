@@ -33,7 +33,7 @@ import {
   formatGameEvents,
   type LogEntry,
 } from "./components/hud/EventLogPopover";
-import type { PendingTradeOffer } from "./components/hud/GameModals";
+import type { OpenTradeState } from "./components/hud/GameModals";
 import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type {
@@ -167,8 +167,7 @@ export function App() {
     hexId: string;
     victims: PlayerId[];
   } | null>(null);
-  const [pendingTradeOffer, setPendingTradeOffer] =
-    useState<PendingTradeOffer | null>(null);
+  const [openTrade, setOpenTrade] = useState<OpenTradeState | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -402,43 +401,41 @@ export function App() {
     [botPlayers, game, muted, showBanner],
   );
 
-  const handleProposeTrade = useCallback(
+  const handleProposeOpenTrade = useCallback(
     (
-      partner: PlayerId,
       give: Partial<Record<Resource, number>>,
       receive: Partial<Record<Resource, number>>,
     ) => {
-      if (botPlayers.has(partner)) {
-        const verdict = evaluateBotTrade(
-          game,
-          partner,
-          game.currentPlayer,
-          give,
-          receive,
-        );
-        if (verdict.accept) {
-          handleCommand({
-            type: "PLAYER_TRADE",
-            player: game.currentPlayer,
-            partner,
-            give,
-            receive,
-          });
-          setToast(`${PLAYER_COLORS[partner].name} aceptó tu oferta`);
-        } else {
-          if (!muted) sfx.error();
-          setToast(`${PLAYER_COLORS[partner].name} rechazó: ${verdict.reason}`);
-        }
-        return;
-      }
-      setPendingTradeOffer({
+      const responses = game.players
+        .filter((p) => p.id !== game.currentPlayer)
+        .map((p) => {
+          if (botPlayers.has(p.id)) {
+            const verdict = evaluateBotTrade(
+              game,
+              p.id,
+              game.currentPlayer,
+              give,
+              receive,
+            );
+            return {
+              playerId: p.id,
+              status: verdict.accept
+                ? ("accepted" as const)
+                : ("rejected" as const),
+              reason: verdict.reason,
+            };
+          }
+          return { playerId: p.id, status: "pending" as const };
+        });
+
+      setOpenTrade({
         from: game.currentPlayer,
-        to: partner,
         give,
         receive,
+        responses,
       });
     },
-    [botPlayers, game, handleCommand, muted],
+    [botPlayers, game],
   );
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
@@ -468,7 +465,7 @@ export function App() {
       setCaravanTrip(null);
       setEventLog([]);
       setPendingRobberSteal(null);
-      setPendingTradeOffer(null);
+      setOpenTrade(null);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -593,29 +590,52 @@ export function App() {
             });
           }}
           onCancelRobberVictim={() => setPendingRobberSteal(null)}
-          onProposeTrade={handleProposeTrade}
-          pendingTradeOffer={pendingTradeOffer}
-          onAcceptTradeOffer={() => {
-            if (!pendingTradeOffer) return;
-            const offer = pendingTradeOffer;
-            setPendingTradeOffer(null);
+          onProposeOpenTrade={handleProposeOpenTrade}
+          openTrade={openTrade}
+          onAcceptOpenTrade={(playerId) => {
+            setOpenTrade((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    responses: prev.responses.map((r) =>
+                      r.playerId === playerId
+                        ? { ...r, status: "accepted" }
+                        : r,
+                    ),
+                  }
+                : null,
+            );
+          }}
+          onRejectOpenTrade={(playerId) => {
+            setOpenTrade((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    responses: prev.responses.map((r) =>
+                      r.playerId === playerId
+                        ? { ...r, status: "rejected", reason: "Rechazó" }
+                        : r,
+                    ),
+                  }
+                : null,
+            );
+          }}
+          onConfirmOpenTrade={(partnerId) => {
+            if (!openTrade) return;
+            const trade = openTrade;
+            setOpenTrade(null);
             handleCommand({
               type: "PLAYER_TRADE",
-              player: offer.from,
-              partner: offer.to,
-              give: offer.give,
-              receive: offer.receive,
+              player: trade.from,
+              partner: partnerId,
+              give: trade.give,
+              receive: trade.receive,
             });
+            setToast(
+              `Intercambio cerrado con ${PLAYER_COLORS[partnerId].name}`,
+            );
           }}
-          onRejectTradeOffer={() => {
-            if (pendingTradeOffer) {
-              if (!muted) sfx.error();
-              setToast(
-                `${PLAYER_COLORS[pendingTradeOffer.to].name} rechazó la oferta`,
-              );
-            }
-            setPendingTradeOffer(null);
-          }}
+          onCloseOpenTrade={() => setOpenTrade(null)}
           debugActions={debugActions}
         />
       )}

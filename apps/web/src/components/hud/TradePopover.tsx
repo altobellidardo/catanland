@@ -1,12 +1,10 @@
 import { useState } from "react";
 import {
   getPlayerPortRatios,
-  totalCards,
   type GameCommand,
   type GameState,
   type Resource,
 } from "@catan/game-core";
-import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { IconClose, RESOURCE_LIST, RESOURCE_META } from "./hudConstants";
 
 const EMPTY_OFFER: Record<Resource, number> = {
@@ -112,30 +110,35 @@ function ResourceChipRow({
 
 export function TradePopover({
   game,
-  botPlayers,
   onCommand,
-  onProposeTrade,
+  onProposeOpenTrade,
+  initialGive,
+  initialReceive,
   onClose,
 }: {
   game: GameState;
-  botPlayers: ReadonlySet<PlayerId>;
   onCommand: (cmd: GameCommand) => void;
-  onProposeTrade: (
-    partner: PlayerId,
+  onProposeOpenTrade: (
     give: Partial<Record<Resource, number>>,
     receive: Partial<Record<Resource, number>>,
   ) => void;
+  initialGive?: Partial<Record<Resource, number>>;
+  initialReceive?: Partial<Record<Resource, number>>;
   onClose: () => void;
 }) {
-  const rivals = game.players.filter((p) => p.id !== game.currentPlayer);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
-  const [partnerId, setPartnerId] = useState<PlayerId>(rivals[0]?.id ?? 1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
-  const [giveOffer, setGiveOffer] =
-    useState<Record<Resource, number>>(EMPTY_OFFER);
-  const [receiveOffer, setReceiveOffer] =
-    useState<Record<Resource, number>>(EMPTY_OFFER);
+  const [giveOffer, setGiveOffer] = useState<Record<Resource, number>>(() => ({
+    ...EMPTY_OFFER,
+    ...initialGive,
+  }));
+  const [receiveOffer, setReceiveOffer] = useState<Record<Resource, number>>(
+    () => ({
+      ...EMPTY_OFFER,
+      ...initialReceive,
+    }),
+  );
 
   const active = game.players[game.currentPlayer];
   const portRatios = getPlayerPortRatios(game, game.currentPlayer);
@@ -151,8 +154,6 @@ export function TradePopover({
 
   const ownedPorts = RESOURCE_LIST.filter((r) => portRatios[r] < 4);
   const hasGeneric3 = RESOURCE_LIST.every((r) => portRatios[r] <= 3);
-  const targetPartner =
-    partnerId === game.currentPlayer ? (rivals[0]?.id ?? 1) : partnerId;
 
   return (
     <div
@@ -199,22 +200,9 @@ export function TradePopover({
 
         {tradeTab === "player" ? (
           <>
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-hud-warm">Proponer a:</span>
-              <select
-                value={targetPartner}
-                onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {rivals.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {PLAYER_COLORS[p.id].name}
-                    {botPlayers.has(p.id) ? " (BOT)" : ""} ·{" "}
-                    {totalCards(p.resources)} cartas
-                  </option>
-                ))}
-              </select>
-            </label>
+            <p className="text-[11px] text-hud-muted">
+              Oferta abierta a la mesa: todos pueden aceptar, rechazar o contraofertar.
+            </p>
 
             <ResourceChipRow
               label="Ofrecés"
@@ -259,12 +247,12 @@ export function TradePopover({
                   if (giveOffer[r] > 0) give[r] = giveOffer[r];
                   if (receiveOffer[r] > 0) receive[r] = receiveOffer[r];
                 }
-                onProposeTrade(targetPartner, give, receive);
+                onProposeOpenTrade(give, receive);
                 onClose();
               }}
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
-              Proponer oferta ({totalGiveOffer} × {totalReceiveOffer})
+              Proponer a la mesa ({totalGiveOffer} × {totalReceiveOffer})
             </button>
           </>
         ) : (

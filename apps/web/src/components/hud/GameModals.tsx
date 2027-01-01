@@ -283,26 +283,39 @@ export function RobberVictimModal({
   );
 }
 
-export interface PendingTradeOffer {
-  from: PlayerId;
-  to: PlayerId;
-  give: Partial<Record<Resource, number>>;
-  receive: Partial<Record<Resource, number>>;
+export interface RivalTradeResponse {
+  playerId: PlayerId;
+  status: "pending" | "accepted" | "rejected";
+  reason?: string;
 }
 
-export function TradeOfferModal({
-  offer,
+export interface OpenTradeState {
+  from: PlayerId;
+  give: Partial<Record<Resource, number>>;
+  receive: Partial<Record<Resource, number>>;
+  responses: RivalTradeResponse[];
+}
+
+export function OpenTradeModal({
+  trade,
+  botPlayers,
   onAccept,
   onReject,
+  onCounter,
+  onConfirmDeal,
+  onCancel,
 }: {
-  offer: PendingTradeOffer;
-  onAccept: () => void;
-  onReject: () => void;
+  trade: OpenTradeState;
+  botPlayers: ReadonlySet<PlayerId>;
+  onAccept: (playerId: PlayerId) => void;
+  onReject: (playerId: PlayerId) => void;
+  onCounter: (playerId: PlayerId) => void;
+  onConfirmDeal: (partnerId: PlayerId) => void;
+  onCancel: () => void;
 }) {
   const modalRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(modalRef, true);
-  const fromMeta = PLAYER_COLORS[offer.from];
-  const toMeta = PLAYER_COLORS[offer.to];
+  const fromMeta = PLAYER_COLORS[trade.from];
 
   const renderHand = (hand: Partial<Record<Resource, number>>) => (
     <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -326,43 +339,116 @@ export function TradeOfferModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="trade-offer-title"
+      aria-labelledby="open-trade-title"
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-xs"
     >
       <div
         ref={modalRef}
-        className="hud-panel hud-scroll w-[min(22rem,calc(100vw-1.5rem))] text-center"
+        className="hud-panel hud-scroll max-h-[calc(100dvh-2rem)] w-[min(23rem,calc(100vw-1.5rem))] text-center"
       >
         <div className="hud-scroll-body flex flex-col gap-3">
           <span
-            id="trade-offer-title"
+            id="open-trade-title"
             className="font-display text-base font-bold text-hud-gold uppercase"
           >
-            Oferta para {toMeta.name}
+            Propuesta de {fromMeta.name}
           </span>
-          <p className="text-xs text-hud-warm">
-            <strong style={{ color: fromMeta.hex }}>{fromMeta.name}</strong> te
-            ofrece:
-          </p>
-          {renderHand(offer.give)}
-          <p className="text-xs text-hud-warm">A cambio de:</p>
-          {renderHand(offer.receive)}
-          <div className="mt-1 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={onReject}
-              className="hud-btn cursor-pointer py-2 text-xs"
-            >
-              Rechazar
-            </button>
-            <button
-              type="button"
-              onClick={onAccept}
-              className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
-            >
-              Aceptar
-            </button>
+
+          <div className="flex flex-col gap-1.5 rounded-lg border border-hud-oak-border/50 bg-hud-deep/65 p-2.5">
+            <span className="text-[11px] font-semibold text-hud-muted">
+              Ofrece:
+            </span>
+            {renderHand(trade.give)}
+            <span className="mt-1 text-[11px] font-semibold text-hud-muted">
+              Pide:
+            </span>
+            {renderHand(trade.receive)}
           </div>
+
+          <div className="flex flex-col gap-2 text-left">
+            {trade.responses.map((resp) => {
+              const meta = PLAYER_COLORS[resp.playerId];
+              const isBot = botPlayers.has(resp.playerId);
+              return (
+                <div
+                  key={resp.playerId}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-hud-oak-border/55 bg-hud-deep/75 px-2.5 py-2 text-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: meta.hex }}
+                    />
+                    <div className="flex min-w-0 flex-col leading-tight">
+                      <span className="truncate font-bold text-hud-ivory">
+                        {meta.name}
+                        {isBot ? " · BOT" : ""}
+                      </span>
+                      {resp.status === "rejected" && (
+                        <span className="text-[10px] text-hud-muted">
+                          Rechazó{resp.reason ? ` (${resp.reason})` : ""}
+                        </span>
+                      )}
+                      {resp.status === "accepted" && (
+                        <span className="text-[10px] font-semibold text-hud-amber">
+                          ¡Aceptó la oferta!
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    {resp.status === "accepted" ? (
+                      <button
+                        type="button"
+                        onClick={() => onConfirmDeal(resp.playerId)}
+                        className="hud-btn hud-btn-active-amber cursor-pointer px-2.5 py-1 text-[11px]"
+                      >
+                        Cerrar trato
+                      </button>
+                    ) : resp.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onAccept(resp.playerId)}
+                          className="hud-btn hud-btn-active-leaf cursor-pointer px-2 py-1 text-[10px]"
+                          title="Aceptar"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onCounter(resp.playerId)}
+                          className="hud-btn hud-btn-active-teal cursor-pointer px-2 py-1 text-[10px]"
+                          title="Contraofertar"
+                        >
+                          ⇄
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onReject(resp.playerId)}
+                          className="hud-btn cursor-pointer px-2 py-1 text-[10px]"
+                          title="Rechazar"
+                        >
+                          ✕
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-hud-muted/70">✕</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            className="hud-btn cursor-pointer py-1.5 text-xs opacity-90"
+          >
+            Cerrar propuesta
+          </button>
         </div>
       </div>
     </div>

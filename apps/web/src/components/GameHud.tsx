@@ -20,10 +20,10 @@ import {
 } from "./hud/EventLogPopover";
 import {
   DiscardModal,
+  OpenTradeModal,
   RobberVictimModal,
-  TradeOfferModal,
   VictoryModal,
-  type PendingTradeOffer,
+  type OpenTradeState,
 } from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
@@ -79,14 +79,15 @@ export interface GameHudProps {
   pendingRobberSteal: { hexId: string; victims: PlayerId[] } | null;
   onPickRobberVictim: (victim: PlayerId) => void;
   onCancelRobberVictim: () => void;
-  onProposeTrade: (
-    partner: PlayerId,
+  onProposeOpenTrade: (
     give: Partial<Record<Resource, number>>,
     receive: Partial<Record<Resource, number>>,
   ) => void;
-  pendingTradeOffer: PendingTradeOffer | null;
-  onAcceptTradeOffer: () => void;
-  onRejectTradeOffer: () => void;
+  openTrade: OpenTradeState | null;
+  onAcceptOpenTrade: (playerId: PlayerId) => void;
+  onRejectOpenTrade: (playerId: PlayerId) => void;
+  onConfirmOpenTrade: (partnerId: PlayerId) => void;
+  onCloseOpenTrade: () => void;
   debugActions: DebugActions;
 }
 
@@ -121,12 +122,18 @@ export function GameHud({
   pendingRobberSteal,
   onPickRobberVictim,
   onCancelRobberVictim,
-  onProposeTrade,
-  pendingTradeOffer,
-  onAcceptTradeOffer,
-  onRejectTradeOffer,
+  onProposeOpenTrade,
+  openTrade,
+  onAcceptOpenTrade,
+  onRejectOpenTrade,
+  onConfirmOpenTrade,
+  onCloseOpenTrade,
   debugActions,
 }: GameHudProps) {
+  const [counterDraft, setCounterDraft] = useState<{
+    give: Partial<Record<Resource, number>>;
+    receive: Partial<Record<Resource, number>>;
+  } | null>(null);
   const [showCosts, setShowCosts] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMobilePlayers, setShowMobilePlayers] = useState(false);
@@ -673,10 +680,17 @@ export function GameHud({
       {showTrade && game.phase === "main" && (
         <TradePopover
           game={game}
-          botPlayers={botPlayers}
           onCommand={onCommand}
-          onProposeTrade={onProposeTrade}
-          onClose={() => setShowTrade(false)}
+          onProposeOpenTrade={(give, receive) => {
+            setCounterDraft(null);
+            onProposeOpenTrade(give, receive);
+          }}
+          initialGive={counterDraft?.give}
+          initialReceive={counterDraft?.receive}
+          onClose={() => {
+            setCounterDraft(null);
+            setShowTrade(false);
+          }}
         />
       )}
 
@@ -700,11 +714,23 @@ export function GameHud({
         />
       )}
 
-      {pendingTradeOffer && (
-        <TradeOfferModal
-          offer={pendingTradeOffer}
-          onAccept={onAcceptTradeOffer}
-          onReject={onRejectTradeOffer}
+      {openTrade && (
+        <OpenTradeModal
+          trade={openTrade}
+          botPlayers={botPlayers}
+          onAccept={onAcceptOpenTrade}
+          onReject={onRejectOpenTrade}
+          onCounter={() => {
+            // Flip the offer so the counter-offer starts from the rival's perspective
+            setCounterDraft({
+              give: openTrade.receive,
+              receive: openTrade.give,
+            });
+            onCloseOpenTrade();
+            setShowTrade(true);
+          }}
+          onConfirmDeal={onConfirmOpenTrade}
+          onCancel={onCloseOpenTrade}
         />
       )}
 
