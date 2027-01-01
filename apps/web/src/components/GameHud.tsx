@@ -358,7 +358,7 @@ export function GameHud({
 
           {/* Medallón central de dados (ancho/alto reservados para evitar CLS) */}
           <div className="flex justify-center">
-            <div className="hud-medallion min-h-[44px] min-w-[54px]">
+            <div className="hud-medallion min-h-[44px] min-w-[78px]">
               {isRollingDice ? (
                 <>
                   <div className="hud-dice tabular-nums">
@@ -725,7 +725,7 @@ export function GameHud({
       </button>
 
       {/* BOTTOM DOCK: TABLETOP RESOURCE CARDS + CARVED ACTIONS */}
-      <div className="pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-20 flex flex-wrap items-end justify-between gap-2 sm:right-3 sm:bottom-3 sm:left-3">
+      <div className="hud-dock pointer-events-none fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-20 flex flex-col items-start justify-end gap-2 sm:right-3 sm:bottom-3 sm:left-3 sm:flex-row sm:items-end sm:justify-between">
         {/* Illustrated fanned resource cards */}
         <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5">
           {RESOURCE_LIST.map((r, idx) => {
@@ -771,7 +771,7 @@ export function GameHud({
 
         {/* Carved wood action buttons + crimson wax seal */}
         <div
-          className="pointer-events-auto relative flex items-end gap-2"
+          className="hud-dock-actions pointer-events-auto relative flex min-h-[72px] w-full items-end justify-end gap-2 sm:min-h-0 sm:w-auto"
           data-hud-trigger="true"
         >
           {isBotTurn && game.phase !== "finished" ? (

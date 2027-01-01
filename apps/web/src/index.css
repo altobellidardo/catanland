@@ -653,6 +653,17 @@
   .hud-cam-btn {
     bottom: calc(env(safe-area-inset-bottom) + 4.75rem) !important;
   }
+
+  .hud-dock {
+    flex-direction: row !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+  }
+
+  .hud-dock-actions {
+    width: auto !important;
+    min-height: 0 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
