@@ -12,6 +12,11 @@ import type { LightingPreset } from "./Ocean";
 import { CostsPopover } from "./hud/CostsPopover";
 import { DebugPopover } from "./hud/DebugPopover";
 import { DevCardsPopover } from "./hud/DevCardsPopover";
+import {
+  EventLogPopover,
+  getBankRemaining,
+  type LogEntry,
+} from "./hud/EventLogPopover";
 import { DiscardModal, VictoryModal } from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
@@ -22,6 +27,7 @@ import {
   IconCards,
   IconCrown,
   IconGear,
+  IconLog,
   IconRoad,
   IconScroll,
   IconSwords,
@@ -62,6 +68,7 @@ export interface GameHudProps {
   banner: BannerEvent | null;
   cardGains: CardGainPulse | null;
   devReveal: { id: number; card: DevCardKind } | null;
+  eventLog: LogEntry[];
   debugActions: DebugActions;
 }
 
@@ -92,11 +99,13 @@ export function GameHud({
   banner,
   cardGains,
   devReveal,
+  eventLog,
   debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMobilePlayers, setShowMobilePlayers] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showFps, setShowFps] = useState(false);
   const [isRollingDice, setIsRollingDice] = useState(false);
@@ -144,6 +153,7 @@ export function GameHud({
         showCosts ||
         showSettings ||
         showMobilePlayers ||
+        showLog ||
         showTrade ||
         showBuildMenu ||
         showDevMenu ||
@@ -152,6 +162,7 @@ export function GameHud({
         setShowCosts(false);
         setShowSettings(false);
         setShowMobilePlayers(false);
+        setShowLog(false);
         setShowTrade(false);
         setShowBuildMenu(false);
         setShowDevMenu(false);
@@ -171,6 +182,7 @@ export function GameHud({
       if (showCosts) setShowCosts(false);
       if (showSettings) setShowSettings(false);
       if (showMobilePlayers) setShowMobilePlayers(false);
+      if (showLog) setShowLog(false);
       if (showTrade) setShowTrade(false);
       if (showBuildMenu) setShowBuildMenu(false);
       if (showDevMenu) setShowDevMenu(false);
@@ -186,6 +198,7 @@ export function GameHud({
     showCosts,
     showSettings,
     showMobilePlayers,
+    showLog,
     showTrade,
     showBuildMenu,
     showDevMenu,
@@ -473,6 +486,81 @@ export function GameHud({
         </div>
       )}
 
+      {/* COMPACT BANK STOCK PILL (desktop / tablet, no landscape phone clutter) */}
+      {(() => {
+        const bank = getBankRemaining(game);
+        return (
+          <div
+            aria-label="Stock del banco"
+            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[82px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
+          >
+            {RESOURCE_LIST.map((r) => (
+              <span
+                key={r}
+                title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
+                className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
+              >
+                <img
+                  src={`/ui/icons/${r}.webp`}
+                  alt={RESOURCE_META[r].label}
+                  className="h-3.5 w-3.5 object-contain"
+                />
+                {bank[r]}
+              </span>
+            ))}
+            <span
+              title={`Mazo de desarrollo: ${game.devDeck.length}`}
+              className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
+            >
+              <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
+              {game.devDeck.length}
+            </span>
+          </div>
+        );
+      })()}
+
+      {/* COMPACT 4-PLAYER STRIP (mobile portrait — always visible at a glance) */}
+      <div
+        aria-label="Resumen de jugadores"
+        data-hud-trigger="true"
+        className="hud-landscape-hide fixed top-[calc(env(safe-area-inset-top)+3.35rem)] right-[max(0.5rem,env(safe-area-inset-right))] left-[max(0.5rem,env(safe-area-inset-left))] z-15 grid grid-cols-4 gap-1 sm:hidden"
+      >
+        {game.players.map((p) => {
+          const meta = PLAYER_COLORS[p.id];
+          const isTurn = p.id === game.currentPlayer;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={toggleMobilePlayers}
+              className={`hud-panel flex cursor-pointer flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left transition-transform active:scale-95 ${
+                isTurn ? "ring-1 ring-hud-amber" : "opacity-90"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: meta.hex }}
+                />
+                <span className="font-num text-[11px] font-extrabold text-hud-cream">
+                  {p.victoryPoints} PV
+                </span>
+              </div>
+              <div className="font-num flex items-center justify-between text-[10px] font-semibold text-hud-muted">
+                <span className="inline-flex items-center gap-0.5">
+                  <IconCards className="h-2.5 w-2.5 text-hud-brass" />
+                  {totalCards(p.resources)}
+                </span>
+                <span className="inline-flex items-center gap-0.5">
+                  <IconScroll className="h-2.5 w-2.5 text-hud-brass" />
+                  {p.devCards.length}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
         aria-label="Puntaje de jugadores"
@@ -573,6 +661,36 @@ export function GameHud({
           {toast}
         </div>
       )}
+
+      {showLog && (
+        <EventLogPopover
+          game={game}
+          entries={eventLog}
+          onClose={() => setShowLog(false)}
+        />
+      )}
+
+      {/* EVENT LOG & BANK BUTTON (bottom-left above resource cards) */}
+      <button
+        type="button"
+        data-hud-trigger="true"
+        onClick={() => {
+          setShowLog((v) => !v);
+          setShowTrade(false);
+          setShowBuildMenu(false);
+          setShowDevMenu(false);
+          setShowCosts(false);
+          setShowSettings(false);
+        }}
+        aria-expanded={showLog}
+        aria-label="Registro de jugadas y banco"
+        title="Jugadas y banco"
+        className={`hud-btn fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
+          showLog ? "hud-btn-active-amber" : ""
+        }`}
+      >
+        <IconLog className="h-4.5 w-4.5" />
+      </button>
 
       {/* MOBILE / LANDSCAPE CAMERA RESET BUTTON (equivalente a tecla R) */}
       <button

@@ -27,6 +27,10 @@ import {
 } from "@catan/shared";
 import { type LightingPreset } from "./components/Ocean";
 import { GameHud, type BuildMode } from "./components/GameHud";
+import {
+  formatGameEvents,
+  type LogEntry,
+} from "./components/hud/EventLogPopover";
 import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type {
@@ -155,6 +159,7 @@ export function App() {
     id: number;
     card: DevCardKind;
   } | null>(null);
+  const [eventLog, setEventLog] = useState<LogEntry[]>([]);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -365,6 +370,11 @@ export function App() {
           setCardGains({ id: fxSeq.current++, gains: activeGains });
         }
 
+        const newLog = formatGameEvents(res.events, () => fxSeq.current++);
+        if (newLog.length > 0) {
+          setEventLog((prevLog) => [...newLog.reverse(), ...prevLog].slice(0, 24));
+        }
+
         return res.state;
       });
     },
@@ -396,6 +406,7 @@ export function App() {
       setCollectBursts([]);
       setBuildFxList([]);
       setCaravanTrip(null);
+      setEventLog([]);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -506,6 +517,7 @@ export function App() {
           banner={banner}
           cardGains={cardGains}
           devReveal={devReveal}
+          eventLog={eventLog}
           debugActions={debugActions}
         />
       )}
