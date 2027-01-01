@@ -393,7 +393,7 @@ export function GameHud({
               onClick={toggleMobilePlayers}
               aria-expanded={showMobilePlayers}
               aria-label="Puntaje de jugadores"
-              className={`hud-btn hud-landscape-show inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs sm:hidden ${
+              className={`hud-btn hud-landscape-show hidden min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1 text-xs ${
                 showMobilePlayers ? "hud-btn-active-amber" : ""
               }`}
             >
@@ -522,26 +522,29 @@ export function GameHud({
       {/* COMPACT 4-PLAYER STRIP (mobile portrait — always visible at a glance) */}
       <div
         aria-label="Resumen de jugadores"
-        data-hud-trigger="true"
         className="hud-landscape-hide fixed top-[calc(env(safe-area-inset-top)+3.35rem)] right-[max(0.5rem,env(safe-area-inset-right))] left-[max(0.5rem,env(safe-area-inset-left))] z-15 grid grid-cols-4 gap-1 sm:hidden"
       >
         {game.players.map((p) => {
           const meta = PLAYER_COLORS[p.id];
           const isTurn = p.id === game.currentPlayer;
+          const hasRoad = game.longestRoadOwner === p.id;
+          const hasArmy = game.largestArmyOwner === p.id;
           return (
-            <button
+            <div
               key={p.id}
-              type="button"
-              onClick={toggleMobilePlayers}
-              className={`hud-panel flex cursor-pointer flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left transition-transform active:scale-95 ${
+              className={`hud-panel flex flex-col gap-0.5 rounded-lg px-1.5 py-1 text-left ${
                 isTurn ? "ring-1 ring-hud-amber" : "opacity-90"
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: meta.hex }}
-                />
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: meta.hex }}
+                  />
+                  {hasRoad && <IconRoad className="h-2.5 w-2.5 shrink-0 text-hud-road" />}
+                  {hasArmy && <IconSwords className="h-2.5 w-2.5 shrink-0 text-hud-sky" />}
+                </span>
                 <span className="font-num text-[11px] font-extrabold text-hud-cream">
                   {p.victoryPoints} PV
                 </span>
@@ -556,7 +559,7 @@ export function GameHud({
                   {p.devCards.length}
                 </span>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -670,7 +673,7 @@ export function GameHud({
         />
       )}
 
-      {/* EVENT LOG & BANK BUTTON (bottom-left above resource cards) */}
+      {/* EVENT LOG & BANK BUTTON (bottom-left above the cards dock) */}
       <button
         type="button"
         data-hud-trigger="true"
@@ -685,7 +688,7 @@ export function GameHud({
         aria-expanded={showLog}
         aria-label="Registro de jugadas y banco"
         title="Jugadas y banco"
-        className={`hud-btn fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
+        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+11rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
           showLog ? "hud-btn-active-amber" : ""
         }`}
       >
@@ -698,7 +701,7 @@ export function GameHud({
         onClick={onResetCamera}
         aria-label="Acomodar cámara"
         title="Acomodar cámara (R)"
-        className="hud-btn hud-landscape-show fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
+        className="hud-btn hud-landscape-show hud-cam-btn fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+11rem)] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-90 sm:hidden"
       >
         <IconCameraReset className="h-4.5 w-4.5 text-hud-gold" />
       </button>

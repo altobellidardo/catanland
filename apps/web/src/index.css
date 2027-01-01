@@ -637,6 +637,11 @@
     max-width: none !important;
     gap: 0.5rem !important;
   }
+
+  .hud-log-btn,
+  .hud-cam-btn {
+    bottom: calc(env(safe-area-inset-bottom) + 4.75rem) !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
