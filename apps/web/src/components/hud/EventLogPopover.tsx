@@ -68,6 +68,13 @@ export function formatGameEvents(
           color: PLAYER_COLORS[ev.player].hex,
         });
         break;
+      case "RESOURCE_STOLEN":
+        out.push({
+          id: nextId(),
+          text: `${PLAYER_COLORS[ev.player].name} robó 1 carta a ${PLAYER_COLORS[ev.victim].name}`,
+          color: PLAYER_COLORS[ev.player].hex,
+        });
+        break;
       case "RESOURCES_DISCARDED":
         out.push({
           id: nextId(),

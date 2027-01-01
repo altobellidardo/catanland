@@ -12,6 +12,7 @@ import {
   createGameState,
   createRandomBoard,
   dispatch,
+  getRobberVictims,
   type DevCardKind,
   type GameCommand,
   type GameState,
@@ -160,6 +161,10 @@ export function App() {
     card: DevCardKind;
   } | null>(null);
   const [eventLog, setEventLog] = useState<LogEntry[]>([]);
+  const [pendingRobberSteal, setPendingRobberSteal] = useState<{
+    hexId: string;
+    victims: PlayerId[];
+  } | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -212,6 +217,18 @@ export function App() {
 
   const handleCommand = useCallback(
     (cmd: GameCommand) => {
+      if (
+        cmd.type === "MOVE_ROBBER" &&
+        cmd.victim === undefined &&
+        !botPlayers.has(cmd.player)
+      ) {
+        const victims = getRobberVictims(game, cmd.hexId, cmd.player);
+        if (victims.length > 1) {
+          setPendingRobberSteal({ hexId: cmd.hexId, victims });
+          return;
+        }
+      }
+
       setGame((prev) => {
         const res = dispatch(prev, cmd);
         const rej = res.events.find((e) => e.type === "COMMAND_REJECTED");
@@ -378,7 +395,7 @@ export function App() {
         return res.state;
       });
     },
-    [botPlayers, muted, showBanner],
+    [botPlayers, game, muted, showBanner],
   );
 
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
@@ -407,6 +424,7 @@ export function App() {
       setBuildFxList([]);
       setCaravanTrip(null);
       setEventLog([]);
+      setPendingRobberSteal(null);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -518,6 +536,19 @@ export function App() {
           cardGains={cardGains}
           devReveal={devReveal}
           eventLog={eventLog}
+          pendingRobberSteal={pendingRobberSteal}
+          onPickRobberVictim={(victim) => {
+            if (!pendingRobberSteal) return;
+            const hexId = pendingRobberSteal.hexId;
+            setPendingRobberSteal(null);
+            handleCommand({
+              type: "MOVE_ROBBER",
+              player: game.currentPlayer,
+              hexId,
+              victim,
+            });
+          }}
+          onCancelRobberVictim={() => setPendingRobberSteal(null)}
           debugActions={debugActions}
         />
       )}
