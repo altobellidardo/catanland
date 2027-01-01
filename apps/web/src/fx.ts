@@ -31,6 +31,7 @@ export interface CaravanTrip {
   id: number;
   from: [number, number];
   to: [number, number];
+  waypoints?: [number, number][];
 }
 
 export interface DebugActions {
