@@ -282,3 +282,89 @@ export function RobberVictimModal({
     </div>
   );
 }
+
+export interface PendingTradeOffer {
+  from: PlayerId;
+  to: PlayerId;
+  give: Partial<Record<Resource, number>>;
+  receive: Partial<Record<Resource, number>>;
+}
+
+export function TradeOfferModal({
+  offer,
+  onAccept,
+  onReject,
+}: {
+  offer: PendingTradeOffer;
+  onAccept: () => void;
+  onReject: () => void;
+}) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(modalRef, true);
+  const fromMeta = PLAYER_COLORS[offer.from];
+  const toMeta = PLAYER_COLORS[offer.to];
+
+  const renderHand = (hand: Partial<Record<Resource, number>>) => (
+    <div className="flex flex-wrap items-center justify-center gap-1.5">
+      {RESOURCE_LIST.filter((r) => (hand[r] ?? 0) > 0).map((r) => (
+        <span
+          key={r}
+          className="font-num inline-flex items-center gap-1 rounded-md border border-hud-brass/60 bg-hud-deep/80 px-2 py-1 text-xs font-extrabold text-hud-cream"
+        >
+          <img
+            src={`/ui/icons/${r}.webp`}
+            alt={RESOURCE_META[r].label}
+            className="h-4 w-4 object-contain"
+          />
+          ×{hand[r]}
+        </span>
+      ))}
+    </div>
+  );
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trade-offer-title"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-xs"
+    >
+      <div
+        ref={modalRef}
+        className="hud-panel hud-scroll w-[min(22rem,calc(100vw-1.5rem))] text-center"
+      >
+        <div className="hud-scroll-body flex flex-col gap-3">
+          <span
+            id="trade-offer-title"
+            className="font-display text-base font-bold text-hud-gold uppercase"
+          >
+            Oferta para {toMeta.name}
+          </span>
+          <p className="text-xs text-hud-warm">
+            <strong style={{ color: fromMeta.hex }}>{fromMeta.name}</strong> te
+            ofrece:
+          </p>
+          {renderHand(offer.give)}
+          <p className="text-xs text-hud-warm">A cambio de:</p>
+          {renderHand(offer.receive)}
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onReject}
+              className="hud-btn cursor-pointer py-2 text-xs"
+            >
+              Rechazar
+            </button>
+            <button
+              type="button"
+              onClick={onAccept}
+              className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -17,17 +17,119 @@ const EMPTY_OFFER: Record<Resource, number> = {
   ore: 0,
 };
 
+function ResourceChipRow({
+  label,
+  total,
+  counts,
+  owned,
+  onAdd,
+  onSub,
+  onClear,
+}: {
+  label: string;
+  total: number;
+  counts: Record<Resource, number>;
+  owned?: Record<Resource, number>;
+  onAdd: (r: Resource) => void;
+  onSub: (r: Resource) => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between">
+        <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
+          {label} ({total})
+        </span>
+        {total > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="cursor-pointer text-[11px] text-hud-muted underline-offset-2 hover:text-hud-cream hover:underline"
+          >
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-5 gap-1.5">
+        {RESOURCE_LIST.map((r) => {
+          const qty = counts[r];
+          const max = owned ? owned[r] : 99;
+          const canAdd = qty < max;
+          return (
+            <div key={r} className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={!canAdd && qty === 0}
+                aria-label={`${label} ${RESOURCE_META[r].label}: ${qty}. Tocar para sumar`}
+                onClick={() => {
+                  if (canAdd) onAdd(r);
+                }}
+                className={`relative flex h-12 w-full cursor-pointer flex-col items-center justify-center rounded-lg border transition-transform active:scale-95 ${
+                  qty > 0
+                    ? "border-hud-amber bg-hud-amber/20 shadow-[0_0_8px_rgba(234,185,82,0.35)]"
+                    : canAdd
+                      ? "border-hud-oak-border/60 bg-hud-deep/75 hover:border-hud-brass/80"
+                      : "cursor-not-allowed border-hud-oak-border/35 bg-hud-deep/40 opacity-45"
+                }`}
+              >
+                <img
+                  src={`/ui/icons/${r}.webp`}
+                  alt={RESOURCE_META[r].label}
+                  className="h-6 w-6 object-contain"
+                />
+                {owned && (
+                  <span className="font-num text-[9px] leading-none text-hud-muted">
+                    {owned[r]}
+                  </span>
+                )}
+                {qty > 0 && (
+                  <span className="font-num absolute -top-1.5 -right-1.5 rounded-full border border-hud-amber bg-hud-card px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-cream shadow">
+                    {qty}
+                  </span>
+                )}
+              </button>
+
+              {qty > 0 ? (
+                <button
+                  type="button"
+                  aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
+                  onClick={() => onSub(r)}
+                  className="hud-btn h-5 w-full cursor-pointer text-[11px] leading-none"
+                >
+                  −
+                </button>
+              ) : (
+                <span className="h-5" aria-hidden="true" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function TradePopover({
   game,
+  botPlayers,
   onCommand,
+  onProposeTrade,
   onClose,
 }: {
   game: GameState;
+  botPlayers: ReadonlySet<PlayerId>;
   onCommand: (cmd: GameCommand) => void;
+  onProposeTrade: (
+    partner: PlayerId,
+    give: Partial<Record<Resource, number>>,
+    receive: Partial<Record<Resource, number>>,
+  ) => void;
   onClose: () => void;
 }) {
+  const rivals = game.players.filter((p) => p.id !== game.currentPlayer);
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
-  const [partnerId, setPartnerId] = useState<PlayerId>(1);
+  const [partnerId, setPartnerId] = useState<PlayerId>(rivals[0]?.id ?? 1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
   const [giveOffer, setGiveOffer] =
@@ -47,6 +149,11 @@ export function TradePopover({
     0,
   );
 
+  const ownedPorts = RESOURCE_LIST.filter((r) => portRatios[r] < 4);
+  const hasGeneric3 = RESOURCE_LIST.every((r) => portRatios[r] <= 3);
+  const targetPartner =
+    partnerId === game.currentPlayer ? (rivals[0]?.id ?? 1) : partnerId;
+
   return (
     <div
       data-hud-popover="true"
@@ -57,7 +164,7 @@ export function TradePopover({
       <div className="hud-scroll-body flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="font-display text-sm font-bold text-hud-gold uppercase">
-            Comercio activo
+            Comercio
           </span>
           <button
             type="button"
@@ -68,6 +175,7 @@ export function TradePopover({
             <IconClose />
           </button>
         </div>
+
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
@@ -92,173 +200,108 @@ export function TradePopover({
         {tradeTab === "player" ? (
           <>
             <label className="flex items-center justify-between gap-2">
-              <span>Con:</span>
+              <span className="text-hud-warm">Proponer a:</span>
               <select
-                value={partnerId}
-                onChange={(e) =>
-                  setPartnerId(Number(e.target.value) as PlayerId)
-                }
+                value={targetPartner}
+                onChange={(e) => setPartnerId(Number(e.target.value) as PlayerId)}
                 className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
               >
-                {game.players
-                  .filter((p) => p.id !== game.currentPlayer)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)}{" "}
-                      cartas)
-                    </option>
-                  ))}
+                {rivals.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {PLAYER_COLORS[p.id].name}
+                    {botPlayers.has(p.id) ? " (BOT)" : ""} ·{" "}
+                    {totalCards(p.resources)} cartas
+                  </option>
+                ))}
               </select>
             </label>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
-                Ofrecés ({totalGiveOffer})
-              </span>
-              {RESOURCE_LIST.map((r) => {
-                const owned = active.resources[r];
-                const qty = giveOffer[r];
-                return (
-                  <div
-                    key={`give-${r}`}
-                    className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
-                      <img
-                        src={`/ui/icons/${r}.webp`}
-                        alt={RESOURCE_META[r].label}
-                        className="h-4 w-4 object-contain"
-                      />
-                      {RESOURCE_META[r].label}
-                      <span className="font-num text-[11px] text-hud-muted">
-                        ({owned})
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={qty <= 0}
-                        aria-label={`Quitar 1 ${RESOURCE_META[r].label} ofrecido`}
-                        onClick={() =>
-                          setGiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.max(0, prev[r] - 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        −
-                      </button>
-                      <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={qty >= owned}
-                        aria-label={`Agregar 1 ${RESOURCE_META[r].label} ofrecido`}
-                        onClick={() =>
-                          setGiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.min(owned, prev[r] + 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ResourceChipRow
+              label="Ofrecés"
+              total={totalGiveOffer}
+              counts={giveOffer}
+              owned={active.resources}
+              onAdd={(r) =>
+                setGiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.min(active.resources[r], prev[r] + 1),
+                }))
+              }
+              onSub={(r) =>
+                setGiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+              }
+              onClear={() => setGiveOffer(EMPTY_OFFER)}
+            />
 
-            <div className="flex flex-col gap-1.5">
-              <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
-                Pedís ({totalReceiveOffer})
-              </span>
-              {RESOURCE_LIST.map((r) => {
-                const qty = receiveOffer[r];
-                return (
-                  <div
-                    key={`recv-${r}`}
-                    className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
-                      <img
-                        src={`/ui/icons/${r}.webp`}
-                        alt={RESOURCE_META[r].label}
-                        className="h-4 w-4 object-contain"
-                      />
-                      {RESOURCE_META[r].label}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={qty <= 0}
-                        aria-label={`Quitar 1 ${RESOURCE_META[r].label} pedido`}
-                        onClick={() =>
-                          setReceiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.max(0, prev[r] - 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        −
-                      </button>
-                      <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Agregar 1 ${RESOURCE_META[r].label} pedido`}
-                        onClick={() =>
-                          setReceiveOffer((prev) => ({
-                            ...prev,
-                            [r]: prev[r] + 1,
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ResourceChipRow
+              label="Pedís"
+              total={totalReceiveOffer}
+              counts={receiveOffer}
+              onAdd={(r) =>
+                setReceiveOffer((prev) => ({ ...prev, [r]: prev[r] + 1 }))
+              }
+              onSub={(r) =>
+                setReceiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.max(0, prev[r] - 1),
+                }))
+              }
+              onClear={() => setReceiveOffer(EMPTY_OFFER)}
+            />
 
             <button
               type="button"
               disabled={totalGiveOffer < 1 || totalReceiveOffer < 1}
               onClick={() => {
-                const target =
-                  partnerId === game.currentPlayer
-                    ? (((game.currentPlayer + 1) %
-                        game.players.length) as PlayerId)
-                    : partnerId;
                 const give: Partial<Record<Resource, number>> = {};
                 const receive: Partial<Record<Resource, number>> = {};
                 for (const r of RESOURCE_LIST) {
                   if (giveOffer[r] > 0) give[r] = giveOffer[r];
                   if (receiveOffer[r] > 0) receive[r] = receiveOffer[r];
                 }
-                onCommand({
-                  type: "PLAYER_TRADE",
-                  player: game.currentPlayer,
-                  partner: target,
-                  give,
-                  receive,
-                });
+                onProposeTrade(targetPartner, give, receive);
                 onClose();
               }}
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
-              Aceptar intercambio ({totalGiveOffer} × {totalReceiveOffer})
+              Proponer oferta ({totalGiveOffer} × {totalReceiveOffer})
             </button>
           </>
         ) : (
           <>
+            {/* Active harbor port badges */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-hud-oak-border/50 bg-hud-deep/65 px-2.5 py-1.5">
+              <span className="text-[11px] font-semibold text-hud-muted">
+                Puertos:
+              </span>
+              {ownedPorts.length === 0 ? (
+                <span className="text-[11px] text-hud-muted/80">
+                  Ninguno (4:1 banco)
+                </span>
+              ) : (
+                <>
+                  {hasGeneric3 && (
+                    <span className="rounded bg-hud-oak/80 px-1.5 py-0.5 text-[10px] font-bold text-hud-cream">
+                      3:1 General
+                    </span>
+                  )}
+                  {RESOURCE_LIST.filter((r) => portRatios[r] === 2).map((r) => (
+                    <span
+                      key={r}
+                      className="inline-flex items-center gap-1 rounded border border-hud-amber/70 bg-hud-amber/20 px-1.5 py-0.5 text-[10px] font-bold text-hud-cream"
+                    >
+                      <img
+                        src={`/ui/icons/${r}.webp`}
+                        alt={RESOURCE_META[r].label}
+                        className="h-3 w-3 object-contain"
+                      />
+                      2:1 {RESOURCE_META[r].short}
+                    </span>
+                  ))}
+                </>
+              )}
+            </div>
+
             <label className="flex items-center justify-between gap-2">
               <span>Das {currentRatio} de:</span>
               <select
@@ -268,7 +311,8 @@ export function TradePopover({
               >
                 {RESOURCE_LIST.map((r) => (
                   <option key={r} value={r}>
-                    {RESOURCE_META[r].label} ({active.resources[r]}) · {portRatios[r]}:1
+                    {RESOURCE_META[r].label} ({active.resources[r]}) ·{" "}
+                    {portRatios[r]}:1
                   </option>
                 ))}
               </select>

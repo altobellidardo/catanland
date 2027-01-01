@@ -5,6 +5,7 @@ import {
   type DevCardKind,
   type GameCommand,
   type GameState,
+  type Resource,
 } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import type { BannerEvent, CardGainPulse, DebugActions } from "../fx";
@@ -20,7 +21,9 @@ import {
 import {
   DiscardModal,
   RobberVictimModal,
+  TradeOfferModal,
   VictoryModal,
+  type PendingTradeOffer,
 } from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
@@ -76,6 +79,14 @@ export interface GameHudProps {
   pendingRobberSteal: { hexId: string; victims: PlayerId[] } | null;
   onPickRobberVictim: (victim: PlayerId) => void;
   onCancelRobberVictim: () => void;
+  onProposeTrade: (
+    partner: PlayerId,
+    give: Partial<Record<Resource, number>>,
+    receive: Partial<Record<Resource, number>>,
+  ) => void;
+  pendingTradeOffer: PendingTradeOffer | null;
+  onAcceptTradeOffer: () => void;
+  onRejectTradeOffer: () => void;
   debugActions: DebugActions;
 }
 
@@ -110,6 +121,10 @@ export function GameHud({
   pendingRobberSteal,
   onPickRobberVictim,
   onCancelRobberVictim,
+  onProposeTrade,
+  pendingTradeOffer,
+  onAcceptTradeOffer,
+  onRejectTradeOffer,
   debugActions,
 }: GameHudProps) {
   const [showCosts, setShowCosts] = useState(false);
@@ -658,7 +673,9 @@ export function GameHud({
       {showTrade && game.phase === "main" && (
         <TradePopover
           game={game}
+          botPlayers={botPlayers}
           onCommand={onCommand}
+          onProposeTrade={onProposeTrade}
           onClose={() => setShowTrade(false)}
         />
       )}
@@ -680,6 +697,14 @@ export function GameHud({
           victims={pendingRobberSteal.victims}
           onPick={onPickRobberVictim}
           onCancel={onCancelRobberVictim}
+        />
+      )}
+
+      {pendingTradeOffer && (
+        <TradeOfferModal
+          offer={pendingTradeOffer}
+          onAccept={onAcceptTradeOffer}
+          onReject={onRejectTradeOffer}
         />
       )}
 

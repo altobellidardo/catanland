@@ -3,6 +3,7 @@ import {
   createClassicBoard,
   createGameState,
   dispatch,
+  evaluateBotTrade,
   getPlayerPortRatios,
   getRobberVictims,
   type GameState,
@@ -340,5 +341,20 @@ describe("game-core ports & robber steal", () => {
     expect(res.state.players[2].resources.clay).toBe(2);
     expect(res.state.players[1].resources.wood).toBe(2);
     expect(res.state.phase).toBe("main");
+  });
+
+  test("evaluateBotTrade accepts beneficial offers and rejects unfair or missing-stock offers", () => {
+    const state = createMainPhaseState();
+    state.players[0].resources = { wood: 2, clay: 1, sheep: 0, wheat: 0, ore: 0 };
+    state.players[1].resources = { wood: 0, clay: 0, sheep: 3, wheat: 0, ore: 0 };
+
+    const missing = evaluateBotTrade(state, 1, 0, { wood: 1 }, { ore: 1 });
+    expect(missing.accept).toBe(false);
+
+    const unfair = evaluateBotTrade(state, 1, 0, { wood: 1 }, { sheep: 3 });
+    expect(unfair.accept).toBe(false);
+
+    const fair = evaluateBotTrade(state, 1, 0, { wood: 1, clay: 1 }, { sheep: 1 });
+    expect(fair.accept).toBe(true);
   });
 });

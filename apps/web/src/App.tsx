@@ -12,6 +12,7 @@ import {
   createGameState,
   createRandomBoard,
   dispatch,
+  evaluateBotTrade,
   getRobberVictims,
   type DevCardKind,
   type GameCommand,
@@ -32,6 +33,7 @@ import {
   formatGameEvents,
   type LogEntry,
 } from "./components/hud/EventLogPopover";
+import type { PendingTradeOffer } from "./components/hud/GameModals";
 import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type {
@@ -165,6 +167,8 @@ export function App() {
     hexId: string;
     victims: PlayerId[];
   } | null>(null);
+  const [pendingTradeOffer, setPendingTradeOffer] =
+    useState<PendingTradeOffer | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -398,6 +402,45 @@ export function App() {
     [botPlayers, game, muted, showBanner],
   );
 
+  const handleProposeTrade = useCallback(
+    (
+      partner: PlayerId,
+      give: Partial<Record<Resource, number>>,
+      receive: Partial<Record<Resource, number>>,
+    ) => {
+      if (botPlayers.has(partner)) {
+        const verdict = evaluateBotTrade(
+          game,
+          partner,
+          game.currentPlayer,
+          give,
+          receive,
+        );
+        if (verdict.accept) {
+          handleCommand({
+            type: "PLAYER_TRADE",
+            player: game.currentPlayer,
+            partner,
+            give,
+            receive,
+          });
+          setToast(`${PLAYER_COLORS[partner].name} aceptó tu oferta`);
+        } else {
+          if (!muted) sfx.error();
+          setToast(`${PLAYER_COLORS[partner].name} rechazó: ${verdict.reason}`);
+        }
+        return;
+      }
+      setPendingTradeOffer({
+        from: game.currentPlayer,
+        to: partner,
+        give,
+        receive,
+      });
+    },
+    [botPlayers, game, handleCommand, muted],
+  );
+
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
 
   const handlePreviewBoard = useCallback(
@@ -425,6 +468,7 @@ export function App() {
       setCaravanTrip(null);
       setEventLog([]);
       setPendingRobberSteal(null);
+      setPendingTradeOffer(null);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -549,6 +593,29 @@ export function App() {
             });
           }}
           onCancelRobberVictim={() => setPendingRobberSteal(null)}
+          onProposeTrade={handleProposeTrade}
+          pendingTradeOffer={pendingTradeOffer}
+          onAcceptTradeOffer={() => {
+            if (!pendingTradeOffer) return;
+            const offer = pendingTradeOffer;
+            setPendingTradeOffer(null);
+            handleCommand({
+              type: "PLAYER_TRADE",
+              player: offer.from,
+              partner: offer.to,
+              give: offer.give,
+              receive: offer.receive,
+            });
+          }}
+          onRejectTradeOffer={() => {
+            if (pendingTradeOffer) {
+              if (!muted) sfx.error();
+              setToast(
+                `${PLAYER_COLORS[pendingTradeOffer.to].name} rechazó la oferta`,
+              );
+            }
+            setPendingTradeOffer(null);
+          }}
           debugActions={debugActions}
         />
       )}

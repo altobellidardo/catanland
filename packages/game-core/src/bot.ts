@@ -401,3 +401,67 @@ export function chooseBotCommand(
 
   return { type: "END_TURN", player };
 }
+
+/**
+ * Evaluates a trade offer sent TO a bot (`give` = what proposer sends to bot,
+ * `receive` = what proposer requests from bot).
+ */
+export function evaluateBotTrade(
+  state: GameState,
+  botId: PlayerId,
+  proposerId: PlayerId,
+  give: Partial<Record<Resource, number>>,
+  receive: Partial<Record<Resource, number>>,
+): { accept: boolean; reason: string } {
+  const bot = state.players[botId];
+  const proposer = state.players[proposerId];
+  if (!bot || !proposer) return { accept: false, reason: "Jugador inválido" };
+
+  // Check bot stock for every requested resource
+  for (const [res, amt] of Object.entries(receive)) {
+    const needed = amt ?? 0;
+    if (needed > 0 && bot.resources[res as Resource] < needed) {
+      return { accept: false, reason: "No tiene esas cartas" };
+    }
+  }
+
+  // Resources the bot currently lacks to build city / settlement / road / devCard
+  const missingForGoal = new Set<Resource>();
+  for (const cost of [COSTS.city, COSTS.settlement, COSTS.road, COSTS.devCard]) {
+    for (const [res, amt] of Object.entries(cost)) {
+      if ((bot.resources[res as Resource] ?? 0) < (amt ?? 0)) {
+        missingForGoal.add(res as Resource);
+      }
+    }
+  }
+
+  let incomingScore = 0;
+  for (const [res, amt] of Object.entries(give)) {
+    const n = amt ?? 0;
+    if (n <= 0) continue;
+    const r = res as Resource;
+    const needBonus = missingForGoal.has(r) ? 0.55 : 0;
+    const abundancePenalty = bot.resources[r] >= 3 ? -0.2 : 0;
+    incomingScore += n * (1 + needBonus + abundancePenalty);
+  }
+
+  let outgoingScore = 0;
+  for (const [res, amt] of Object.entries(receive)) {
+    const n = amt ?? 0;
+    if (n <= 0) continue;
+    const r = res as Resource;
+    const scarcityBonus = bot.resources[r] - n <= 0 ? 0.35 : 0;
+    const goalBonus = missingForGoal.has(r) ? 0.2 : 0;
+    outgoingScore += n * (1 + scarcityBonus + goalBonus);
+  }
+
+  // Slightly more reluctant if proposer is close to winning
+  if (proposer.victoryPoints >= state.targetVictoryPoints - 2) {
+    outgoingScore += 0.6;
+  }
+
+  if (incomingScore >= outgoingScore) {
+    return { accept: true, reason: "Aceptó el intercambio" };
+  }
+  return { accept: false, reason: "No le conviene la oferta" };
+}
