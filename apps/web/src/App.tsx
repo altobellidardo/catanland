@@ -723,7 +723,10 @@ export function App() {
           onClearMode={handleClearMode}
           showPipOverlay={showPipOverlay}
           pendingPlacement={pendingPlacement}
-          onPendingPlacementChange={setPendingPlacement}
+          onPendingPlacementChange={(next) => {
+            if (next && !muted) sfx.select();
+            setPendingPlacement(next);
+          }}
           caravanTrip={caravanTrip}
           rollPulse={rollPulse}
           cameraResetPulse={cameraResetPulse}

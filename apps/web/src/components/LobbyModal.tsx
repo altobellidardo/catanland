@@ -177,6 +177,7 @@ export function LobbyModal({
   const [seedText, setSeedText] = useState(String(initialSeed));
   const [targetVp, setTargetVp] = useState<8 | 10>(10);
   const [showHelp, setShowHelp] = useState(false);
+  const [copiedSeed, setCopiedSeed] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -426,6 +427,26 @@ export function LobbyModal({
                   >
                     <ShuffleIcon />
                     <span>Otra</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window === "undefined") return;
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("seed", String(parseSeed(seedText)));
+                      navigator.clipboard
+                        ?.writeText(url.toString())
+                        .then(() => {
+                          setCopiedSeed(true);
+                          setTimeout(() => setCopiedSeed(false), 1600);
+                        })
+                        .catch(() => {});
+                    }}
+                    className="inline-flex cursor-pointer items-center rounded-lg border border-hud-oak-border/70 bg-hud-deep/75 px-2.5 py-1.5 text-xs font-semibold text-hud-warm transition-colors hover:border-hud-brass/75 hover:bg-hud-oak/45 hover:text-hud-ivory"
+                    title="Copiar enlace con esta semilla"
+                    aria-label="Copiar enlace del mapa"
+                  >
+                    {copiedSeed ? "✓" : "Link"}
                   </button>
                 </div>
               </div>

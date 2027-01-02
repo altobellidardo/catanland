@@ -130,6 +130,10 @@ export const ambientOcean = {
 };
 
 export const sfx = {
+  /** Soft wooden tap when previewing a placement on touch devices */
+  select() {
+    tone(330, 0.045, "triangle", 0.055, 0, 260);
+  },
   /** Crisp wooden thud + subtle chime when placing a structure or road */
   build() {
     tone(145, 0.08, "triangle", 0.14, 0, 72);

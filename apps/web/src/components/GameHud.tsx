@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   COSTS,
+  getPlayerPortRatios,
   totalCards,
   type DevCardKind,
   type GameCommand,
@@ -1079,6 +1080,22 @@ export function GameHud({
                         showTrade ? "rounded-xl ring-2 ring-hud-amber" : ""
                       }`}
                     />
+                    {(() => {
+                      const ratios = getPlayerPortRatios(
+                        game,
+                        game.currentPlayer,
+                      );
+                      const best = Math.min(...RESOURCE_LIST.map((r) => ratios[r]));
+                      if (best >= 4) return null;
+                      return (
+                        <span
+                          className="font-num absolute top-0 right-0 rounded-full border border-hud-ink-dark/70 bg-hud-amber px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-ink-dark shadow"
+                          title={`Mejor puerto desbloqueado: ${best}:1`}
+                        >
+                          {best}:1
+                        </span>
+                      );
+                    })()}
                     <span className="font-display absolute right-0 bottom-0 left-0 text-center text-[10px] font-bold tracking-normal whitespace-nowrap text-hud-cream drop-shadow">
                       COMERCIO
                     </span>
