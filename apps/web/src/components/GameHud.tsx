@@ -8,7 +8,13 @@ import {
   type Resource,
 } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
-import type { BannerEvent, CardGainPulse, DebugActions } from "../fx";
+import type {
+  BannerEvent,
+  CardGainPulse,
+  DebugActions,
+  PendingPlacement,
+  VpSnapshot,
+} from "../fx";
 import type { LightingPreset } from "./Ocean";
 import { CostsPopover } from "./hud/CostsPopover";
 import { DebugPopover } from "./hud/DebugPopover";
@@ -71,6 +77,13 @@ export interface GameHudProps {
   setAmbientOn: (fn: (v: boolean) => boolean) => void;
   lighting: LightingPreset;
   setLighting: (preset: LightingPreset) => void;
+  showPipOverlay: boolean;
+  setShowPipOverlay: (fn: (v: boolean) => boolean) => void;
+  pendingPlacement: PendingPlacement | null;
+  onConfirmPlacement: () => void;
+  onCancelPlacement: () => void;
+  diceHistory: number[];
+  vpHistory: VpSnapshot[];
   fpsRef: RefObject<HTMLSpanElement | null>;
   rollPulse: number;
   toast: string | null;
@@ -114,6 +127,13 @@ export function GameHud({
   setAmbientOn,
   lighting,
   setLighting,
+  showPipOverlay,
+  setShowPipOverlay,
+  pendingPlacement,
+  onConfirmPlacement,
+  onCancelPlacement,
+  diceHistory,
+  vpHistory,
   fpsRef,
   rollPulse,
   toast,
@@ -682,6 +702,8 @@ export function GameHud({
           setAmbientOn={setAmbientOn}
           showFps={showFps}
           setShowFps={setShowFps}
+          showPipOverlay={showPipOverlay}
+          setShowPipOverlay={setShowPipOverlay}
           showDebug={showDebug}
           setShowDebug={setShowDebug}
           onOpenLobby={onOpenLobby}
@@ -772,8 +794,42 @@ export function GameHud({
         <VictoryModal
           winnerName={PLAYER_COLORS[game.winner].name}
           victoryPoints={game.players[game.winner].victoryPoints}
+          targetVp={game.targetVictoryPoints}
+          playerCount={game.players.length}
+          diceHistory={diceHistory}
+          vpHistory={vpHistory}
           onNewGame={onNewGame}
         />
+      )}
+
+      {/* TWO-TAP TOUCH CONFIRMATION BAR */}
+      {pendingPlacement && (
+        <div
+          role="region"
+          aria-label="Confirmar colocación"
+          className="hud-panel fixed bottom-[calc(env(safe-area-inset-bottom)+11.25rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full px-2.5 py-1.5 shadow-2xl sm:bottom-28"
+        >
+          <button
+            type="button"
+            onClick={onConfirmPlacement}
+            className="hud-btn hud-btn-active-leaf min-h-[38px] cursor-pointer rounded-full px-4 py-1.5 text-xs font-extrabold"
+          >
+            ✓ Confirmar{" "}
+            {pendingPlacement.action === "road"
+              ? "camino"
+              : pendingPlacement.action === "city"
+                ? "ciudad"
+                : "poblado"}
+          </button>
+          <button
+            type="button"
+            onClick={onCancelPlacement}
+            aria-label="Cancelar selección"
+            className="hud-btn inline-flex min-h-[38px] min-w-[38px] cursor-pointer items-center justify-center rounded-full px-2 py-1.5 text-xs"
+          >
+            ✕
+          </button>
+        </div>
       )}
 
       {/* TOAST FEEDBACK */}

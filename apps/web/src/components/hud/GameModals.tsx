@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { totalCards, type GameCommand, type GameState, type Resource } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
+import type { VpSnapshot } from "../../fx";
 import { RESOURCE_LIST, RESOURCE_META, useFocusTrap } from "./hudConstants";
 
 export function DiscardModal({
@@ -164,17 +165,50 @@ export function DiscardModal({
   );
 }
 
+const EXPECTED_WEIGHTS = [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1];
+
 export function VictoryModal({
   winnerName,
   victoryPoints,
+  targetVp,
+  playerCount,
+  diceHistory,
+  vpHistory,
   onNewGame,
 }: {
   winnerName: string;
   victoryPoints: number;
+  targetVp: number;
+  playerCount: number;
+  diceHistory: number[];
+  vpHistory: VpSnapshot[];
   onNewGame: (randomBoard: boolean) => void;
 }) {
   const modalRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(modalRef, true);
+
+  const counts = Array(11).fill(0) as number[];
+  for (const roll of diceHistory) {
+    if (roll >= 2 && roll <= 12) counts[roll - 2] += 1;
+  }
+  const totalRolls = diceHistory.length;
+  const maxBar = Math.max(
+    1,
+    ...counts,
+    ...EXPECTED_WEIGHTS.map((w) => (totalRolls * w) / 36),
+  );
+
+  // Build expected bell-curve polyline coordinates (viewBox 220 x 72)
+  const curvePoints = EXPECTED_WEIGHTS.map((w, i) => {
+    const x = 10 + i * 20;
+    const expected = (totalRolls * w) / 36;
+    const y = 62 - (expected / maxBar) * 52;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+
+  // VP evolution chart coordinates (viewBox 220 x 72)
+  const maxVpChart = Math.max(targetVp, victoryPoints, 2);
+  const vpSteps = Math.max(1, vpHistory.length - 1);
 
   return (
     <div
@@ -185,18 +219,143 @@ export function VictoryModal({
     >
       <div
         ref={modalRef}
-        className="hud-panel hud-scroll w-[min(21rem,calc(100vw-1.5rem))] text-center"
+        className="hud-panel hud-scroll max-h-[calc(100dvh-2rem)] w-[min(27rem,calc(100vw-1.5rem))] text-center"
       >
         <div className="hud-scroll-body flex flex-col gap-3">
-          <span
-            id="victory-modal-title"
-            className="font-display text-xl font-extrabold text-hud-amber uppercase"
-          >
-            ¡Victoria de {winnerName}!
-          </span>
-          <span className="text-sm text-hud-warm">
-            Alcanzó {victoryPoints} Puntos de Victoria.
-          </span>
+          <div className="flex flex-col gap-0.5">
+            <span
+              id="victory-modal-title"
+              className="font-display text-xl font-extrabold text-hud-amber uppercase"
+            >
+              ¡Victoria de {winnerName}!
+            </span>
+            <span className="text-xs text-hud-warm">
+              Alcanzó <strong className="font-num text-hud-cream">{victoryPoints} PV</strong>
+              {totalRolls > 0 ? ` en ${totalRolls} tiradas` : ""}.
+            </span>
+          </div>
+
+          {vpHistory.length >= 2 && (
+            <div className="rounded-lg border border-hud-oak-border/60 bg-hud-deep/70 p-2.5 text-left">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="font-display font-bold tracking-wider text-hud-gold uppercase">
+                  Evolución de PV
+                </span>
+                <div className="flex items-center gap-2">
+                  {Array.from({ length: playerCount }, (_, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1 text-[10px] text-hud-muted"
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{
+                          background: PLAYER_COLORS[idx as PlayerId].hex,
+                        }}
+                      />
+                      {PLAYER_COLORS[idx as PlayerId].name.slice(0, 3)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <svg
+                viewBox="0 0 220 72"
+                className="h-20 w-full overflow-visible"
+                role="img"
+                aria-label="Evolución de puntos de victoria por turno"
+              >
+                {[0, 0.5, 1].map((t) => {
+                  const y = 62 - t * 52;
+                  return (
+                    <line
+                      key={t}
+                      x1="6"
+                      x2="214"
+                      y1={y}
+                      y2={y}
+                      stroke="rgba(212,195,168,0.16)"
+                      strokeDasharray={t === 1 ? "3 2" : undefined}
+                    />
+                  );
+                })}
+                {Array.from({ length: playerCount }, (_, pIdx) => {
+                  const pts = vpHistory
+                    .map((snap, i) => {
+                      const x = 6 + (i / vpSteps) * 208;
+                      const vp = snap.vps[pIdx] ?? 0;
+                      const y = 62 - (vp / maxVpChart) * 52;
+                      return `${x.toFixed(1)},${y.toFixed(1)}`;
+                    })
+                    .join(" ");
+                  return (
+                    <polyline
+                      key={pIdx}
+                      fill="none"
+                      stroke={PLAYER_COLORS[pIdx as PlayerId].hex}
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={pts}
+                    />
+                  );
+                })}
+              </svg>
+            </div>
+          )}
+
+          {totalRolls > 0 && (
+            <div className="rounded-lg border border-hud-oak-border/60 bg-hud-deep/70 p-2.5 text-left">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="font-display font-bold tracking-wider text-hud-gold uppercase">
+                  Tiradas vs. Gauss
+                </span>
+                <span className="text-[10px] text-hud-muted">
+                  Línea punteada = esperada
+                </span>
+              </div>
+              <svg
+                viewBox="0 0 220 80"
+                className="h-22 w-full"
+                role="img"
+                aria-label="Histograma de tiradas de dados comparado con la distribución esperada"
+              >
+                {counts.map((c, i) => {
+                  const h = (c / maxBar) * 52;
+                  const x = 3 + i * 20;
+                  return (
+                    <g key={i}>
+                      <rect
+                        x={x}
+                        y={62 - h}
+                        width="14"
+                        height={Math.max(1, h)}
+                        rx="2"
+                        fill={i + 2 === 7 ? "#ef6a58" : "#eab952"}
+                        opacity={c > 0 ? 0.9 : 0.2}
+                      />
+                      <text
+                        x={x + 7}
+                        y={74}
+                        textAnchor="middle"
+                        fontSize="8.5"
+                        fill="#d4c3a8"
+                      >
+                        {i + 2}
+                      </text>
+                    </g>
+                  );
+                })}
+                <polyline
+                  fill="none"
+                  stroke="#faf6ee"
+                  strokeWidth="1.5"
+                  strokeDasharray="3 2"
+                  points={curvePoints}
+                />
+              </svg>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => onNewGame(true)}

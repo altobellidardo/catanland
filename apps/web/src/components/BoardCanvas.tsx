@@ -6,7 +6,12 @@ import { MODEL_PATHS } from "@catan/shared";
 import { IslandScene } from "./IslandScene";
 import type { LightingPreset } from "./Ocean";
 import type { BuildMode } from "./GameHud";
-import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
+import type {
+  BuildFxEvent,
+  CaravanTrip,
+  CollectBurst,
+  PendingPlacement,
+} from "../fx";
 import { BrandLogo } from "./BrandLogo";
 
 for (const url of Object.values(MODEL_PATHS)) {
@@ -53,6 +58,9 @@ export interface BoardCanvasProps {
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
+  showPipOverlay: boolean;
+  pendingPlacement: PendingPlacement | null;
+  onPendingPlacementChange: (next: PendingPlacement | null) => void;
   caravanTrip: CaravanTrip | null;
   rollPulse: number;
   cameraResetPulse: number;
@@ -72,6 +80,9 @@ export default function BoardCanvas({
   buildMode,
   onCommand,
   onClearMode,
+  showPipOverlay,
+  pendingPlacement,
+  onPendingPlacementChange,
   caravanTrip,
   rollPulse,
   cameraResetPulse,
@@ -99,6 +110,9 @@ export default function BoardCanvas({
             buildMode={buildMode}
             onCommand={onCommand}
             onClearMode={onClearMode}
+            showPipOverlay={showPipOverlay}
+            pendingPlacement={pendingPlacement}
+            onPendingPlacementChange={onPendingPlacementChange}
             caravanTrip={caravanTrip}
             rollPulse={rollPulse}
             cameraResetPulse={cameraResetPulse}

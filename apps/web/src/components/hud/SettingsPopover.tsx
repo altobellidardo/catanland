@@ -17,6 +17,8 @@ export function SettingsPopover({
   setAmbientOn,
   showFps,
   setShowFps,
+  showPipOverlay,
+  setShowPipOverlay,
   showDebug,
   setShowDebug,
   onOpenLobby,
@@ -36,6 +38,8 @@ export function SettingsPopover({
   setAmbientOn: (fn: (v: boolean) => boolean) => void;
   showFps: boolean;
   setShowFps: (fn: (v: boolean) => boolean) => void;
+  showPipOverlay: boolean;
+  setShowPipOverlay: (fn: (v: boolean) => boolean) => void;
   showDebug: boolean;
   setShowDebug: (fn: (v: boolean) => boolean) => void;
   onOpenLobby: () => void;
@@ -198,6 +202,20 @@ export function SettingsPopover({
               </button>
             </div>
           )}
+
+          <div className="flex items-center justify-between gap-2">
+            <span>Pips en vértices</span>
+            <button
+              type="button"
+              aria-pressed={showPipOverlay}
+              onClick={() => setShowPipOverlay((v) => !v)}
+              className={`hud-btn min-w-[78px] cursor-pointer px-2.5 py-1 text-center text-xs ${
+                showPipOverlay ? "hud-btn-active-amber" : ""
+              }`}
+            >
+              {showPipOverlay ? "Visible" : "Oculto"}
+            </button>
+          </div>
 
           <div className="flex items-center justify-between gap-2">
             <span>Contador FPS</span>
