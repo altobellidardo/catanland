@@ -330,3 +330,59 @@ export function IconLog({ className = "h-4 w-4" }: { className?: string }) {
     </svg>
   );
 }
+
+const DIE_PIPS: Record<number, Array<[number, number]>> = {
+  1: [[12, 12]],
+  2: [
+    [7, 7],
+    [17, 17],
+  ],
+  3: [
+    [7, 7],
+    [12, 12],
+    [17, 17],
+  ],
+  4: [
+    [7, 7],
+    [17, 7],
+    [7, 17],
+    [17, 17],
+  ],
+  5: [
+    [7, 7],
+    [17, 7],
+    [12, 12],
+    [7, 17],
+    [17, 17],
+  ],
+  6: [
+    [7, 6.5],
+    [17, 6.5],
+    [7, 12],
+    [17, 12],
+    [7, 17.5],
+    [17, 17.5],
+  ],
+};
+
+/** Crisp die face with real pips (red center dot for 1, matching the 3D dice). */
+export function PipDie({ value }: { value: number }) {
+  const pips = DIE_PIPS[value] ?? [];
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-full w-full p-[2px]"
+      aria-label={String(value)}
+    >
+      {pips.map(([cx, cy], i) => (
+        <circle
+          key={i}
+          cx={cx}
+          cy={cy}
+          r={value === 1 ? 3.2 : 2.3}
+          fill={value === 1 ? "#b92d22" : "#2b2118"}
+        />
+      ))}
+    </svg>
+  );
+}

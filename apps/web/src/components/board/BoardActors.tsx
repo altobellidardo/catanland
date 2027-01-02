@@ -96,26 +96,32 @@ export function AnimatedRobber({
   );
 }
 
-/** Animated merchant caravan travelling from settlement to partner/harbor with smooth pop-in/out + dust. */
+/** Animated merchant caravan travelling along hex edges (preferring built roads) with smooth pop-in/out + dust. */
 export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
   const ref = useRef<THREE.Group>(null);
   const cartObj = useMergedModel(MODEL_PATHS.cart);
   const progress = useRef(1);
   const lastId = useRef<number>(0);
 
-  const curve = useMemo(() => {
+  const path = useMemo(() => {
     if (!trip) return null;
-    const [fx, fz] = trip.from;
-    const [tx, tz] = trip.to;
-    const mx = (fx + tx) * 0.5;
-    const mz = (fz + tz) * 0.5;
-    const dx = tx - fx;
-    const dz = tz - fz;
-    const len = Math.hypot(dx, dz) || 1;
-    const bow = Math.min(1.6, len * 0.22);
-    const cx = mx - (dz / len) * bow;
-    const cz = mz + (dx / len) * bow;
-    return { fx, fz, cx, cz, tx, tz };
+    const pts =
+      trip.waypoints && trip.waypoints.length >= 2
+        ? trip.waypoints
+        : [trip.from, trip.to];
+    const segLengths: number[] = [];
+    const cumLengths: number[] = [0];
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(
+        pts[i + 1][0] - pts[i][0],
+        pts[i + 1][1] - pts[i][1],
+      );
+      segLengths.push(len);
+      total += len;
+      cumLengths.push(total);
+    }
+    return { pts, segLengths, cumLengths, total: Math.max(total, 0.001) };
   }, [trip]);
 
   useFrame((_, rawDelta) => {
@@ -123,39 +129,57 @@ export function TradeCaravan({ trip }: { trip: CaravanTrip | null }) {
       lastId.current = trip.id;
       progress.current = 0;
     }
-    if (!ref.current || !curve) return;
+    if (!ref.current || !path) return;
     if (progress.current >= 1) {
       ref.current.visible = false;
       return;
     }
+
+    const speed = Math.max(0.32, Math.min(0.62, 2.2 / path.total));
     progress.current = Math.min(
       1,
-      progress.current + Math.min(rawDelta, 0.05) * 0.52,
+      progress.current + Math.min(rawDelta, 0.05) * speed,
     );
     const p = progress.current;
-    const inv = 1 - p;
+    const targetDist = p * path.total;
 
-    const x = inv * inv * curve.fx + 2 * inv * p * curve.cx + p * p * curve.tx;
-    const z = inv * inv * curve.fz + 2 * inv * p * curve.cz + p * p * curve.tz;
-    const dx = 2 * inv * (curve.cx - curve.fx) + 2 * p * (curve.tx - curve.cx);
-    const dz = 2 * inv * (curve.cz - curve.fz) + 2 * p * (curve.tz - curve.cz);
+    let segIdx = 0;
+    while (
+      segIdx < path.segLengths.length - 1 &&
+      path.cumLengths[segIdx + 1] < targetDist
+    ) {
+      segIdx++;
+    }
+    const segLen = path.segLengths[segIdx] || 1;
+    const localT = Math.max(
+      0,
+      Math.min(1, (targetDist - path.cumLengths[segIdx]) / segLen),
+    );
+    const [ax, az] = path.pts[segIdx];
+    const [bx, bz] = path.pts[segIdx + 1] ?? path.pts[segIdx];
+    const x = ax + (bx - ax) * localT;
+    const z = az + (bz - az) * localT;
+    const dx = bx - ax;
+    const dz = bz - az;
 
     let scaleFactor = 1;
-    if (p < 0.15) {
-      const t = p / 0.15;
+    if (p < 0.12) {
+      const t = p / 0.12;
       scaleFactor = 1 - Math.pow(1 - t, 3);
-    } else if (p > 0.85) {
-      const t = (1 - p) / 0.15;
+    } else if (p > 0.88) {
+      const t = (1 - p) / 0.12;
       scaleFactor = t * t;
     }
 
     const y =
       HEX_HEIGHT * 0.9 +
-      Math.abs(Math.sin(p * Math.PI * 10)) * 0.04 * scaleFactor;
+      Math.abs(Math.sin(p * Math.PI * 12)) * 0.04 * scaleFactor;
     ref.current.visible = true;
     ref.current.position.set(x, y, z);
     ref.current.scale.setScalar(Math.max(0.001, 0.44 * scaleFactor));
-    ref.current.rotation.y = Math.atan2(dx, dz);
+    if (Math.hypot(dx, dz) > 0.001) {
+      ref.current.rotation.y = Math.atan2(dx, dz);
+    }
   });
 
   const surfaceY = HEX_HEIGHT * 0.84;

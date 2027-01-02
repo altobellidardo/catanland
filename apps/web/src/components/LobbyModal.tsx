@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { PlayerId } from "@catan/shared";
 import { BrandLogo } from "./BrandLogo";
+import { HelpModal } from "./hud/HelpModal";
 
 export type GameModePreset = "vs_bots" | "duo_bots" | "hotseat";
 
@@ -175,15 +176,20 @@ export function LobbyModal({
   const [randomBoard, setRandomBoard] = useState(true);
   const [seedText, setSeedText] = useState(String(initialSeed));
   const [targetVp, setTargetVp] = useState<8 | 10>(10);
+  const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
-    if (!canResume) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onResume();
+      if (e.key !== "Escape") return;
+      if (showHelp) {
+        setShowHelp(false);
+      } else if (canResume) {
+        onResume();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [canResume, onResume]);
+  }, [canResume, onResume, showHelp]);
 
   const parseSeed = (raw: string): number => {
     const parsed = Number.parseInt(raw.replace(/\D/g, ""), 10);
@@ -446,23 +452,44 @@ export function LobbyModal({
                   ← Seguir partida actual
                 </button>
               ) : (
-                <span className="text-xs text-hud-muted/90">
-                  Arrastrá la isla para explorarla
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(true)}
+                  className="cursor-pointer rounded-md px-1.5 py-1 font-medium text-hud-muted transition-colors hover:bg-hud-oak/35 hover:text-hud-ivory"
+                >
+                  ? Guía y reglas
+                </button>
               )}
 
-              <button
-                type="button"
-                onClick={onReplayIntro}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-hud-muted transition-colors hover:bg-hud-oak/35 hover:text-hud-ivory"
-              >
-                <PlayIcon />
-                <span>Ver intro</span>
-              </button>
+              <div className="flex items-center gap-1">
+                {canResume && (
+                  <button
+                    type="button"
+                    onClick={() => setShowHelp(true)}
+                    className="cursor-pointer rounded-md px-2 py-1 font-medium text-hud-muted transition-colors hover:bg-hud-oak/35 hover:text-hud-ivory"
+                  >
+                    ? Guía
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onReplayIntro}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-hud-muted transition-colors hover:bg-hud-oak/35 hover:text-hud-ivory"
+                >
+                  <PlayIcon />
+                  <span>Ver intro</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </aside>
+
+      {showHelp && (
+        <div className="pointer-events-auto">
+          <HelpModal onClose={() => setShowHelp(false)} />
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   type DevCardKind,
   type GameCommand,
   type GameState,
+  type Resource,
 } from "@catan/game-core";
 import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import type { BannerEvent, CardGainPulse, DebugActions } from "../fx";
@@ -17,10 +18,13 @@ import {
   getBankRemaining,
   type LogEntry,
 } from "./hud/EventLogPopover";
+import { HelpModal } from "./hud/HelpModal";
 import {
   DiscardModal,
+  OpenTradeModal,
   RobberVictimModal,
   VictoryModal,
+  type OpenTradeState,
 } from "./hud/GameModals";
 import {
   BUILD_MODE_LABEL,
@@ -37,6 +41,7 @@ import {
   IconSwords,
   IconUsers,
   PHASE_LABEL,
+  PipDie,
   RESOURCE_LIST,
   RESOURCE_META,
 } from "./hud/hudConstants";
@@ -76,6 +81,15 @@ export interface GameHudProps {
   pendingRobberSteal: { hexId: string; victims: PlayerId[] } | null;
   onPickRobberVictim: (victim: PlayerId) => void;
   onCancelRobberVictim: () => void;
+  onProposeOpenTrade: (
+    give: Partial<Record<Resource, number>>,
+    receive: Partial<Record<Resource, number>>,
+  ) => void;
+  openTrade: OpenTradeState | null;
+  onAcceptOpenTrade: (playerId: PlayerId) => void;
+  onRejectOpenTrade: (playerId: PlayerId) => void;
+  onConfirmOpenTrade: (partnerId: PlayerId) => void;
+  onCloseOpenTrade: () => void;
   debugActions: DebugActions;
 }
 
@@ -110,8 +124,18 @@ export function GameHud({
   pendingRobberSteal,
   onPickRobberVictim,
   onCancelRobberVictim,
+  onProposeOpenTrade,
+  openTrade,
+  onAcceptOpenTrade,
+  onRejectOpenTrade,
+  onConfirmOpenTrade,
+  onCloseOpenTrade,
   debugActions,
 }: GameHudProps) {
+  const [counterDraft, setCounterDraft] = useState<{
+    give: Partial<Record<Resource, number>>;
+    receive: Partial<Record<Resource, number>>;
+  } | null>(null);
   const [showCosts, setShowCosts] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMobilePlayers, setShowMobilePlayers] = useState(false);
@@ -123,6 +147,7 @@ export function GameHud({
   const [showBuildMenu, setShowBuildMenu] = useState(false);
   const [showDevMenu, setShowDevMenu] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   const pendingPlayerEntry = Object.entries(game.pendingDiscards)[0];
   const discardPlayerId = pendingPlayerEntry
@@ -167,6 +192,7 @@ export function GameHud({
         showTrade ||
         showBuildMenu ||
         showDevMenu ||
+        showHelp ||
         buildMode !== "none"
       ) {
         setShowCosts(false);
@@ -176,6 +202,7 @@ export function GameHud({
         setShowTrade(false);
         setShowBuildMenu(false);
         setShowDevMenu(false);
+        setShowHelp(false);
         setBuildMode("none");
       }
     };
@@ -212,6 +239,7 @@ export function GameHud({
     showTrade,
     showBuildMenu,
     showDevMenu,
+    showHelp,
     buildMode,
     setBuildMode,
   ]);
@@ -246,6 +274,13 @@ export function GameHud({
     setShowTrade(false);
     setShowBuildMenu(false);
     setShowDevMenu(false);
+    setShowHelp(false);
+  };
+
+  const toggleHelp = () => {
+    const next = !showHelp;
+    closeAllPopovers();
+    setShowHelp(next);
   };
 
   const toggleCosts = () => {
@@ -277,67 +312,70 @@ export function GameHud({
       <div
         key={p.id}
         data-active={isTurn}
-        className="hud-player-card pointer-events-auto py-3 pr-8 pl-4 sm:pr-6"
+        className="hud-player-card pointer-events-auto"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className="hud-ribbon-h"
-            style={{
-              background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
-            }}
-          >
-            {isLeader && (
-              <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />
-            )}
-            <span className="truncate">{meta.name}</span>
-            {botPlayers.has(p.id) && (
-              <span className="rounded bg-black/35 px-1 text-[9px] font-bold tracking-wider text-hud-cream/90">
-                BOT
-              </span>
-            )}
-            {isTurn && (
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full bg-hud-cream"
-                aria-label="Turno actual"
-              />
-            )}
-          </span>
-          <span className="font-num whitespace-nowrap text-sm font-extrabold text-hud-cream">
-            {p.victoryPoints} PV
-          </span>
-        </div>
-
-        <div className="font-num mt-1.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
-          <span
-            className="inline-flex items-center gap-1"
-            title="Cartas de recurso"
-          >
-            <IconCards className="h-3.5 w-3.5 text-hud-brass" />
-            {totalCards(p.resources)}
-          </span>
-          <span
-            className="inline-flex items-center gap-1"
-            title="Cartas de desarrollo"
-          >
-            <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
-            {p.devCards.length}
-          </span>
-        </div>
-
-        {(game.longestRoadOwner === p.id || game.largestArmyOwner === p.id) && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5 pl-1">
-            {game.longestRoadOwner === p.id && (
-              <span className="hud-badge-hex text-hud-road">
-                <IconRoad /> Ruta ({game.longestRoadLength})
-              </span>
-            )}
-            {game.largestArmyOwner === p.id && (
-              <span className="hud-badge-hex text-hud-sky">
-                <IconSwords /> Ejército ({game.largestArmySize})
-              </span>
-            )}
+        <div className="flex flex-col gap-0.5 px-1 py-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="hud-ribbon-h"
+              style={{
+                background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
+              }}
+            >
+              {isLeader && (
+                <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />
+              )}
+              <span className="truncate">{meta.name}</span>
+              {botPlayers.has(p.id) && (
+                <span className="rounded bg-black/35 px-1 text-[9px] font-bold tracking-wider text-hud-cream/90">
+                  BOT
+                </span>
+              )}
+              {isTurn && (
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-hud-cream"
+                  aria-label="Turno actual"
+                />
+              )}
+            </span>
+            <span className="font-num whitespace-nowrap text-sm font-extrabold leading-none text-hud-cream">
+              {p.victoryPoints} PV
+            </span>
           </div>
-        )}
+
+          <div className="font-num flex items-center justify-end gap-3 text-xs font-semibold leading-none text-hud-muted">
+            <span
+              className="inline-flex items-center gap-1"
+              title="Cartas de recurso"
+            >
+              <IconCards className="h-3 w-3 text-hud-brass" />
+              {totalCards(p.resources)}
+            </span>
+            <span
+              className="inline-flex items-center gap-1"
+              title="Cartas de desarrollo"
+            >
+              <IconScroll className="h-3 w-3 text-hud-brass" />
+              {p.devCards.length}
+            </span>
+          </div>
+
+          {(game.longestRoadOwner === p.id ||
+            game.largestArmyOwner === p.id) && (
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              {game.longestRoadOwner === p.id && (
+                <span className="hud-badge-hex text-hud-road">
+                  <IconRoad /> Ruta ({game.longestRoadLength})
+                </span>
+              )}
+              {game.largestArmyOwner === p.id && (
+                <span className="hud-badge-hex text-hud-sky">
+                  <IconSwords /> Ejército ({game.largestArmySize})
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -373,10 +411,10 @@ export function GameHud({
                 <>
                   <div className="hud-dice tabular-nums">
                     <span className="hud-die hud-die-rolling">
-                      {rollingFaces[0]}
+                      <PipDie value={rollingFaces[0]} />
                     </span>
                     <span className="hud-die hud-die-rolling">
-                      {rollingFaces[1]}
+                      <PipDie value={rollingFaces[1]} />
                     </span>
                   </div>
                   <span className="hud-dice-banner text-hud-amber">…</span>
@@ -384,8 +422,12 @@ export function GameHud({
               ) : game.lastRoll ? (
                 <>
                   <div className="hud-dice tabular-nums">
-                    <span className="hud-die">{game.lastRoll.die1}</span>
-                    <span className="hud-die">{game.lastRoll.die2}</span>
+                    <span className="hud-die">
+                      <PipDie value={game.lastRoll.die1} />
+                    </span>
+                    <span className="hud-die">
+                      <PipDie value={game.lastRoll.die2} />
+                    </span>
                   </div>
                   <span
                     key={rollPulse}
@@ -447,6 +489,18 @@ export function GameHud({
             </button>
             <button
               type="button"
+              onClick={toggleHelp}
+              aria-expanded={showHelp}
+              aria-label="Guía y reglas"
+              title="Guía y reglas"
+              className={`hud-btn inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1.5 text-xs font-extrabold sm:min-h-0 sm:min-w-[28px] sm:py-1 ${
+                showHelp ? "hud-btn-active-teal" : ""
+              }`}
+            >
+              ?
+            </button>
+            <button
+              type="button"
               onClick={toggleSettings}
               aria-expanded={showSettings}
               aria-label="Configuraciones"
@@ -468,6 +522,39 @@ export function GameHud({
               -- FPS
             </span>
           </div>
+
+          {/* COMPACT BANK STOCK PILL tucked under left wing of topbar */}
+          {(() => {
+            const bank = getBankRemaining(game);
+            return (
+              <div
+                aria-label="Stock del banco"
+                className="hud-landscape-hide hud-panel pointer-events-none absolute top-[calc(100%-22px)] left-[9.5%] z-[-1] hidden items-center gap-2.5 rounded-t-none rounded-b-xl px-3.5 pt-3.5 pb-1 shadow-lg min-[900px]:flex"
+              >
+                {RESOURCE_LIST.map((r) => (
+                  <span
+                    key={r}
+                    title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
+                    className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
+                  >
+                    <img
+                      src={`/ui/icons/${r}.webp`}
+                      alt={RESOURCE_META[r].label}
+                      className="h-3.5 w-3.5 object-contain"
+                    />
+                    {bank[r]}
+                  </span>
+                ))}
+                <span
+                  title={`Mazo de desarrollo: ${game.devDeck.length}`}
+                  className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
+                >
+                  <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
+                  {game.devDeck.length}
+                </span>
+              </div>
+            );
+          })()}
         </div>
       </header>
 
@@ -513,39 +600,6 @@ export function GameHud({
           </span>
         </div>
       )}
-
-      {/* COMPACT BANK STOCK PILL (desktop / tablet, no landscape phone clutter) */}
-      {(() => {
-        const bank = getBankRemaining(game);
-        return (
-          <div
-            aria-label="Stock del banco"
-            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[82px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
-          >
-            {RESOURCE_LIST.map((r) => (
-              <span
-                key={r}
-                title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
-                className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
-              >
-                <img
-                  src={`/ui/icons/${r}.webp`}
-                  alt={RESOURCE_META[r].label}
-                  className="h-3.5 w-3.5 object-contain"
-                />
-                {bank[r]}
-              </span>
-            ))}
-            <span
-              title={`Mazo de desarrollo: ${game.devDeck.length}`}
-              className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
-            >
-              <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
-              {game.devDeck.length}
-            </span>
-          </div>
-        );
-      })()}
 
       {/* COMPACT 4-PLAYER STRIP (mobile portrait — always visible at a glance) */}
       <div
@@ -595,7 +649,7 @@ export function GameHud({
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
         aria-label="Puntaje de jugadores"
-        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-2.5 sm:flex min-[900px]:top-24"
+        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-1.5 sm:flex min-[900px]:top-28"
       >
         {game.players.map(renderPlayerCard)}
       </aside>
@@ -644,6 +698,8 @@ export function GameHud({
 
       {showCosts && <CostsPopover onClose={() => setShowCosts(false)} />}
 
+      {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
+
       {showDevMenu &&
         (game.phase === "main" || game.phase === "roll_dice") &&
         !isBotTurn && (
@@ -659,7 +715,16 @@ export function GameHud({
         <TradePopover
           game={game}
           onCommand={onCommand}
-          onClose={() => setShowTrade(false)}
+          onProposeOpenTrade={(give, receive) => {
+            setCounterDraft(null);
+            onProposeOpenTrade(give, receive);
+          }}
+          initialGive={counterDraft?.give}
+          initialReceive={counterDraft?.receive}
+          onClose={() => {
+            setCounterDraft(null);
+            setShowTrade(false);
+          }}
         />
       )}
 
@@ -683,6 +748,26 @@ export function GameHud({
         />
       )}
 
+      {openTrade && (
+        <OpenTradeModal
+          trade={openTrade}
+          botPlayers={botPlayers}
+          onAccept={onAcceptOpenTrade}
+          onReject={onRejectOpenTrade}
+          onCounter={() => {
+            // Flip the offer so the counter-offer starts from the rival's perspective
+            setCounterDraft({
+              give: openTrade.receive,
+              receive: openTrade.give,
+            });
+            onCloseOpenTrade();
+            setShowTrade(true);
+          }}
+          onConfirmDeal={onConfirmOpenTrade}
+          onCancel={onCloseOpenTrade}
+        />
+      )}
+
       {game.phase === "finished" && game.winner !== null && (
         <VictoryModal
           winnerName={PLAYER_COLORS[game.winner].name}
@@ -696,7 +781,7 @@ export function GameHud({
         <div
           role="status"
           aria-live="polite"
-          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[118px]"
+          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[142px]"
         >
           {toast}
         </div>
@@ -725,7 +810,7 @@ export function GameHud({
         aria-expanded={showLog}
         aria-label="Registro de jugadas y banco"
         title="Jugadas y banco"
-        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+11rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
+        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+12rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[8.75rem] sm:left-3 ${
           showLog ? "hud-btn-active-amber" : ""
         }`}
       >

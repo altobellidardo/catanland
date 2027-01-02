@@ -1,12 +1,10 @@
 import { useState } from "react";
 import {
   getPlayerPortRatios,
-  totalCards,
   type GameCommand,
   type GameState,
   type Resource,
 } from "@catan/game-core";
-import { PLAYER_COLORS, type PlayerId } from "@catan/shared";
 import { IconClose, RESOURCE_LIST, RESOURCE_META } from "./hudConstants";
 
 const EMPTY_OFFER: Record<Resource, number> = {
@@ -17,23 +15,162 @@ const EMPTY_OFFER: Record<Resource, number> = {
   ore: 0,
 };
 
+function ResourceChipRow({
+  label,
+  total,
+  counts,
+  owned,
+  ratios,
+  singleSelect,
+  onAdd,
+  onSub,
+  onClear,
+}: {
+  label: string;
+  total?: number;
+  counts: Record<Resource, number>;
+  owned?: Record<Resource, number>;
+  ratios?: Record<Resource, 2 | 3 | 4>;
+  singleSelect?: boolean;
+  onAdd: (r: Resource) => void;
+  onSub?: (r: Resource) => void;
+  onClear?: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between">
+        <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
+          {label}
+          {total !== undefined ? ` (${total})` : ""}
+        </span>
+        {!singleSelect && total !== undefined && total > 0 && onClear && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="cursor-pointer text-[11px] text-hud-muted underline-offset-2 hover:text-hud-cream hover:underline"
+          >
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-5 gap-1.5">
+        {RESOURCE_LIST.map((r) => {
+          const qty = counts[r];
+          const ratio = ratios ? ratios[r] : undefined;
+          const max = singleSelect
+            ? ratio !== undefined
+              ? ratio
+              : 1
+            : owned
+              ? owned[r]
+              : 99;
+          const canSelect = singleSelect
+            ? owned
+              ? owned[r] >= (ratio ?? 1)
+              : true
+            : qty < max;
+
+          return (
+            <div key={r} className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={!canSelect && qty === 0}
+                aria-label={`${label} ${RESOURCE_META[r].label}`}
+                onClick={() => {
+                  if (singleSelect || canSelect) onAdd(r);
+                }}
+                className={`relative flex h-12 w-full cursor-pointer flex-col items-center justify-center rounded-lg border transition-transform active:scale-95 ${
+                  qty > 0
+                    ? "border-hud-amber bg-hud-amber/20 shadow-[0_0_8px_rgba(234,185,82,0.35)]"
+                    : canSelect
+                      ? "border-hud-oak-border/60 bg-hud-deep/75 hover:border-hud-brass/80"
+                      : "cursor-not-allowed border-hud-oak-border/35 bg-hud-deep/40 opacity-45"
+                }`}
+              >
+                <img
+                  src={`/ui/icons/${r}.webp`}
+                  alt={RESOURCE_META[r].label}
+                  className="h-6 w-6 object-contain"
+                />
+                {owned && (
+                  <span
+                    className={`font-num text-[10px] font-semibold leading-none ${
+                      owned[r] > 0 ? "text-hud-cream" : "text-hud-muted"
+                    }`}
+                  >
+                    {owned[r]}
+                  </span>
+                )}
+                {ratio !== undefined && (
+                  <span
+                    className={`font-num absolute -top-1.5 -left-1 rounded px-1 py-0.5 text-[10px] font-extrabold leading-none shadow ${
+                      ratio < 4
+                        ? "border border-hud-amber/70 bg-hud-amber/90 text-hud-ink-dark"
+                        : "border border-hud-oak-border bg-hud-card text-hud-warm"
+                    }`}
+                  >
+                    {ratio}:1
+                  </span>
+                )}
+                {qty > 0 && !singleSelect && (
+                  <span className="font-num absolute -top-1.5 -right-1.5 rounded-full border border-hud-amber bg-hud-card px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-cream shadow">
+                    {qty}
+                  </span>
+                )}
+              </button>
+
+              {!singleSelect && qty > 0 && onSub ? (
+                <button
+                  type="button"
+                  aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
+                  onClick={() => onSub(r)}
+                  className="hud-btn min-h-[30px] w-full cursor-pointer text-xs leading-none sm:min-h-[26px]"
+                >
+                  −
+                </button>
+              ) : !singleSelect ? (
+                <span className="h-[30px] sm:h-[26px]" aria-hidden="true" />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function TradePopover({
   game,
   onCommand,
+  onProposeOpenTrade,
+  initialGive,
+  initialReceive,
   onClose,
 }: {
   game: GameState;
   onCommand: (cmd: GameCommand) => void;
+  onProposeOpenTrade: (
+    give: Partial<Record<Resource, number>>,
+    receive: Partial<Record<Resource, number>>,
+  ) => void;
+  initialGive?: Partial<Record<Resource, number>>;
+  initialReceive?: Partial<Record<Resource, number>>;
   onClose: () => void;
 }) {
   const [tradeTab, setTradeTab] = useState<"bank" | "player">("player");
-  const [partnerId, setPartnerId] = useState<PlayerId>(1);
   const [giveRes, setGiveRes] = useState<Resource>("wood");
   const [receiveRes, setReceiveRes] = useState<Resource>("ore");
-  const [giveOffer, setGiveOffer] =
-    useState<Record<Resource, number>>(EMPTY_OFFER);
-  const [receiveOffer, setReceiveOffer] =
-    useState<Record<Resource, number>>(EMPTY_OFFER);
+  const [giveOffer, setGiveOffer] = useState<Record<Resource, number>>(() => ({
+    ...EMPTY_OFFER,
+    ...initialGive,
+  }));
+  const [receiveOffer, setReceiveOffer] = useState<Record<Resource, number>>(
+    () => ({
+      ...EMPTY_OFFER,
+      ...initialReceive,
+    }),
+  );
 
   const active = game.players[game.currentPlayer];
   const portRatios = getPlayerPortRatios(game, game.currentPlayer);
@@ -47,6 +184,15 @@ export function TradePopover({
     0,
   );
 
+  const bankGiveCounts: Record<Resource, number> = {
+    ...EMPTY_OFFER,
+    [giveRes]: currentRatio,
+  };
+  const bankReceiveCounts: Record<Resource, number> = {
+    ...EMPTY_OFFER,
+    [receiveRes]: 1,
+  };
+
   return (
     <div
       data-hud-popover="true"
@@ -57,7 +203,7 @@ export function TradePopover({
       <div className="hud-scroll-body flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="font-display text-sm font-bold text-hud-gold uppercase">
-            Comercio activo
+            Comercio
           </span>
           <button
             type="button"
@@ -68,6 +214,7 @@ export function TradePopover({
             <IconClose />
           </button>
         </div>
+
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
@@ -91,202 +238,83 @@ export function TradePopover({
 
         {tradeTab === "player" ? (
           <>
-            <label className="flex items-center justify-between gap-2">
-              <span>Con:</span>
-              <select
-                value={partnerId}
-                onChange={(e) =>
-                  setPartnerId(Number(e.target.value) as PlayerId)
-                }
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {game.players
-                  .filter((p) => p.id !== game.currentPlayer)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {PLAYER_COLORS[p.id].name} ({totalCards(p.resources)}{" "}
-                      cartas)
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <p className="text-[11px] text-hud-muted">
+              Oferta abierta a la mesa: todos pueden aceptar, rechazar o
+              contraofertar.
+            </p>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
-                Ofrecés ({totalGiveOffer})
-              </span>
-              {RESOURCE_LIST.map((r) => {
-                const owned = active.resources[r];
-                const qty = giveOffer[r];
-                return (
-                  <div
-                    key={`give-${r}`}
-                    className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
-                      <img
-                        src={`/ui/icons/${r}.webp`}
-                        alt={RESOURCE_META[r].label}
-                        className="h-4 w-4 object-contain"
-                      />
-                      {RESOURCE_META[r].label}
-                      <span className="font-num text-[11px] text-hud-muted">
-                        ({owned})
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={qty <= 0}
-                        aria-label={`Quitar 1 ${RESOURCE_META[r].label} ofrecido`}
-                        onClick={() =>
-                          setGiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.max(0, prev[r] - 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        −
-                      </button>
-                      <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={qty >= owned}
-                        aria-label={`Agregar 1 ${RESOURCE_META[r].label} ofrecido`}
-                        onClick={() =>
-                          setGiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.min(owned, prev[r] + 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ResourceChipRow
+              label="Ofrecés"
+              total={totalGiveOffer}
+              counts={giveOffer}
+              owned={active.resources}
+              onAdd={(r) =>
+                setGiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.min(active.resources[r], prev[r] + 1),
+                }))
+              }
+              onSub={(r) =>
+                setGiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.max(0, prev[r] - 1),
+                }))
+              }
+              onClear={() => setGiveOffer(EMPTY_OFFER)}
+            />
 
-            <div className="flex flex-col gap-1.5">
-              <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
-                Pedís ({totalReceiveOffer})
-              </span>
-              {RESOURCE_LIST.map((r) => {
-                const qty = receiveOffer[r];
-                return (
-                  <div
-                    key={`recv-${r}`}
-                    className="flex items-center justify-between rounded-lg border border-hud-oak-border/55 bg-hud-deep/70 px-2.5 py-1"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-hud-ivory">
-                      <img
-                        src={`/ui/icons/${r}.webp`}
-                        alt={RESOURCE_META[r].label}
-                        className="h-4 w-4 object-contain"
-                      />
-                      {RESOURCE_META[r].label}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={qty <= 0}
-                        aria-label={`Quitar 1 ${RESOURCE_META[r].label} pedido`}
-                        onClick={() =>
-                          setReceiveOffer((prev) => ({
-                            ...prev,
-                            [r]: Math.max(0, prev[r] - 1),
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        −
-                      </button>
-                      <span className="font-num w-4 text-center text-xs font-bold text-hud-cream">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Agregar 1 ${RESOURCE_META[r].label} pedido`}
-                        onClick={() =>
-                          setReceiveOffer((prev) => ({
-                            ...prev,
-                            [r]: prev[r] + 1,
-                          }))
-                        }
-                        className="hud-btn h-6 w-6 cursor-pointer text-sm leading-none"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ResourceChipRow
+              label="Pedís"
+              total={totalReceiveOffer}
+              counts={receiveOffer}
+              onAdd={(r) =>
+                setReceiveOffer((prev) => ({ ...prev, [r]: prev[r] + 1 }))
+              }
+              onSub={(r) =>
+                setReceiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.max(0, prev[r] - 1),
+                }))
+              }
+              onClear={() => setReceiveOffer(EMPTY_OFFER)}
+            />
 
             <button
               type="button"
               disabled={totalGiveOffer < 1 || totalReceiveOffer < 1}
               onClick={() => {
-                const target =
-                  partnerId === game.currentPlayer
-                    ? (((game.currentPlayer + 1) %
-                        game.players.length) as PlayerId)
-                    : partnerId;
                 const give: Partial<Record<Resource, number>> = {};
                 const receive: Partial<Record<Resource, number>> = {};
                 for (const r of RESOURCE_LIST) {
                   if (giveOffer[r] > 0) give[r] = giveOffer[r];
                   if (receiveOffer[r] > 0) receive[r] = receiveOffer[r];
                 }
-                onCommand({
-                  type: "PLAYER_TRADE",
-                  player: game.currentPlayer,
-                  partner: target,
-                  give,
-                  receive,
-                });
+                onProposeOpenTrade(give, receive);
                 onClose();
               }}
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
-              Aceptar intercambio ({totalGiveOffer} × {totalReceiveOffer})
+              Proponer a la mesa ({totalGiveOffer} × {totalReceiveOffer})
             </button>
           </>
         ) : (
           <>
-            <label className="flex items-center justify-between gap-2">
-              <span>Das {currentRatio} de:</span>
-              <select
-                value={giveRes}
-                onChange={(e) => setGiveRes(e.target.value as Resource)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {RESOURCE_LIST.map((r) => (
-                  <option key={r} value={r}>
-                    {RESOURCE_META[r].label} ({active.resources[r]}) · {portRatios[r]}:1
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              <span>Pedís 1 de:</span>
-              <select
-                value={receiveRes}
-                onChange={(e) => setReceiveRes(e.target.value as Resource)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {RESOURCE_LIST.map((r) => (
-                  <option key={r} value={r}>
-                    {RESOURCE_META[r].label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ResourceChipRow
+              label={`Das ${currentRatio} de ${RESOURCE_META[giveRes].label}`}
+              counts={bankGiveCounts}
+              owned={active.resources}
+              ratios={portRatios}
+              singleSelect
+              onAdd={(r) => setGiveRes(r)}
+            />
+
+            <ResourceChipRow
+              label={`Pedís 1 de ${RESOURCE_META[receiveRes].label}`}
+              counts={bankReceiveCounts}
+              singleSelect
+              onAdd={(r) => setReceiveRes(r)}
+            />
+
             <button
               type="button"
               disabled={
@@ -306,8 +334,8 @@ export function TradePopover({
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
               {currentRatio < 4
-                ? `Cambiar en puerto ${currentRatio}:1`
-                : "Cambiar con banco 4:1"}
+                ? `Cambiar ${currentRatio}:1 en puerto`
+                : "Cambiar 4:1 con banco"}
             </button>
           </>
         )}

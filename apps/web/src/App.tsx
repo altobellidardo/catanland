@@ -12,6 +12,7 @@ import {
   createGameState,
   createRandomBoard,
   dispatch,
+  evaluateBotTrade,
   getRobberVictims,
   type DevCardKind,
   type GameCommand,
@@ -32,6 +33,7 @@ import {
   formatGameEvents,
   type LogEntry,
 } from "./components/hud/EventLogPopover";
+import type { OpenTradeState } from "./components/hud/GameModals";
 import { IntroSplash } from "./components/IntroSplash";
 import { LobbyModal, type NewGameConfig } from "./components/LobbyModal";
 import type {
@@ -67,16 +69,15 @@ function computeCaravanRoute(
   state: GameState,
   fromPlayer: PlayerId,
   toPlayer?: PlayerId,
-): { from: [number, number]; to: [number, number] } {
-  const playerVertex = (pid: PlayerId): [number, number] | null => {
-    for (const [vId, b] of Object.entries(state.buildings)) {
-      if (b.owner === pid) {
-        const v = state.topology.vertices[vId];
-        if (v) return [v.x, v.z];
-      }
-    }
-    return null;
-  };
+): {
+  from: [number, number];
+  to: [number, number];
+  waypoints: [number, number][];
+} {
+  const playerVertexIds = (pid: PlayerId): string[] =>
+    Object.entries(state.buildings)
+      .filter(([vId, b]) => b.owner === pid && Boolean(state.topology.vertices[vId]))
+      .map(([vId]) => vId);
 
   const portWorld = (
     port: GameState["board"]["ports"][number],
@@ -88,27 +89,139 @@ function computeCaravanRoute(
     return [lx + (dx / len) * dist, lz + (dz / len) * dist];
   };
 
-  const from =
-    playerVertex(fromPlayer) ??
-    (state.board.ports[0] ? portWorld(state.board.ports[0]) : [-4.2, 0]);
+  /** Weighted Dijkstra across the 54-vertex hex graph, preferring built roads. */
+  const shortestEdgePath = (
+    starts: string[],
+    targets: Set<string>,
+  ): [number, number][] | null => {
+    if (starts.length === 0 || targets.size === 0) return null;
+    const dist = new Map<string, number>();
+    const prev = new Map<string, string | null>();
+    const unvisited = new Set<string>(Object.keys(state.topology.vertices));
+
+    for (const s of starts) {
+      dist.set(s, 0);
+      prev.set(s, null);
+    }
+
+    let foundTarget: string | null = null;
+    while (unvisited.size > 0) {
+      let bestId: string | null = null;
+      let bestD = Infinity;
+      for (const id of unvisited) {
+        const d = dist.get(id) ?? Infinity;
+        if (d < bestD) {
+          bestD = d;
+          bestId = id;
+        }
+      }
+      if (!bestId || bestD === Infinity) break;
+      unvisited.delete(bestId);
+
+      if (targets.has(bestId)) {
+        foundTarget = bestId;
+        break;
+      }
+
+      const node = state.topology.vertices[bestId];
+      for (const edgeId of node.edgeIds) {
+        const edge = state.topology.edges[edgeId];
+        if (!edge) continue;
+        const nextId =
+          edge.vertices[0] === bestId ? edge.vertices[1] : edge.vertices[0];
+        if (!unvisited.has(nextId)) continue;
+        // Strongly prefer traversing actual built roads
+        const weight = state.roads[edgeId] !== undefined ? 1 : 2.5;
+        const alt = bestD + weight;
+        if (alt < (dist.get(nextId) ?? Infinity)) {
+          dist.set(nextId, alt);
+          prev.set(nextId, bestId);
+        }
+      }
+    }
+
+    if (!foundTarget) return null;
+    const chain: [number, number][] = [];
+    let curr: string | null = foundTarget;
+    while (curr) {
+      const v = state.topology.vertices[curr];
+      if (v) chain.push([v.x, v.z]);
+      curr = prev.get(curr) ?? null;
+    }
+    chain.reverse();
+    return chain;
+  };
+
+  const fromIds = playerVertexIds(fromPlayer);
+  const fromFallback: [number, number] =
+    fromIds.length > 0
+      ? [
+          state.topology.vertices[fromIds[0]].x,
+          state.topology.vertices[fromIds[0]].z,
+        ]
+      : state.board.ports[0]
+        ? portWorld(state.board.ports[0])
+        : [-4.2, 0];
 
   if (toPlayer !== undefined) {
-    const partnerPos = playerVertex(toPlayer);
-    if (partnerPos) return { from, to: partnerPos };
+    const toIds = playerVertexIds(toPlayer);
+    const path = shortestEdgePath(fromIds, new Set(toIds));
+    if (path && path.length >= 2) {
+      return { from: path[0], to: path[path.length - 1], waypoints: path };
+    }
+    if (toIds.length > 0) {
+      const v = state.topology.vertices[toIds[0]];
+      const to: [number, number] = [v.x, v.z];
+      return { from: fromFallback, to, waypoints: [fromFallback, to] };
+    }
   }
 
-  // Bank trade (or fallback): travel to the nearest harbor dock
-  let bestPort: [number, number] = [4.2, 0];
+  // Bank/port trade: travel along hex edges to the nearest harbor dock
+  let bestPort = state.board.ports[0];
   let bestDist = Infinity;
   for (const port of state.board.ports) {
     const p = portWorld(port);
-    const d = Math.hypot(p[0] - from[0], p[1] - from[1]);
+    const d = Math.hypot(p[0] - fromFallback[0], p[1] - fromFallback[1]);
     if (d > 1.0 && d < bestDist) {
       bestDist = d;
-      bestPort = p;
+      bestPort = port;
     }
   }
-  return { from, to: bestPort };
+  const toPortPos: [number, number] = bestPort
+    ? portWorld(bestPort)
+    : [4.2, 0];
+
+  if (bestPort && fromIds.length > 0) {
+    const landHex = state.board.hexes.find(
+      (h) =>
+        h.coord.q === bestPort.landCoord.q &&
+        h.coord.r === bestPort.landCoord.r,
+    );
+    if (landHex) {
+      const vIds = state.topology.hexVertices[landHex.id] ?? [];
+      const closestToDock = [...vIds]
+        .sort((a, b) => {
+          const va = state.topology.vertices[a];
+          const vb = state.topology.vertices[b];
+          return (
+            Math.hypot(va.x - toPortPos[0], va.z - toPortPos[1]) -
+            Math.hypot(vb.x - toPortPos[0], vb.z - toPortPos[1])
+          );
+        })
+        .slice(0, 2);
+      const path = shortestEdgePath(fromIds, new Set(closestToDock));
+      if (path && path.length >= 1) {
+        const full = [...path, toPortPos];
+        return { from: full[0], to: toPortPos, waypoints: full };
+      }
+    }
+  }
+
+  return {
+    from: fromFallback,
+    to: toPortPos,
+    waypoints: [fromFallback, toPortPos],
+  };
 }
 
 function getInitialSeed(): number {
@@ -165,6 +278,7 @@ export function App() {
     hexId: string;
     victims: PlayerId[];
   } | null>(null);
+  const [openTrade, setOpenTrade] = useState<OpenTradeState | null>(null);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -398,6 +512,43 @@ export function App() {
     [botPlayers, game, muted, showBanner],
   );
 
+  const handleProposeOpenTrade = useCallback(
+    (
+      give: Partial<Record<Resource, number>>,
+      receive: Partial<Record<Resource, number>>,
+    ) => {
+      const responses = game.players
+        .filter((p) => p.id !== game.currentPlayer)
+        .map((p) => {
+          if (botPlayers.has(p.id)) {
+            const verdict = evaluateBotTrade(
+              game,
+              p.id,
+              game.currentPlayer,
+              give,
+              receive,
+            );
+            return {
+              playerId: p.id,
+              status: verdict.accept
+                ? ("accepted" as const)
+                : ("rejected" as const),
+              reason: verdict.reason,
+            };
+          }
+          return { playerId: p.id, status: "pending" as const };
+        });
+
+      setOpenTrade({
+        from: game.currentPlayer,
+        give,
+        receive,
+        responses,
+      });
+    },
+    [botPlayers, game],
+  );
+
   const handleClearMode = useCallback(() => setBuildMode("none"), []);
 
   const handlePreviewBoard = useCallback(
@@ -425,6 +576,7 @@ export function App() {
       setCaravanTrip(null);
       setEventLog([]);
       setPendingRobberSteal(null);
+      setOpenTrade(null);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -549,6 +701,52 @@ export function App() {
             });
           }}
           onCancelRobberVictim={() => setPendingRobberSteal(null)}
+          onProposeOpenTrade={handleProposeOpenTrade}
+          openTrade={openTrade}
+          onAcceptOpenTrade={(playerId) => {
+            setOpenTrade((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    responses: prev.responses.map((r) =>
+                      r.playerId === playerId
+                        ? { ...r, status: "accepted" }
+                        : r,
+                    ),
+                  }
+                : null,
+            );
+          }}
+          onRejectOpenTrade={(playerId) => {
+            setOpenTrade((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    responses: prev.responses.map((r) =>
+                      r.playerId === playerId
+                        ? { ...r, status: "rejected", reason: "Rechazó" }
+                        : r,
+                    ),
+                  }
+                : null,
+            );
+          }}
+          onConfirmOpenTrade={(partnerId) => {
+            if (!openTrade) return;
+            const trade = openTrade;
+            setOpenTrade(null);
+            handleCommand({
+              type: "PLAYER_TRADE",
+              player: trade.from,
+              partner: partnerId,
+              give: trade.give,
+              receive: trade.receive,
+            });
+            setToast(
+              `Intercambio cerrado con ${PLAYER_COLORS[partnerId].name}`,
+            );
+          }}
+          onCloseOpenTrade={() => setOpenTrade(null)}
           debugActions={debugActions}
         />
       )}

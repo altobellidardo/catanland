@@ -29,7 +29,11 @@ export interface UseDebugActionsParams {
     state: GameState,
     fromPlayer: PlayerId,
     partner?: PlayerId,
-  ) => { from: [number, number]; to: [number, number] };
+  ) => {
+    from: [number, number];
+    to: [number, number];
+    waypoints?: [number, number][];
+  };
   showBanner: (title: string, subtitle?: string, accent?: string) => void;
   setToast: Dispatch<SetStateAction<string | null>>;
   setRollPulse: Dispatch<SetStateAction<number>>;
