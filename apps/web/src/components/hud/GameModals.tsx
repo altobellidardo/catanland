@@ -236,7 +236,7 @@ export function VictoryModal({
           </div>
 
           {vpHistory.length >= 2 && (
-            <div className="rounded-lg border border-hud-oak-border/60 bg-hud-deep/70 p-2.5 text-left">
+            <div className="rounded-lg bg-hud-deep/70 p-2.5 text-left">
               <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className="font-display font-bold tracking-wider text-hud-gold uppercase">
                   Evolución de PV
@@ -304,7 +304,7 @@ export function VictoryModal({
           )}
 
           {totalRolls > 0 && (
-            <div className="rounded-lg border border-hud-oak-border/60 bg-hud-deep/70 p-2.5 text-left">
+            <div className="rounded-lg bg-hud-deep/70 p-2.5 text-left">
               <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className="font-display font-bold tracking-wider text-hud-gold uppercase">
                   Tiradas vs. Gauss

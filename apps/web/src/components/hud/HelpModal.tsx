@@ -66,7 +66,7 @@ export function HelpModal({
 
           {tab === "controls" ? (
             <div className="flex flex-col gap-2.5 text-hud-warm">
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-3">
+              <div className="rounded-lg bg-hud-deep/65 p-3">
                 <h3 className="font-display mb-1.5 text-xs font-bold tracking-wider text-hud-gold uppercase">
                   Computadora (Mouse + Teclado)
                 </h3>
@@ -98,7 +98,7 @@ export function HelpModal({
                 </ul>
               </div>
 
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-3">
+              <div className="rounded-lg bg-hud-deep/65 p-3">
                 <h3 className="font-display mb-1.5 text-xs font-bold tracking-wider text-hud-gold uppercase">
                   Celular (Táctil)
                 </h3>
@@ -125,16 +125,16 @@ export function HelpModal({
             </div>
           ) : (
             <div className="flex flex-col gap-2 leading-snug text-hud-warm">
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Objetivo:</strong> ser el
                 primero en llegar a <strong className="text-hud-cream">8 o 10 Puntos de Victoria (PV)</strong>.
               </div>
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Turnos y producción:</strong>{" "}
                 tirás 2 dados; todo hexágono con ese número (si no tiene al ladrón) produce
                 1 recurso por poblado y 2 por ciudad.
               </div>
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Construcción:</strong>
                 <ul className="mt-1 flex flex-col gap-0.5 text-[11px]">
                   <li>• <strong>Camino:</strong> 1 {RESOURCE_META.wood.label} + 1 {RESOURCE_META.clay.label}</li>
@@ -143,17 +143,17 @@ export function HelpModal({
                   <li>• <strong>Desarrollo:</strong> 1 {RESOURCE_META.sheep.label} + 1 {RESOURCE_META.wheat.label} + 1 {RESOURCE_META.ore.label}</li>
                 </ul>
               </div>
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Ladrón (sale 7):</strong>{" "}
                 quienes tengan 8+ cartas descartan la mitad. Movés el ladrón a otro hexágono,
                 bloqueás su número y le robás 1 carta al azar a un rival adyacente.
               </div>
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Comercio y puertos:</strong>{" "}
                 podés lanzar una propuesta abierta a la mesa o cambiar con el banco{" "}
                 <strong>4:1</strong> (o <strong>3:1</strong> / <strong>2:1</strong> si tenés un poblado en un puerto).
               </div>
-              <div className="rounded-lg border border-hud-oak-border/55 bg-hud-deep/65 p-2.5">
+              <div className="rounded-lg bg-hud-deep/65 p-2.5">
                 <strong className="text-hud-gold">Bonificaciones (+2 PV):</strong>{" "}
                 <strong>Ruta más larga</strong> (≥ 5 caminos seguidos) y{" "}
                 <strong>Mayor ejército</strong> (≥ 3 caballeros jugados).

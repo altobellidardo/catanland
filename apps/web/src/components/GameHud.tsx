@@ -808,7 +808,7 @@ export function GameHud({
         <div
           role="region"
           aria-label="Confirmar colocación"
-          className="hud-panel fixed bottom-[calc(env(safe-area-inset-bottom)+11.25rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full px-2.5 py-1.5 shadow-2xl sm:bottom-28"
+          className="hud-panel hud-confirm-bar fixed bottom-[calc(env(safe-area-inset-bottom)+11.25rem)] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full px-2.5 py-1.5 shadow-2xl sm:bottom-28"
         >
           <button
             type="button"
