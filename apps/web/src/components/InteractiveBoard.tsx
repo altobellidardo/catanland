@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import {
   HEX_HEIGHT,
@@ -8,7 +9,12 @@ import {
 } from "@catan/shared";
 import type { GameCommand, GameState } from "@catan/game-core";
 import type { BuildMode } from "./GameHud";
-import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
+import type {
+  BuildFxEvent,
+  CaravanTrip,
+  CollectBurst,
+  PendingPlacement,
+} from "../fx";
 import { ChimneySmoke } from "./HexTiles";
 import {
   AnimatedRobber,
@@ -58,12 +64,26 @@ function getPlayerTargetMats(playerId: number) {
   return pair;
 }
 
+function tokenToPips(token: number | null | undefined): number {
+  if (!token || token < 2 || token > 12 || token === 7) return 0;
+  return 6 - Math.abs(7 - token);
+}
+
+const _pendingTargetMat = new THREE.MeshBasicMaterial({
+  color: "#eab952",
+  transparent: true,
+  opacity: 0.96,
+});
+
 export function InteractiveBoardOverlay({
   game,
   isBotTurn,
   buildMode,
   onCommand,
   onClearMode,
+  showPipOverlay,
+  pendingPlacement,
+  onPendingPlacementChange,
   caravanTrip,
   collectBursts,
   buildFxList,
@@ -74,6 +94,9 @@ export function InteractiveBoardOverlay({
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
+  showPipOverlay: boolean;
+  pendingPlacement: PendingPlacement | null;
+  onPendingPlacementChange: (next: PendingPlacement | null) => void;
   caravanTrip: CaravanTrip | null;
   collectBursts: CollectBurst[];
   buildFxList: BuildFxEvent[];
@@ -84,6 +107,21 @@ export function InteractiveBoardOverlay({
   const { vertex: playerVertexMat, edge: playerEdgeMat } = getPlayerTargetMats(
     game.currentPlayer,
   );
+
+  const hexById = useMemo(() => {
+    const map = new Map<string, (typeof game.board.hexes)[number]>();
+    for (const h of game.board.hexes) map.set(h.id, h);
+    return map;
+  }, [game.board.hexes]);
+
+  const showPipsNow =
+    showPipOverlay &&
+    (game.phase === "setup_settlement" || buildMode === "settlement");
+
+  const isCoarsePointer = (e: { nativeEvent?: Event }) =>
+    (e.nativeEvent as PointerEvent | undefined)?.pointerType === "touch" ||
+    (typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches);
 
   const surfaceY = HEX_HEIGHT * 0.84;
   const showVertexTargets =
@@ -223,42 +261,114 @@ export function InteractiveBoardOverlay({
           }
 
           const isHover = hoverVertex === v.id;
+          const isPending =
+            pendingPlacement?.kind === "vertex" &&
+            pendingPlacement.id === v.id;
+          const pips = showPipsNow
+            ? v.hexIds.reduce(
+                (acc, hId) => acc + tokenToPips(hexById.get(hId)?.token),
+                0,
+              )
+            : 0;
+          const actionKind: "settlement" | "city" =
+            buildMode === "city" ? "city" : "settlement";
+
+          const executeVertex = () => {
+            onPendingPlacementChange(null);
+            if (game.phase === "setup_settlement") {
+              onCommand({
+                type: "PLACE_SETTLEMENT",
+                player: game.currentPlayer,
+                vertexId: v.id,
+              });
+            } else if (buildMode === "settlement") {
+              onCommand({
+                type: "BUILD_SETTLEMENT",
+                player: game.currentPlayer,
+                vertexId: v.id,
+              });
+              onClearMode();
+            } else if (buildMode === "city") {
+              onCommand({
+                type: "BUILD_CITY",
+                player: game.currentPlayer,
+                vertexId: v.id,
+              });
+              onClearMode();
+            }
+          };
+
           return (
-            <mesh
-              key={v.id}
-              position={[v.x, surfaceY + (isHover ? 0.24 : 0.14), v.z]}
-              geometry={_vertexTargetGeo}
-              material={isHover ? _hoverTargetMat : playerVertexMat}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHoverVertex(v.id);
-              }}
-              onPointerOut={() => setHoverVertex(null)}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (game.phase === "setup_settlement") {
-                  onCommand({
-                    type: "PLACE_SETTLEMENT",
-                    player: game.currentPlayer,
-                    vertexId: v.id,
-                  });
-                } else if (buildMode === "settlement") {
-                  onCommand({
-                    type: "BUILD_SETTLEMENT",
-                    player: game.currentPlayer,
-                    vertexId: v.id,
-                  });
-                  onClearMode();
-                } else if (buildMode === "city") {
-                  onCommand({
-                    type: "BUILD_CITY",
-                    player: game.currentPlayer,
-                    vertexId: v.id,
-                  });
-                  onClearMode();
+            <group key={v.id}>
+              <mesh
+                position={[
+                  v.x,
+                  surfaceY + (isPending ? 0.28 : isHover ? 0.24 : 0.14),
+                  v.z,
+                ]}
+                scale={isPending ? [1.28, 1.35, 1.28] : [1, 1, 1]}
+                geometry={_vertexTargetGeo}
+                material={
+                  isPending
+                    ? _pendingTargetMat
+                    : isHover
+                      ? _hoverTargetMat
+                      : playerVertexMat
                 }
-              }}
-            />
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoverVertex(v.id);
+                }}
+                onPointerOut={() => setHoverVertex(null)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isCoarsePointer(e) && !isPending) {
+                    onPendingPlacementChange({
+                      kind: "vertex",
+                      id: v.id,
+                      action: actionKind,
+                    });
+                    return;
+                  }
+                  executeVertex();
+                }}
+              />
+              {isPending && (
+                <group position={[v.x, surfaceY + 0.04, v.z]}>
+                  <DropInPiece
+                    url={
+                      actionKind === "city"
+                        ? MODEL_PATHS.city
+                        : MODEL_PATHS.settlement
+                    }
+                    position={[0, 0, 0]}
+                    scale={0.44}
+                    playerHex={PLAYER_COLORS[game.currentPlayer].hex}
+                    animateDrop={false}
+                  />
+                </group>
+              )}
+              {showPipsNow && pips > 0 && (
+                <Html
+                  position={[v.x, surfaceY + (isPending ? 0.85 : 0.52), v.z]}
+                  center
+                  zIndexRange={[5, 0]}
+                  style={{ pointerEvents: "none" }}
+                >
+                  <span
+                    className={`font-num inline-flex min-w-[20px] items-center justify-center rounded-full border px-1 py-0.5 text-[10px] font-extrabold leading-none shadow-md ${
+                      pips >= 11
+                        ? "border-hud-ink-dark/70 bg-hud-amber text-hud-ink-dark"
+                        : pips >= 8
+                          ? "border-hud-brass bg-hud-card/90 text-hud-ivory"
+                          : "border-hud-oak-border/80 bg-hud-deep/85 text-hud-muted"
+                    }`}
+                  >
+                    {pips}
+                  </span>
+                </Html>
+              )}
+            </group>
           );
         })}
 
@@ -276,40 +386,75 @@ export function InteractiveBoardOverlay({
           const vb = game.topology.vertices[edge.vertices[1]];
           const rotY = Math.atan2(vb.x - va.x, vb.z - va.z);
           const isHover = hoverEdge === edge.id;
+          const isPending =
+            pendingPlacement?.kind === "edge" &&
+            pendingPlacement.id === edge.id;
+
+          const executeEdge = () => {
+            onPendingPlacementChange(null);
+            if (game.phase === "setup_road") {
+              onCommand({
+                type: "PLACE_ROAD",
+                player: game.currentPlayer,
+                edgeId: edge.id,
+              });
+            } else if (buildMode === "road") {
+              onCommand({
+                type: "BUILD_ROAD",
+                player: game.currentPlayer,
+                edgeId: edge.id,
+              });
+              onClearMode();
+            }
+          };
+
           return (
-            <mesh
-              key={edge.id}
-              position={[
-                edge.midX,
-                surfaceY + (isHover ? 0.18 : 0.1),
-                edge.midZ,
-              ]}
-              rotation={[0, rotY, 0]}
-              geometry={_edgeTargetGeo}
-              material={isHover ? _hoverTargetMat : playerEdgeMat}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHoverEdge(edge.id);
-              }}
-              onPointerOut={() => setHoverEdge(null)}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (game.phase === "setup_road") {
-                  onCommand({
-                    type: "PLACE_ROAD",
-                    player: game.currentPlayer,
-                    edgeId: edge.id,
-                  });
-                } else if (buildMode === "road") {
-                  onCommand({
-                    type: "BUILD_ROAD",
-                    player: game.currentPlayer,
-                    edgeId: edge.id,
-                  });
-                  onClearMode();
+            <group key={edge.id}>
+              <mesh
+                position={[
+                  edge.midX,
+                  surfaceY + (isPending ? 0.2 : isHover ? 0.18 : 0.1),
+                  edge.midZ,
+                ]}
+                scale={isPending ? [1.2, 1.3, 1.04] : [1, 1, 1]}
+                rotation={[0, rotY, 0]}
+                geometry={_edgeTargetGeo}
+                material={
+                  isPending
+                    ? _pendingTargetMat
+                    : isHover
+                      ? _hoverTargetMat
+                      : playerEdgeMat
                 }
-              }}
-            />
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoverEdge(edge.id);
+                }}
+                onPointerOut={() => setHoverEdge(null)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isCoarsePointer(e) && !isPending) {
+                    onPendingPlacementChange({
+                      kind: "edge",
+                      id: edge.id,
+                      action: "road",
+                    });
+                    return;
+                  }
+                  executeEdge();
+                }}
+              />
+              {isPending && (
+                <DropInPiece
+                  url={MODEL_PATHS.road}
+                  position={[edge.midX, surfaceY + 0.04, edge.midZ]}
+                  scale={[0.42, 0.42, 0.88]}
+                  rotation={[0, rotY, 0]}
+                  playerHex={PLAYER_COLORS[game.currentPlayer].hex}
+                  animateDrop={false}
+                />
+              )}
+            </group>
           );
         })}
     </group>

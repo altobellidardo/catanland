@@ -42,6 +42,8 @@ import type {
   CaravanTrip,
   CardGainPulse,
   CollectBurst,
+  PendingPlacement,
+  VpSnapshot,
 } from "./fx";
 import { useBotTurn } from "./hooks/useBotTurn";
 import { useDebugActions } from "./hooks/useDebugActions";
@@ -279,6 +281,17 @@ export function App() {
     victims: PlayerId[];
   } | null>(null);
   const [openTrade, setOpenTrade] = useState<OpenTradeState | null>(null);
+  const [showPipOverlay, setShowPipOverlay] = useState(true);
+  const [pendingPlacement, setPendingPlacement] =
+    useState<PendingPlacement | null>(null);
+  const [diceHistory, setDiceHistory] = useState<number[]>([]);
+  const [vpHistory, setVpHistory] = useState<VpSnapshot[]>([
+    { turn: 0, vps: [0, 0, 0, 0] },
+  ]);
+
+  useEffect(() => {
+    setPendingPlacement(null);
+  }, [game.phase, game.currentPlayer, buildMode]);
 
   useEffect(() => {
     if (ambientOn && !muted) ambientOcean.start();
@@ -402,6 +415,7 @@ export function App() {
         for (const ev of res.events) {
           if (ev.type === "DICE_ROLLED") {
             setRollPulse((k) => k + 1);
+            setDiceHistory((prev) => [...prev, ev.total]);
             if (ev.total === 7) {
               showBanner(
                 "¡Salió un 7!",
@@ -506,6 +520,20 @@ export function App() {
           setEventLog((prevLog) => [...newLog.reverse(), ...prevLog].slice(0, 24));
         }
 
+        if (
+          res.state.turnNumber !== game.turnNumber ||
+          res.state.phase === "finished"
+        ) {
+          setVpHistory((prev) => {
+            const snap: VpSnapshot = {
+              turn: res.state.turnNumber,
+              vps: res.state.players.map((p) => p.victoryPoints),
+            };
+            const next = [...prev, snap];
+            return next.length > 48 ? next.slice(-48) : next;
+          });
+        }
+
         return res.state;
       });
     },
@@ -577,6 +605,11 @@ export function App() {
       setEventLog([]);
       setPendingRobberSteal(null);
       setOpenTrade(null);
+      setPendingPlacement(null);
+      setDiceHistory([]);
+      setVpHistory([
+        { turn: 0, vps: Array(4).fill(0) as number[] },
+      ]);
       setShowLobby(false);
       setHasStartedOnce(true);
       if (typeof window !== "undefined") {
@@ -608,8 +641,53 @@ export function App() {
     setRollPulse(0);
     setCollectBursts([]);
     setBuildFxList([]);
+    setPendingPlacement(null);
+    setDiceHistory([]);
+    setVpHistory([{ turn: 0, vps: [0, 0, 0, 0] }]);
     setToast(randomBoard ? "Nuevo mapa aleatorio balanceado" : "Mapa clásico");
   }, []);
+
+  const handleConfirmPlacement = useCallback(() => {
+    if (!pendingPlacement) return;
+    const { kind, id, action } = pendingPlacement;
+    setPendingPlacement(null);
+    if (kind === "vertex") {
+      if (game.phase === "setup_settlement") {
+        handleCommand({
+          type: "PLACE_SETTLEMENT",
+          player: game.currentPlayer,
+          vertexId: id,
+        });
+      } else if (action === "city") {
+        handleCommand({
+          type: "BUILD_CITY",
+          player: game.currentPlayer,
+          vertexId: id,
+        });
+        handleClearMode();
+      } else {
+        handleCommand({
+          type: "BUILD_SETTLEMENT",
+          player: game.currentPlayer,
+          vertexId: id,
+        });
+        handleClearMode();
+      }
+    } else if (game.phase === "setup_road") {
+      handleCommand({
+        type: "PLACE_ROAD",
+        player: game.currentPlayer,
+        edgeId: id,
+      });
+    } else {
+      handleCommand({
+        type: "BUILD_ROAD",
+        player: game.currentPlayer,
+        edgeId: id,
+      });
+      handleClearMode();
+    }
+  }, [pendingPlacement, game.phase, game.currentPlayer, handleCommand, handleClearMode]);
 
   useBotTurn({
     game,
@@ -643,6 +721,12 @@ export function App() {
           buildMode={buildMode}
           onCommand={handleCommand}
           onClearMode={handleClearMode}
+          showPipOverlay={showPipOverlay}
+          pendingPlacement={pendingPlacement}
+          onPendingPlacementChange={(next) => {
+            if (next && !muted) sfx.select();
+            setPendingPlacement(next);
+          }}
           caravanTrip={caravanTrip}
           rollPulse={rollPulse}
           cameraResetPulse={cameraResetPulse}
@@ -681,6 +765,13 @@ export function App() {
           setAmbientOn={setAmbientOn}
           lighting={lighting}
           setLighting={setLighting}
+          showPipOverlay={showPipOverlay}
+          setShowPipOverlay={setShowPipOverlay}
+          pendingPlacement={pendingPlacement}
+          onConfirmPlacement={handleConfirmPlacement}
+          onCancelPlacement={() => setPendingPlacement(null)}
+          diceHistory={diceHistory}
+          vpHistory={vpHistory}
           fpsRef={fpsRef}
           rollPulse={rollPulse}
           toast={toast}

@@ -20,7 +20,12 @@ import { PlacedModel, useClonedModel, useMergedModel } from "./ModelHelpers";
 import { InteractiveBoardOverlay } from "./InteractiveBoard";
 import { Dice3D } from "./Dice3D";
 import type { BuildMode } from "./GameHud";
-import type { BuildFxEvent, CaravanTrip, CollectBurst } from "../fx";
+import type {
+  BuildFxEvent,
+  CaravanTrip,
+  CollectBurst,
+  PendingPlacement,
+} from "../fx";
 
 const _topDownPos = new THREE.Vector3(0, 19.5, 0.01);
 const _topDownPortraitPos = new THREE.Vector3(0, 26.5, 0.01);
@@ -354,6 +359,9 @@ export function IslandScene({
   buildMode,
   onCommand,
   onClearMode,
+  showPipOverlay,
+  pendingPlacement,
+  onPendingPlacementChange,
   caravanTrip,
   rollPulse,
   cameraResetPulse,
@@ -371,6 +379,9 @@ export function IslandScene({
   buildMode: BuildMode;
   onCommand: (cmd: GameCommand) => void;
   onClearMode: () => void;
+  showPipOverlay: boolean;
+  pendingPlacement: PendingPlacement | null;
+  onPendingPlacementChange: (next: PendingPlacement | null) => void;
   caravanTrip: CaravanTrip | null;
   rollPulse: number;
   cameraResetPulse: number;
@@ -573,6 +584,9 @@ export function IslandScene({
         buildMode={buildMode}
         onCommand={onCommand}
         onClearMode={onClearMode}
+        showPipOverlay={showPipOverlay}
+        pendingPlacement={pendingPlacement}
+        onPendingPlacementChange={onPendingPlacementChange}
         caravanTrip={caravanTrip}
         collectBursts={collectBursts}
         buildFxList={buildFxList}

@@ -34,6 +34,17 @@ export interface CaravanTrip {
   waypoints?: [number, number][];
 }
 
+export interface PendingPlacement {
+  kind: "vertex" | "edge";
+  id: string;
+  action: "settlement" | "city" | "road";
+}
+
+export interface VpSnapshot {
+  turn: number;
+  vps: number[];
+}
+
 export interface DebugActions {
   skipSetup: () => void;
   grantResources: () => void;
