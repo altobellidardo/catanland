@@ -94,16 +94,20 @@ function ResourceChipRow({
                   className="h-6 w-6 object-contain"
                 />
                 {owned && (
-                  <span className="font-num text-[9px] leading-none text-hud-muted">
+                  <span
+                    className={`font-num text-[10px] font-semibold leading-none ${
+                      owned[r] > 0 ? "text-hud-cream" : "text-hud-muted"
+                    }`}
+                  >
                     {owned[r]}
                   </span>
                 )}
                 {ratio !== undefined && (
                   <span
-                    className={`font-num absolute -top-1.5 -left-1 rounded px-1 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                    className={`font-num absolute -top-1.5 -left-1 rounded px-1 py-0.5 text-[10px] font-extrabold leading-none shadow ${
                       ratio < 4
-                        ? "border border-hud-amber/70 bg-hud-amber/90 text-[#231607]"
-                        : "border border-hud-oak-border bg-hud-card text-hud-muted"
+                        ? "border border-hud-amber/70 bg-hud-amber/90 text-hud-ink-dark"
+                        : "border border-hud-oak-border bg-hud-card text-hud-warm"
                     }`}
                   >
                     {ratio}:1
@@ -121,12 +125,12 @@ function ResourceChipRow({
                   type="button"
                   aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
                   onClick={() => onSub(r)}
-                  className="hud-btn h-5 w-full cursor-pointer text-[11px] leading-none"
+                  className="hud-btn min-h-[30px] w-full cursor-pointer text-xs leading-none sm:min-h-[26px]"
                 >
                   −
                 </button>
               ) : !singleSelect ? (
-                <span className="h-5" aria-hidden="true" />
+                <span className="h-[30px] sm:h-[26px]" aria-hidden="true" />
               ) : null}
             </div>
           );

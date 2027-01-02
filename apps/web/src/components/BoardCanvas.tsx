@@ -36,8 +36,8 @@ function LoadingOverlay() {
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full border border-hud-oak-border bg-hud-deep">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-hud-amber-dark to-hud-amber transition-all duration-150"
-            style={{ width: `${pct}%` }}
+            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-hud-amber-dark to-hud-amber transition-transform duration-150"
+            style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
         <span className="truncate text-xs text-hud-muted">{label}</span>

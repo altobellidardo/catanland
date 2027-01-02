@@ -385,12 +385,12 @@ export function OpenTradeModal({
                         {isBot ? " · BOT" : ""}
                       </span>
                       {resp.status === "rejected" && (
-                        <span className="text-[10px] text-hud-muted">
+                        <span className="text-[11px] text-hud-muted">
                           Rechazó{resp.reason ? ` (${resp.reason})` : ""}
                         </span>
                       )}
                       {resp.status === "accepted" && (
-                        <span className="text-[10px] font-semibold text-hud-amber">
+                        <span className="text-[11px] font-semibold text-hud-amber">
                           ¡Aceptó la oferta!
                         </span>
                       )}
@@ -411,30 +411,38 @@ export function OpenTradeModal({
                         <button
                           type="button"
                           onClick={() => onAccept(resp.playerId)}
-                          className="hud-btn hud-btn-active-leaf cursor-pointer px-2 py-1 text-[10px]"
+                          className="hud-btn hud-btn-active-leaf inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center px-2 py-1 text-xs"
                           title="Aceptar"
+                          aria-label={`Aceptar oferta de ${meta.name}`}
                         >
                           ✓
                         </button>
                         <button
                           type="button"
                           onClick={() => onCounter(resp.playerId)}
-                          className="hud-btn hud-btn-active-teal cursor-pointer px-2 py-1 text-[10px]"
+                          className="hud-btn hud-btn-active-teal inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center px-2 py-1 text-xs"
                           title="Contraofertar"
+                          aria-label={`Contraofertar a ${meta.name}`}
                         >
                           ⇄
                         </button>
                         <button
                           type="button"
                           onClick={() => onReject(resp.playerId)}
-                          className="hud-btn cursor-pointer px-2 py-1 text-[10px]"
+                          className="hud-btn inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center px-2 py-1 text-xs"
                           title="Rechazar"
+                          aria-label={`Rechazar oferta de ${meta.name}`}
                         >
                           ✕
                         </button>
                       </>
                     ) : (
-                      <span className="text-[10px] text-hud-muted/70">✕</span>
+                      <span
+                        className="text-xs text-hud-muted/70"
+                        aria-label="Rechazada"
+                      >
+                        ✕
+                      </span>
                     )}
                   </div>
                 </div>

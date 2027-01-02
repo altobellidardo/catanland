@@ -4,6 +4,7 @@
   --color-hud-surface: #231912;
   --color-hud-deep: #140d08;
   --color-hud-card: #1a120d;
+  --color-hud-ink-dark: #231607;
   --color-hud-oak: #5c402b;
   --color-hud-oak-border: #6b4b32;
   --color-hud-brass: #c59b47;
@@ -677,7 +678,8 @@
   .lobby-ledger,
   .hud-event-banner,
   .hud-card-collected,
-  .hud-card-gain-pop {
+  .hud-card-gain-pop,
+  .hud-die-rolling {
     animation: none;
   }
   .hud-btn,
