@@ -522,6 +522,39 @@ export function GameHud({
               -- FPS
             </span>
           </div>
+
+          {/* COMPACT BANK STOCK PILL tucked under left wing of topbar */}
+          {(() => {
+            const bank = getBankRemaining(game);
+            return (
+              <div
+                aria-label="Stock del banco"
+                className="hud-landscape-hide hud-panel pointer-events-none absolute top-[calc(100%-22px)] left-[9.5%] z-[-1] hidden items-center gap-2.5 rounded-t-none rounded-b-xl px-3.5 pt-3.5 pb-1 shadow-lg min-[900px]:flex"
+              >
+                {RESOURCE_LIST.map((r) => (
+                  <span
+                    key={r}
+                    title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
+                    className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
+                  >
+                    <img
+                      src={`/ui/icons/${r}.webp`}
+                      alt={RESOURCE_META[r].label}
+                      className="h-3.5 w-3.5 object-contain"
+                    />
+                    {bank[r]}
+                  </span>
+                ))}
+                <span
+                  title={`Mazo de desarrollo: ${game.devDeck.length}`}
+                  className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
+                >
+                  <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
+                  {game.devDeck.length}
+                </span>
+              </div>
+            );
+          })()}
         </div>
       </header>
 
@@ -567,39 +600,6 @@ export function GameHud({
           </span>
         </div>
       )}
-
-      {/* COMPACT BANK STOCK PILL (desktop / tablet, no landscape phone clutter) */}
-      {(() => {
-        const bank = getBankRemaining(game);
-        return (
-          <div
-            aria-label="Stock del banco"
-            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[106px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
-          >
-            {RESOURCE_LIST.map((r) => (
-              <span
-                key={r}
-                title={`Banco ${RESOURCE_META[r].label}: ${bank[r]}`}
-                className="font-num inline-flex items-center gap-1 text-xs font-bold text-hud-cream"
-              >
-                <img
-                  src={`/ui/icons/${r}.webp`}
-                  alt={RESOURCE_META[r].label}
-                  className="h-3.5 w-3.5 object-contain"
-                />
-                {bank[r]}
-              </span>
-            ))}
-            <span
-              title={`Mazo de desarrollo: ${game.devDeck.length}`}
-              className="font-num inline-flex items-center gap-1 border-l border-hud-oak-border/60 pl-2 text-xs font-bold text-hud-gold"
-            >
-              <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
-              {game.devDeck.length}
-            </span>
-          </div>
-        );
-      })()}
 
       {/* COMPACT 4-PLAYER STRIP (mobile portrait — always visible at a glance) */}
       <div
@@ -649,7 +649,7 @@ export function GameHud({
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
         aria-label="Puntaje de jugadores"
-        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-1.5 sm:flex min-[900px]:top-24"
+        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-1.5 sm:flex min-[900px]:top-28"
       >
         {game.players.map(renderPlayerCard)}
       </aside>
