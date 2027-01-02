@@ -39,6 +39,13 @@ Este archivo define convenciones técnicas, uso de MCPs y flujo de trabajo para 
 - Motor configurado y guardado: **`BLENDER_EEVEE`**, `16` samples render / `8` viewport, sombras ligeras (`shadow_ray_count = 1`, `shadow_step_count = 4`), `threads_mode = AUTO`, caché `2048 MB`.
 - Evitar Cycles para iteraciones rápidas.
 
+## CLIs de despliegue disponibles
+
+- **Cloudflare Pages (frontend):** `bun x wrangler pages deploy apps/web/dist --project-name=catanland` (autenticado localmente).
+- **Azure CLI (backend / infraestructura):** instalado y autenticado con la suscripción `Azure for Students` (expira `2027-06-28`, no se renueva sola).
+  - Si `az` no está en el `PATH` de la sesión, invocar `C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd`.
+  - No modificar ni borrar el grupo existente `md-to-web-rg` (`md-to-web-vm`, `southafricanorth`), perteneciente a otro proyecto.
+
 ## Arquitectura objetivo (ver `docs/DESIGN.md`)
 
 - Monorepo TypeScript con **Bun** (`apps/web`, `packages/game-core`, `packages/shared`).
