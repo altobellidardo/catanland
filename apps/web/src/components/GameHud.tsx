@@ -312,67 +312,70 @@ export function GameHud({
       <div
         key={p.id}
         data-active={isTurn}
-        className="hud-player-card pointer-events-auto py-2 pr-7 pl-3.5 sm:py-1.5 sm:pr-5"
+        className="hud-player-card pointer-events-auto"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span
-            className="hud-ribbon-h"
-            style={{
-              background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
-            }}
-          >
-            {isLeader && (
-              <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />
-            )}
-            <span className="truncate">{meta.name}</span>
-            {botPlayers.has(p.id) && (
-              <span className="rounded bg-black/35 px-1 text-[9px] font-bold tracking-wider text-hud-cream/90">
-                BOT
-              </span>
-            )}
-            {isTurn && (
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full bg-hud-cream"
-                aria-label="Turno actual"
-              />
-            )}
-          </span>
-          <span className="font-num whitespace-nowrap text-sm font-extrabold text-hud-cream">
-            {p.victoryPoints} PV
-          </span>
-        </div>
-
-        <div className="font-num mt-0.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
-          <span
-            className="inline-flex items-center gap-1"
-            title="Cartas de recurso"
-          >
-            <IconCards className="h-3.5 w-3.5 text-hud-brass" />
-            {totalCards(p.resources)}
-          </span>
-          <span
-            className="inline-flex items-center gap-1"
-            title="Cartas de desarrollo"
-          >
-            <IconScroll className="h-3.5 w-3.5 text-hud-brass" />
-            {p.devCards.length}
-          </span>
-        </div>
-
-        {(game.longestRoadOwner === p.id || game.largestArmyOwner === p.id) && (
-          <div className="mt-1 flex flex-wrap gap-1 pl-1">
-            {game.longestRoadOwner === p.id && (
-              <span className="hud-badge-hex text-hud-road">
-                <IconRoad /> Ruta ({game.longestRoadLength})
-              </span>
-            )}
-            {game.largestArmyOwner === p.id && (
-              <span className="hud-badge-hex text-hud-sky">
-                <IconSwords /> Ejército ({game.largestArmySize})
-              </span>
-            )}
+        <div className="flex flex-col gap-0.5 px-1 py-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="hud-ribbon-h"
+              style={{
+                background: `linear-gradient(180deg, ${meta.hex}, color-mix(in srgb, ${meta.hex} 68%, #000))`,
+              }}
+            >
+              {isLeader && (
+                <IconCrown className="h-3 w-3 shrink-0 text-hud-cream" />
+              )}
+              <span className="truncate">{meta.name}</span>
+              {botPlayers.has(p.id) && (
+                <span className="rounded bg-black/35 px-1 text-[9px] font-bold tracking-wider text-hud-cream/90">
+                  BOT
+                </span>
+              )}
+              {isTurn && (
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-hud-cream"
+                  aria-label="Turno actual"
+                />
+              )}
+            </span>
+            <span className="font-num whitespace-nowrap text-sm font-extrabold leading-none text-hud-cream">
+              {p.victoryPoints} PV
+            </span>
           </div>
-        )}
+
+          <div className="font-num flex items-center justify-end gap-3 text-xs font-semibold leading-none text-hud-muted">
+            <span
+              className="inline-flex items-center gap-1"
+              title="Cartas de recurso"
+            >
+              <IconCards className="h-3 w-3 text-hud-brass" />
+              {totalCards(p.resources)}
+            </span>
+            <span
+              className="inline-flex items-center gap-1"
+              title="Cartas de desarrollo"
+            >
+              <IconScroll className="h-3 w-3 text-hud-brass" />
+              {p.devCards.length}
+            </span>
+          </div>
+
+          {(game.longestRoadOwner === p.id ||
+            game.largestArmyOwner === p.id) && (
+            <div className="mt-0.5 flex flex-wrap gap-1">
+              {game.longestRoadOwner === p.id && (
+                <span className="hud-badge-hex text-hud-road">
+                  <IconRoad /> Ruta ({game.longestRoadLength})
+                </span>
+              )}
+              {game.largestArmyOwner === p.id && (
+                <span className="hud-badge-hex text-hud-sky">
+                  <IconSwords /> Ejército ({game.largestArmySize})
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
@@ -807,7 +810,7 @@ export function GameHud({
         aria-expanded={showLog}
         aria-label="Registro de jugadas y banco"
         title="Jugadas y banco"
-        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+11rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[7.75rem] sm:left-3 ${
+        className={`hud-btn hud-log-btn fixed bottom-[calc(env(safe-area-inset-bottom)+12rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full opacity-92 sm:bottom-[8.75rem] sm:left-3 ${
           showLog ? "hud-btn-active-amber" : ""
         }`}
       >

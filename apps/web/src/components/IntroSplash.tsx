@@ -7,6 +7,11 @@ import { BrandLogo } from "./BrandLogo";
  */
 export function IntroSplash({ onDone }: { onDone: () => void }) {
   const [fading, setFading] = useState(false);
+  const [isPortrait] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(orientation: portrait)").matches,
+  );
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const finish = useCallback(() => {
@@ -68,15 +73,29 @@ export function IntroSplash({ onDone }: { onDone: () => void }) {
         muted
         playsInline
         preload="auto"
-        poster="/intro/intro_poster.webp"
+        poster={
+          isPortrait
+            ? "/intro/intro_portrait_poster.webp"
+            : "/intro/intro_poster.webp"
+        }
         onLoadedData={tryPlay}
         onCanPlay={tryPlay}
         onEnded={finish}
         onError={finish}
         className="h-full w-full object-cover"
       >
-        <source src="/intro/intro.mp4" type="video/mp4" />
-        <source src="/intro/intro.webm" type="video/webm" />
+        <source
+          src={
+            isPortrait ? "/intro/intro_portrait.mp4" : "/intro/intro.mp4"
+          }
+          type="video/mp4"
+        />
+        <source
+          src={
+            isPortrait ? "/intro/intro_portrait.webm" : "/intro/intro.webm"
+          }
+          type="video/webm"
+        />
       </video>
 
       {/* Subtle title watermark (kept clear above Saltar button on mobile) */}
