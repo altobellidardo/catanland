@@ -18,6 +18,7 @@ import {
   getBankRemaining,
   type LogEntry,
 } from "./hud/EventLogPopover";
+import { HelpModal } from "./hud/HelpModal";
 import {
   DiscardModal,
   OpenTradeModal,
@@ -40,6 +41,7 @@ import {
   IconSwords,
   IconUsers,
   PHASE_LABEL,
+  PipDie,
   RESOURCE_LIST,
   RESOURCE_META,
 } from "./hud/hudConstants";
@@ -145,6 +147,7 @@ export function GameHud({
   const [showBuildMenu, setShowBuildMenu] = useState(false);
   const [showDevMenu, setShowDevMenu] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   const pendingPlayerEntry = Object.entries(game.pendingDiscards)[0];
   const discardPlayerId = pendingPlayerEntry
@@ -189,6 +192,7 @@ export function GameHud({
         showTrade ||
         showBuildMenu ||
         showDevMenu ||
+        showHelp ||
         buildMode !== "none"
       ) {
         setShowCosts(false);
@@ -198,6 +202,7 @@ export function GameHud({
         setShowTrade(false);
         setShowBuildMenu(false);
         setShowDevMenu(false);
+        setShowHelp(false);
         setBuildMode("none");
       }
     };
@@ -234,6 +239,7 @@ export function GameHud({
     showTrade,
     showBuildMenu,
     showDevMenu,
+    showHelp,
     buildMode,
     setBuildMode,
   ]);
@@ -268,6 +274,13 @@ export function GameHud({
     setShowTrade(false);
     setShowBuildMenu(false);
     setShowDevMenu(false);
+    setShowHelp(false);
+  };
+
+  const toggleHelp = () => {
+    const next = !showHelp;
+    closeAllPopovers();
+    setShowHelp(next);
   };
 
   const toggleCosts = () => {
@@ -299,7 +312,7 @@ export function GameHud({
       <div
         key={p.id}
         data-active={isTurn}
-        className="hud-player-card pointer-events-auto py-3 pr-8 pl-4 sm:pr-6"
+        className="hud-player-card pointer-events-auto py-2 pr-7 pl-3.5 sm:py-1.5 sm:pr-5"
       >
         <div className="flex items-center justify-between gap-2">
           <span
@@ -329,7 +342,7 @@ export function GameHud({
           </span>
         </div>
 
-        <div className="font-num mt-1.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
+        <div className="font-num mt-0.5 flex items-center justify-end gap-3 pr-0.5 text-xs font-semibold text-hud-muted">
           <span
             className="inline-flex items-center gap-1"
             title="Cartas de recurso"
@@ -347,7 +360,7 @@ export function GameHud({
         </div>
 
         {(game.longestRoadOwner === p.id || game.largestArmyOwner === p.id) && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5 pl-1">
+          <div className="mt-1 flex flex-wrap gap-1 pl-1">
             {game.longestRoadOwner === p.id && (
               <span className="hud-badge-hex text-hud-road">
                 <IconRoad /> Ruta ({game.longestRoadLength})
@@ -395,10 +408,10 @@ export function GameHud({
                 <>
                   <div className="hud-dice tabular-nums">
                     <span className="hud-die hud-die-rolling">
-                      {rollingFaces[0]}
+                      <PipDie value={rollingFaces[0]} />
                     </span>
                     <span className="hud-die hud-die-rolling">
-                      {rollingFaces[1]}
+                      <PipDie value={rollingFaces[1]} />
                     </span>
                   </div>
                   <span className="hud-dice-banner text-hud-amber">…</span>
@@ -406,8 +419,12 @@ export function GameHud({
               ) : game.lastRoll ? (
                 <>
                   <div className="hud-dice tabular-nums">
-                    <span className="hud-die">{game.lastRoll.die1}</span>
-                    <span className="hud-die">{game.lastRoll.die2}</span>
+                    <span className="hud-die">
+                      <PipDie value={game.lastRoll.die1} />
+                    </span>
+                    <span className="hud-die">
+                      <PipDie value={game.lastRoll.die2} />
+                    </span>
                   </div>
                   <span
                     key={rollPulse}
@@ -466,6 +483,18 @@ export function GameHud({
               title="Cambiar modo de partida, bots, objetivo o seed"
             >
               Nueva partida
+            </button>
+            <button
+              type="button"
+              onClick={toggleHelp}
+              aria-expanded={showHelp}
+              aria-label="Guía y reglas"
+              title="Guía y reglas"
+              className={`hud-btn inline-flex min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center px-2 py-1.5 text-xs font-extrabold sm:min-h-0 sm:min-w-[28px] sm:py-1 ${
+                showHelp ? "hud-btn-active-teal" : ""
+              }`}
+            >
+              ?
             </button>
             <button
               type="button"
@@ -542,7 +571,7 @@ export function GameHud({
         return (
           <div
             aria-label="Stock del banco"
-            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[82px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
+            className="hud-landscape-hide hud-panel pointer-events-none fixed top-[106px] left-1/2 z-15 hidden -translate-x-1/2 items-center gap-2.5 rounded-full px-3.5 py-1 min-[900px]:flex"
           >
             {RESOURCE_LIST.map((r) => (
               <span
@@ -617,7 +646,7 @@ export function GameHud({
       {/* LEFT PLAYER STANDINGS RAIL (desktop / tablet) */}
       <aside
         aria-label="Puntaje de jugadores"
-        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-2.5 sm:flex min-[900px]:top-24"
+        className="hud-landscape-hide pointer-events-none fixed top-16 left-3 z-20 hidden w-52 flex-col gap-1.5 sm:flex min-[900px]:top-24"
       >
         {game.players.map(renderPlayerCard)}
       </aside>
@@ -665,6 +694,8 @@ export function GameHud({
       )}
 
       {showCosts && <CostsPopover onClose={() => setShowCosts(false)} />}
+
+      {showHelp && <HelpModal onClose={() => setShowHelp(false)} />}
 
       {showDevMenu &&
         (game.phase === "main" || game.phase === "roll_dice") &&
@@ -747,7 +778,7 @@ export function GameHud({
         <div
           role="status"
           aria-live="polite"
-          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[118px]"
+          className="hud-panel fixed top-[calc(env(safe-area-inset-top)+6.4rem)] left-1/2 z-30 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-hud-cream sm:top-16 min-[900px]:top-[142px]"
         >
           {toast}
         </div>

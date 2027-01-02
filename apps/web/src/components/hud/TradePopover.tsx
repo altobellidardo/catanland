@@ -20,25 +20,30 @@ function ResourceChipRow({
   total,
   counts,
   owned,
+  ratios,
+  singleSelect,
   onAdd,
   onSub,
   onClear,
 }: {
   label: string;
-  total: number;
+  total?: number;
   counts: Record<Resource, number>;
   owned?: Record<Resource, number>;
+  ratios?: Record<Resource, 2 | 3 | 4>;
+  singleSelect?: boolean;
   onAdd: (r: Resource) => void;
-  onSub: (r: Resource) => void;
-  onClear: () => void;
+  onSub?: (r: Resource) => void;
+  onClear?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
         <span className="font-display text-[11px] font-bold tracking-wider text-hud-gold uppercase">
-          {label} ({total})
+          {label}
+          {total !== undefined ? ` (${total})` : ""}
         </span>
-        {total > 0 && (
+        {!singleSelect && total !== undefined && total > 0 && onClear && (
           <button
             type="button"
             onClick={onClear}
@@ -52,21 +57,33 @@ function ResourceChipRow({
       <div className="grid grid-cols-5 gap-1.5">
         {RESOURCE_LIST.map((r) => {
           const qty = counts[r];
-          const max = owned ? owned[r] : 99;
-          const canAdd = qty < max;
+          const ratio = ratios ? ratios[r] : undefined;
+          const max = singleSelect
+            ? ratio !== undefined
+              ? ratio
+              : 1
+            : owned
+              ? owned[r]
+              : 99;
+          const canSelect = singleSelect
+            ? owned
+              ? owned[r] >= (ratio ?? 1)
+              : true
+            : qty < max;
+
           return (
             <div key={r} className="flex flex-col items-center gap-1">
               <button
                 type="button"
-                disabled={!canAdd && qty === 0}
-                aria-label={`${label} ${RESOURCE_META[r].label}: ${qty}. Tocar para sumar`}
+                disabled={!canSelect && qty === 0}
+                aria-label={`${label} ${RESOURCE_META[r].label}`}
                 onClick={() => {
-                  if (canAdd) onAdd(r);
+                  if (singleSelect || canSelect) onAdd(r);
                 }}
                 className={`relative flex h-12 w-full cursor-pointer flex-col items-center justify-center rounded-lg border transition-transform active:scale-95 ${
                   qty > 0
                     ? "border-hud-amber bg-hud-amber/20 shadow-[0_0_8px_rgba(234,185,82,0.35)]"
-                    : canAdd
+                    : canSelect
                       ? "border-hud-oak-border/60 bg-hud-deep/75 hover:border-hud-brass/80"
                       : "cursor-not-allowed border-hud-oak-border/35 bg-hud-deep/40 opacity-45"
                 }`}
@@ -81,14 +98,25 @@ function ResourceChipRow({
                     {owned[r]}
                   </span>
                 )}
-                {qty > 0 && (
+                {ratio !== undefined && (
+                  <span
+                    className={`font-num absolute -top-1.5 -left-1 rounded px-1 py-0.5 text-[9px] font-extrabold leading-none shadow ${
+                      ratio < 4
+                        ? "border border-hud-amber/70 bg-hud-amber/90 text-[#231607]"
+                        : "border border-hud-oak-border bg-hud-card text-hud-muted"
+                    }`}
+                  >
+                    {ratio}:1
+                  </span>
+                )}
+                {qty > 0 && !singleSelect && (
                   <span className="font-num absolute -top-1.5 -right-1.5 rounded-full border border-hud-amber bg-hud-card px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-hud-cream shadow">
                     {qty}
                   </span>
                 )}
               </button>
 
-              {qty > 0 ? (
+              {!singleSelect && qty > 0 && onSub ? (
                 <button
                   type="button"
                   aria-label={`Quitar 1 ${RESOURCE_META[r].label}`}
@@ -97,9 +125,9 @@ function ResourceChipRow({
                 >
                   −
                 </button>
-              ) : (
+              ) : !singleSelect ? (
                 <span className="h-5" aria-hidden="true" />
-              )}
+              ) : null}
             </div>
           );
         })}
@@ -152,8 +180,14 @@ export function TradePopover({
     0,
   );
 
-  const ownedPorts = RESOURCE_LIST.filter((r) => portRatios[r] < 4);
-  const hasGeneric3 = RESOURCE_LIST.every((r) => portRatios[r] <= 3);
+  const bankGiveCounts: Record<Resource, number> = {
+    ...EMPTY_OFFER,
+    [giveRes]: currentRatio,
+  };
+  const bankReceiveCounts: Record<Resource, number> = {
+    ...EMPTY_OFFER,
+    [receiveRes]: 1,
+  };
 
   return (
     <div
@@ -201,7 +235,8 @@ export function TradePopover({
         {tradeTab === "player" ? (
           <>
             <p className="text-[11px] text-hud-muted">
-              Oferta abierta a la mesa: todos pueden aceptar, rechazar o contraofertar.
+              Oferta abierta a la mesa: todos pueden aceptar, rechazar o
+              contraofertar.
             </p>
 
             <ResourceChipRow
@@ -216,7 +251,10 @@ export function TradePopover({
                 }))
               }
               onSub={(r) =>
-                setGiveOffer((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                setGiveOffer((prev) => ({
+                  ...prev,
+                  [r]: Math.max(0, prev[r] - 1),
+                }))
               }
               onClear={() => setGiveOffer(EMPTY_OFFER)}
             />
@@ -257,68 +295,22 @@ export function TradePopover({
           </>
         ) : (
           <>
-            {/* Active harbor port badges */}
-            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-hud-oak-border/50 bg-hud-deep/65 px-2.5 py-1.5">
-              <span className="text-[11px] font-semibold text-hud-muted">
-                Puertos:
-              </span>
-              {ownedPorts.length === 0 ? (
-                <span className="text-[11px] text-hud-muted/80">
-                  Ninguno (4:1 banco)
-                </span>
-              ) : (
-                <>
-                  {hasGeneric3 && (
-                    <span className="rounded bg-hud-oak/80 px-1.5 py-0.5 text-[10px] font-bold text-hud-cream">
-                      3:1 General
-                    </span>
-                  )}
-                  {RESOURCE_LIST.filter((r) => portRatios[r] === 2).map((r) => (
-                    <span
-                      key={r}
-                      className="inline-flex items-center gap-1 rounded border border-hud-amber/70 bg-hud-amber/20 px-1.5 py-0.5 text-[10px] font-bold text-hud-cream"
-                    >
-                      <img
-                        src={`/ui/icons/${r}.webp`}
-                        alt={RESOURCE_META[r].label}
-                        className="h-3 w-3 object-contain"
-                      />
-                      2:1 {RESOURCE_META[r].short}
-                    </span>
-                  ))}
-                </>
-              )}
-            </div>
+            <ResourceChipRow
+              label={`Das ${currentRatio} de ${RESOURCE_META[giveRes].label}`}
+              counts={bankGiveCounts}
+              owned={active.resources}
+              ratios={portRatios}
+              singleSelect
+              onAdd={(r) => setGiveRes(r)}
+            />
 
-            <label className="flex items-center justify-between gap-2">
-              <span>Das {currentRatio} de:</span>
-              <select
-                value={giveRes}
-                onChange={(e) => setGiveRes(e.target.value as Resource)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {RESOURCE_LIST.map((r) => (
-                  <option key={r} value={r}>
-                    {RESOURCE_META[r].label} ({active.resources[r]}) ·{" "}
-                    {portRatios[r]}:1
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              <span>Pedís 1 de:</span>
-              <select
-                value={receiveRes}
-                onChange={(e) => setReceiveRes(e.target.value as Resource)}
-                className="rounded-lg border border-hud-oak-border bg-hud-deep px-2 py-1 text-xs text-hud-ivory"
-              >
-                {RESOURCE_LIST.map((r) => (
-                  <option key={r} value={r}>
-                    {RESOURCE_META[r].label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ResourceChipRow
+              label={`Pedís 1 de ${RESOURCE_META[receiveRes].label}`}
+              counts={bankReceiveCounts}
+              singleSelect
+              onAdd={(r) => setReceiveRes(r)}
+            />
+
             <button
               type="button"
               disabled={
@@ -338,8 +330,8 @@ export function TradePopover({
               className="hud-btn hud-btn-active-amber cursor-pointer py-2 text-xs"
             >
               {currentRatio < 4
-                ? `Cambiar en puerto ${currentRatio}:1`
-                : "Cambiar con banco 4:1"}
+                ? `Cambiar ${currentRatio}:1 en puerto`
+                : "Cambiar 4:1 con banco"}
             </button>
           </>
         )}
