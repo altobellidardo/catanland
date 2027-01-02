@@ -5,6 +5,7 @@ dist/
 .DS_Store
 Thumbs.db
 .impeccable/
+.wrangler/
 docs/references/*.jpg
 docs/references/*.png
 docs/references/*.mp4

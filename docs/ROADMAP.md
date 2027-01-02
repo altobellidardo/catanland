@@ -93,20 +93,25 @@ Ver desglose detallado de tareas y criterios de aceptación en [M1_PLAN.md](M1_P
 
 ### A. Quick Wins de UX y rejugabilidad (Cliente)
 
-- [ ] **Overlay de probabilidades en vértices (pips):** toggle opcional en _Configuraciones_ que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
-- [x] **Semilla editable del mapa:** selector de tablero clásico vs. balanceado con semilla editable y botón "Otra" en el lobby (pendiente soporte `?seed=123456` / copiar link).
+- [x] **Overlay de probabilidades en vértices (pips):** toggle en _Configuraciones_ que muestra la suma de pips (ej. `13`) en cada intersección elegible durante el setup y construcción.
+- [x] **Semilla editable del mapa + link:** selector de tablero clásico vs. balanceado con semilla editable, botón "Otra" y botón **`Link`** (`?seed=123456`) en el lobby.
 - [x] **Reglas de casa configurables (base):** partida rápida (`8 PV` vs `10 PV`) en el lobby antes de iniciar.
-- [ ] **Resumen visual de fin de partida:** gráfico con evolución de PV por turno, histograma de tiradas reales vs. campana de Gauss esperada y recursos generados por jugador.
-- [ ] **Confirmación táctil en móvil:** primer toque previsualiza la pieza fantasma 3D sobre el vértice/arista y un botón rápido confirma la colocación.
+- [x] **Resumen visual de fin de partida:** gráfico SVG con evolución de PV por turno e histograma de tiradas reales vs. campana de Gauss esperada en `VictoryModal`.
+- [x] **Confirmación táctil en móvil:** primer toque previsualiza la pieza fantasma 3D sobre el vértice/arista (`sfx.select()`) y un botón rápido confirma la colocación.
+- [x] **Badge de mejor puerto propio:** indicador `2:1` / `3:1` sobre el botón `COMERCIO` cuando el jugador activo desbloquea un puerto.
+- [ ] **Preset de partida en la URL:** además de `?seed=`, soportar `?vp=8|10`, `?mode=solo|duo|local` y `?classic=1` para compartir la misma configuración en un link.
+- [ ] **Compartir resultado al terminar:** botón `Copiar resumen` en `VictoryModal` con texto corto tipo *Wordle* (ganador, PV, tiradas, semilla y link) listo para pegar en WhatsApp.
+- [ ] **Velocidad de bots en Ajustes:** selector `Rápido` / `Normal` para ajustar las pausas entre turnos de la IA.
 
 ### B. Bots heurísticos para jugar solo al instante (`packages/game-core`)
 
 - [x] **IA determinística básica pero lógica:** elige vértices por suma de pips + variedad de recursos, prioriza poblado/ciudad/camino, mueve el ladrón al líder y comercia 4:1 con el banco.
+- [x] **Comercio abierto con bots:** `evaluateBotTrade` acepta ofertas favorables y rechaza injustas o sin stock.
 - [x] Permite que cualquier visitante que abra el link pueda jugar una partida completa en menos de 10 segundos contra 1–3 bots (`bot.test.ts`).
 
 ### C. Multijugador sin fricción (`apps/server` + WebSockets)
 
-- [ ] **Entrar con un link sin registro:** crear sala, compartir enlace (`?room=XXXX`) y entrar como invitado con nombre rápido.
+- [ ] **Entrar con un link sin registro (`?room=XXXX`):** crear sala, compartir enlace directo y entrar como invitado con nombre rápido sin registro.
 - [ ] **Reconexión y estado persistente:** retomar la partida tras recargar pestaña o corte de red mediante `sessionId` en `localStorage` (servidor ya acepta `token` de reconexión).
 - [ ] **Comercio ágil y ritmo de turno:** botones rápidos de contraoferta, indicador de disponibilidad de recursos y temporizador opcional de turno.
 - [ ] **Capa social ligera:** reacciones rápidas (emoji) y log colapsable de jugadas/chat.
